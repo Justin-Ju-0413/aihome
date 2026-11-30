@@ -197,6 +197,16 @@ describe('tools 检测库', () => {
   });
 
   describe('openTool', () => {
+    const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+
+    beforeEach(() => {
+      Object.defineProperty(process, 'platform', { value: 'darwin' });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(process, 'platform', originalPlatform);
+    });
+
     it('应用走 open -a <名称>', () => {
       const entry = findCatalogEntry('claude-desktop');
       expect(entry).toBeDefined();
@@ -220,15 +230,10 @@ describe('tools 检测库', () => {
 
     it('非 macOS 平台拒绝执行', () => {
       const entry = findCatalogEntry('claude-code')!;
-      const original = process.platform;
       Object.defineProperty(process, 'platform', { value: 'linux' });
-      try {
-        const result = openTool(entry);
-        expect(result).toEqual({ ok: false, reason: 'unsupported-platform' });
-        expect(mocks.spawn).not.toHaveBeenCalled();
-      } finally {
-        Object.defineProperty(process, 'platform', { value: original });
-      }
+      const result = openTool(entry);
+      expect(result).toEqual({ ok: false, reason: 'unsupported-platform' });
+      expect(mocks.spawn).not.toHaveBeenCalled();
     });
 
     it('未知工具查不到目录条目', () => {
