@@ -106,11 +106,17 @@ describe('/api/tools 路由', () => {
   });
 
   it('POST 已知工具触发固定 open 命令', async () => {
-    const res = await POST(openRequest('claude-desktop'));
+    const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    try {
+      const res = await POST(openRequest('claude-desktop'));
 
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
-    expect(mocks.spawn).toHaveBeenCalledWith('open', ['-a', 'Claude'], expect.anything());
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
+      expect(mocks.spawn).toHaveBeenCalledWith('open', ['-a', 'Claude'], expect.anything());
+    } finally {
+      Object.defineProperty(process, 'platform', originalPlatform);
+    }
   });
 
   it('POST 未知工具返回 404', async () => {
