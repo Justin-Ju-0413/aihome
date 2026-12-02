@@ -127,18 +127,14 @@ test.describe('Agent Detail Page', () => {
     await expect(page).toHaveURL(/\/agents\/?$/, { timeout: 10000 });
   });
 
-  test('back button navigates to previous page', async ({ page, testData, request }) => {
+  test('back button navigates to previous page', async ({ page, testData }) => {
     testData.createAgent('Back Nav', 'agent', 'Back nav test');
-    const api = new ApiHelper(request);
-    const agents = await api.getAgents();
-    const agent = agents.find((a: any) => a.name === 'Back Nav');
 
-    // Navigate from agents list to detail
     await page.goto('/agents');
-    await page.waitForTimeout(1000);
-    // Use h3 heading to click the card (avoids strict mode with description text)
-    await page.locator('h3').filter({ hasText: 'Back Nav' }).click();
+    await page.getByTestId('agents-tab-markdown').click();
+    await page.getByRole('heading', { name: 'Back Nav', exact: true }).click();
     await expect(page).toHaveURL(/\/agents\//);
+    await expect(page.locator('header h1')).toHaveText('Back Nav');
 
     // Click back button (ArrowLeft icon button)
     await page.locator('header button').first().click();
