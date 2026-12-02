@@ -1,181 +1,110 @@
-<p align="center">
-  <img src=".github/persona-banner.svg" width="100%" alt="aihome — Make agent ecosystems visible">
-</p>
-
 # AIHome
 
-**Make agent ecosystems visible.**
-**让 agent 生态可见。**
+[English](README.en.md)
 
-A local-first visual workspace for discovering, organizing, and managing AI agents and skills. AIHome scans your directories for `AGENTS.md` / `SKILL.md` definitions and renders them as a drag-and-drop kanban board and a relationship graph.
+改一份编程助手的指令前，先看看哪些技能依赖它。AIHome 在本机扫描项目里的 `AGENTS.md` 和 `SKILL.md`，把定义文件放到看板上，并把文件中声明的依赖画成关系图。
 
-本地优先的 `AGENTS.md` / `SKILL.md` 可视化工作区:扫描、看板、关系图、文件管理,全部在本机运行,数据不离开工作区。
+<a name="getting-started--快速开始"></a>
 
-> Runs entirely on your local machine. All data stays in your workspace — there is no backend service.
+## 快速开始
 
-## Screenshots / 演示
+用仓库里的四份示例文件找出 **doc-writer** 依赖的助手。准备 Git、Node.js 22.22.2 或更新的 22.x 版本和 npm。这个浏览器示例无需账号或模型密钥。
 
-| Kanban board / 看板 | Relationship graph / 关系图 |
-|---|---|
-| ![Board](docs/screenshots/board.png) | ![Graph](docs/screenshots/graph.png) |
-
-## Features / 功能
-
-- **Kanban board** — drag agents across groups and reorder within columns; layout (group + order) is persisted to `.aihome/layout.json` and restored on refresh.
-- **Relationship graph** — agents render as nodes with dagre auto-layout; edges show dependencies, auto-detected from `## Dependencies` sections and `depends-on` frontmatter; manual connections also supported.
-- **Agent list & detail** — browse, search and filter by type, edit markdown content (with frontmatter editor for skills), inspect associated files.
-- **File-system backed** — agents are plain markdown files; create, edit, delete through the UI, scanner re-reads the directory.
-- **Workspace settings** — configure scan paths and groups; rescan on demand; export config.
-- **Path-sandboxed file API** — `/api/files` only reads/writes within configured workspace paths (out-of-workspace requests return HTTP 403).
-- **Usage dashboard** — aggregate spend & token K-line across CC Switch, Claude Code, Codex, opencode, and hermes; local-only, incremental indexer.
-- **Console** (`/console`) — the FileVision runtime merged in: file tree browser with live watching, Agent run console (start/stop Claude Code & Codex, step progress, logs, diffs & rollback), pipelines, one-click task dispatch with auto provider/model scheduling and fallback, Hermes sessions/skills/launch, dashboard stats and history timeline. Data lives in SQLite at `~/.aihome/filevision.db`; legacy `file-visualizer/data.db` is auto-migrated on first run.
-- **AI API 管理器** (`/vault`) — central vault for provider keys (Anthropic / OpenAI / DeepSeek / 火山方舟 Coding Plan / GLM / Kimi 等模板)；一键切换 Claude Code / Codex / opencode 的 provider。key 以主密码 AES-256-GCM 加密存 `~/.aihome/vault.enc`（0600，不在 git 内）；忘记主密码不可恢复；切换前自动备份工具配置文件（`~/.aihome/backups/`，保留 10 份）；工具配置被手动修改时拒绝覆盖并提示冲突。vault 激活状态同时成为 usage 归属覆盖源。
-
-## Desktop app / 桌面版
-
-```bash
-npm run build:standalone   # 产出 .next/standalone + 复制 static/public
-bash scripts/smoke-desktop.sh  # 打包 .dmg + 冒烟验证
-```
-
-打包产物在 `src-tauri/target/release/bundle/dmg/AIHome_0.3.0_*.dmg`，双击即用，无需 Node 环境。
-桌面版 = 全部 web 功能 + 托盘菜单（显示/隐藏主窗口、悬浮窗开关、开机自启、退出）+ 悬浮窗（置顶用量 K 线）。
-仅绑定 `127.0.0.1:3010`。
-
-## Testing / 测试
-
-vault 相关单测与 e2e 全部通过环境变量重定向到 tmp 目录（`AIHOME_VAULT_FILE` / `AIHOME_VAULT_CLAUDE_CODE_CONFIG` / `AIHOME_VAULT_CODEX_CONFIG` / `AIHOME_VAULT_CODEX_AUTH` / `AIHOME_VAULT_OPENCODE_CONFIG` / `AIHOME_VAULT_BACKUP_DIR`），**不会触碰真实的 `~/.claude` / `~/.codex` / `~/.config/opencode` 配置**。
-
-## Tech stack / 技术栈
-
-- [Next.js 16](https://nextjs.org/) (App Router, Turbopack) + [React 19](https://react.dev/)
-- [TypeScript](https://www.typescriptlang.org/)
-- [Tailwind CSS 4](https://tailwindcss.com/)
-- [Zustand](https://github.com/pmndrs/zustand) for state
-- [@xyflow/react](https://reactflow.dev/) + [dagre](https://github.com/dagrejs/dagre) for the graph
-- [@dnd-kit](https://dndkit.com/) for drag-and-drop
-- [gray-matter](https://github.com/jonschlinkert/gray-matter) for frontmatter
-- [Playwright](https://playwright.dev/) for end-to-end tests
-
-## Getting started / 快速开始
-
-```bash
+```sh
+git clone https://github.com/Justin-Ju-0413/aihome.git
+cd aihome
 npm ci
-npm run dev -- -H 127.0.0.1 -p 3011
+node -e "console.log(require('node:path').resolve('data/sample-agents'))"
+npm run dev -- -p 3011
 ```
 
-Open [http://localhost:3011](http://localhost:3011) — you'll be redirected to the board, pre-populated with the sample agents in `data/sample-agents/`. (Port 3011: 3000/3010 are commonly taken by other local projects; the Tauri shell uses 3010.)
-> **Security note**: the dev server is bound to `127.0.0.1` only. `/api/*` routes have no built-in authentication and can read/write files inside your configured workspaces — never expose the server to untrusted networks.
+1. 打开 [本机 AIHome](http://127.0.0.1:3011)。第一次启动会进入工作区向导。粘贴终端打印的示例目录绝对路径，点“下一步”，再点“预览扫描”。
+2. 预览应列出两个助手 **Code Assistant**、**Commit Helper** 和两个技能 **doc-writer**、**test-runner**。点“保存工作区”，在看板上找到这四张卡片。
+3. 打开“关系图”，找到 **doc-writer** 与 **Code Assistant** 之间的连线。示例文件的 `depends-on` 列出了同一个名字。下次打开首页会直接进入看板。[查看 doc-writer 的定义](data/sample-agents/doc-writer/SKILL.md)
 
+<a name="screenshots--演示"></a>
 
-The sample workspace is a no-account, no-API-key demo. Use a throwaway clone when trying create, edit, or delete operations so your own workspace files are not affected.
+![示例看板的 Default 列显示 Code Assistant、Commit Helper、doc-writer 和 test-runner 四张卡片](docs/screenshots/board.png)
 
-### Scripts
+*随仓示例的看板截图。可以先在这个副本中试用编辑、移动和删除，再添加自己的项目。* [更多界面截图](docs/screenshots)
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Start the dev server |
-| `npm run build` | Production build |
-| `npm run start` | Run the production build |
-| `npm run lint` | ESLint |
-| `npm run test:e2e` | Run the Playwright e2e suite (auto-starts the dev server) |
-| `npm run test:e2e:ui` | Interactive e2e UI |
+<a name="features--功能"></a>
 
-## Project structure / 项目结构
+## 工作区里可以做什么
 
-```
-src/
-├── app/
-│   ├── api/            # Route handlers: agents, files, relations, scan, workspace, workspace/layout
-│   ├── agents/         # Agent list + detail (edit) pages
-│   ├── board/          # Kanban board page
-│   ├── graph/          # Relationship graph page
-│   └── settings/       # Workspace settings page
-├── components/
-│   ├── board/          # KanbanBoard, KanbanColumn, AgentCard, CardDetail
-│   ├── graph/          # AgentGraph
-│   └── layout/         # TopNav
-├── lib/
-│   ├── scanner.ts      # Directory scanner + dependency resolution
-│   ├── parser.ts       # AGENTS.md / SKILL.md parsers
-│   ├── file-utils.ts   # File tree builder
-│   ├── workspace-config.ts  # .aihome/ config, layout, relations persistence
-│   ├── path-security.ts     # Workspace path sandboxing
-│   └── types.ts        # Core data models
-└── stores/
-    └── app-store.ts    # Zustand store
-data/sample-agents/     # Four sample agents/skills
-e2e/                    # Playwright tests, fixtures, helpers
-```
+| 想做的事 | 打开的位置与结果 |
+| --- | --- |
+| 理清助手和技能的关系 | 在 `/board` 拖动卡片分组、排序。在 `/graph` 查看声明的依赖，也可以手动连接节点。`/agents` 支持搜索、按类型筛选、编辑 Markdown 及技能元数据，并浏览关联文件。 |
+| 管理多个项目的技能 | 在 `/settings` 设置扫描目录、配置分组及导出配置，`/health` 检查无法读取的目录或解析问题。`/skills` 提供技能注册表，`/sync` 可预览不同工具目录之间的收集和分发。[技能同步说明](docs/superpowers/specs/2026-08-05-aihome-skill-sync-merge-design.md) |
+| 查看模型用量 | `/usage` 从本机的 CC Switch、Claude Code、Codex、opencode、Hermes 等受支持来源增量汇总 Token 与费用。`/widget` 提供紧凑视图，适合配合桌面悬浮窗使用。[支持的数据来源](src/lib/usage/sources) |
+| 运行任务，复查修改 | 原 FileVision 的入口是 `/console`。浏览文件树、启动或停止 Claude Code 与 Codex、查看日志、差异和历史，也可编排流水线、分派任务、回退更改或管理 Hermes 会话。首次使用时可从同级旧 `file-visualizer/data.db` 迁入记录。[运行器](src/lib/fv/agent-runner.ts) · [迁移来源](src/lib/fv/paths.ts) |
+| 管理供应商与密钥 | 原 AI Workbench 的 `/workbench` 管理站点与密钥，可以向 DeepSeek、OpenAI 或 OpenRouter 查询余额。`/vault` 则为 Claude Code、Codex 或 opencode 切换供应商配置，支持冲突检测与备份。[工作台与版本记录](CHANGELOG.md) · [Vault 设计](docs/superpowers/specs/2026-08-10-vault-api-manager-design.md) |
 
-## Agent & skill file format / 文件格式
+<a name="agent--skill-file-format--文件格式"></a>
 
-AIHome discovers agents from `AGENTS.md` and skills from `SKILL.md` files anywhere under your configured scan paths.
+## 接入自己的助手
 
-**`AGENTS.md`** — the first `# H1` is the name, the first paragraph is the description, and `## H2` sections are captured. Declare dependencies with a `## Dependencies` section listing other agents by name:
+在“设置”添加目录后重新扫描。`AGENTS.md` 的首个一级标题是助手名，第一段是说明。要声明依赖，在 `## Dependencies` 下按名字列出助手。技能把名称、说明和 `depends-on` 写在 `SKILL.md` 开头的 YAML 中。扫描器按名称解析依赖，并记录哪些定义引用它。[助手示例](data/sample-agents/commit-helper/AGENTS.md) · [技能示例](data/sample-agents/test-runner/SKILL.md)
 
-```markdown
-# Commit Helper
+<a name="configuration--配置"></a>
 
-An intelligent commit message generator.
+## 文件、密钥和外部服务
 
-## Dependencies
+- 编辑器直接写入所选工作区的 Markdown 文件。运行目录的 `.aihome/` 默认保存 `config.json`（路径和分组）、`layout.json`（看板排序）和 `relations.json`（手动连线）。文件 API 对配置范围外的路径返回 HTTP 403。本机服务有文件读写能力，且 API 没有内置认证，请保持绑定 `127.0.0.1`。[工作区配置](src/lib/workspace-config.ts) · [安全说明](SECURITY.md)
+- 控制台默认把运行记录保存在用户目录的 `~/.aihome/filevision.db`。启动任务会把提示交给所选命令行工具。若使用云端模型，提示及工具读取的上下文可能发送给该服务商。工作台查余额时也会向对应服务发出已认证的请求。浏览示例无需启动这些操作。[控制台如何启动工具](src/lib/fv/agent-runner.ts) · [工作台实现](src/lib/workbench)
+- Vault 用主密码和 AES-256-GCM 加密 `~/.aihome/vault.enc`，忘记主密码将无法解密。切换前，工具配置备份保存在 `~/.aihome/backups/`，每种工具保留最近十份。工作台单独管理密钥，默认从 macOS 钥匙串取得主密钥，其他系统需配置其加密密钥才能使用该功能。[Vault 存储](src/lib/vault/store.ts) · [工具备份](src/lib/vault/adapters) · [工作台加密](src/lib/workbench/crypto.ts)
 
-- Code Assistant
+<a name="desktop-app--桌面版"></a>
+
+## macOS 桌面版
+
+Tauri 桌面版在 `127.0.0.1:3010` 运行浏览器版的功能，并增加托盘、登录时启动和置顶用量窗。在配置好 Rust、Tauri 和 macOS 构建工具的电脑上，以下脚本会构建 standalone 服务、打包 DMG 并检查启动与退出。
+
+```sh
+bash scripts/smoke-desktop.sh
 ```
 
-**`SKILL.md`** — frontmatter holds metadata, and the body is markdown. Declare dependencies via `depends-on`:
+DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 上可按“快速开始”运行浏览器版，原生 Windows 安装包仍在评估。[桌面构建脚本](scripts/smoke-desktop.sh) · [平台说明](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
 
-```markdown
----
-name: doc-writer
-description: Generates comprehensive documentation for code projects.
-license: MIT
-depends-on:
-  - Code Assistant
----
+<a name="testing--测试"></a>
+<a name="verification--验证"></a>
+<a name="scripts"></a>
 
-# Doc Writer
-...
-```
+## 开发与验证
 
-The scanner resolves dependency names to agent ids in a second pass and populates each agent's `dependencies` / `calledBy`, which the graph renders as edges.
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev -- -p 3011` | 启动本机开发服务 |
+| `npm run build`、`npm run start -- -p 3011` | 构建并运行生产版 |
+| `npm run build:standalone` | 生成含静态资源的 standalone 服务 |
+| `npm run lint`、`npx tsc --noEmit`、`npm test` | 代码规范、类型检查与 Vitest 单元测试 |
+| `npx playwright install chromium`、`npm run test:e2e` | 安装测试浏览器，运行端到端测试。`npm run test:e2e:ui` 打开交互界面。 |
 
-## Configuration / 配置
+首次启动测试覆盖选择目录、预览四条结果与保存。文件 API 测试检查允许的读取和越界请求。复核 Vault 时，用 `AIHOME_VAULT_*` 将测试密钥库、工具配置和备份指向临时目录。CI 在 Ubuntu 与 Node.js 22 上执行安装、lint、单测、生产构建和 Chromium 测试。[首次启动测试](e2e/tests/11-onboarding.spec.ts) · [文件 API 测试](e2e/tests/07-api-contract.spec.ts) · [测试环境](playwright.config.ts) · [CI 工作流](.github/workflows/ci.yml)
 
-AIHome stores runtime state under `.aihome/` (gitignored):
+<a name="tech-stack--技术栈"></a>
+<a name="project-structure--项目结构"></a>
 
-- `config.json` — workspace name, scan `paths`, and `groups`.
-- `layout.json` — persisted board layout (`{ [agentId]: { group, order } }`).
-- `relations.json` — manually created graph relations.
+### 代码入口
 
-If `config.json` is absent, AIHome falls back to scanning the `data/` directory with the default groups (Default / Agents / Skills). Add scan paths in **Settings** to point at your own agent directories.
+项目使用 Next.js 16、React 19、TypeScript 与 Tailwind CSS 4。Zustand 管理状态，看板采用 dnd-kit，关系图使用 React Flow 和 dagre，gray-matter 读取技能元数据。[界面与路由](src/app) · [界面组件](src/components) · [扫描器](src/lib/scanner.ts) · [路径校验](src/lib/path-security.ts) · [状态存储](src/stores) · [依赖版本](package.json)
 
-## API
+框架参考包括 [Next.js](https://nextjs.org/)、[React](https://react.dev/)、[TypeScript](https://www.typescriptlang.org/) 和 [Tailwind CSS](https://tailwindcss.com/)。界面和测试所用的库见 [Zustand](https://github.com/pmndrs/zustand)、[React Flow](https://reactflow.dev/)、[dagre](https://github.com/dagrejs/dagre)、[dnd-kit](https://dndkit.com/)、[gray-matter](https://github.com/jonschlinkert/gray-matter) 和 [Playwright](https://playwright.dev/)。
 
-| Method | Route | Purpose |
-|--------|-------|---------|
-| GET | `/api/agents` | List all scanned agents |
-| POST | `/api/agents` | Create a new agent/skill |
-| GET / PUT / DELETE | `/api/agents/[id]` | Read / update / delete one agent |
-| POST | `/api/scan` | Rescan configured paths |
-| GET / PUT | `/api/workspace` | Read / update workspace config |
-| GET / PUT | `/api/workspace/layout` | Read / persist board layout |
-| GET / PUT | `/api/relations` | Read / persist graph relations |
-| GET / PUT | `/api/files` | Read / write a file (sandboxed to workspace paths) |
+### API
 
-Agent ids are base64url-encoded file paths.
+助手 ID 为文件路径的 base64url 编码。现有成功响应的格式是接口兼容约定。
 
-## Verification / 验证
+| 路径 | 方法和用途 |
+| --- | --- |
+| `/api/agents`、`/api/agents/[id]` | 列表 GET、创建 POST，单项读取 GET、更新 PUT、删除 DELETE |
+| `/api/scan`、`/api/workspace/preview` | POST 重新扫描，或在保存工作区前预览 |
+| `/api/workspace`、`/api/workspace/layout`、`/api/relations` | GET 读取，PUT 保存配置、看板布局或关系 |
+| `/api/files` | GET 读取，PUT 写入已配置目录内的文件 |
 
-- Playwright e2e covers board, graph, list, detail and settings flows.
-- File and Agent-ID APIs reject paths outside configured workspaces (HTTP 403).
-- CI runs install, lint, production build and browser tests.
+<a name="status--roadmap--状态与路线图"></a>
+<a name="license"></a>
 
-## Status & roadmap / 状态与路线图
+## 版本与许可
 
-`v0.1.x` is the focused local developer-tool baseline. Existing `/api/*` success responses are treated as the compatibility boundary. Filesystem requests outside configured workspaces return HTTP 403. See [`docs/v0.2-roadmap.md`](docs/v0.2-roadmap.md), [`CHANGELOG.md`](CHANGELOG.md), and [`SECURITY.md`](SECURITY.md).
-
-## License
-
-[MIT](./LICENSE)
+`package.json` 记录的软件包版本为 0.3.0。`CHANGELOG.md` 分列版本变更与尚未发布的工作。历史路线图保留了开发安排，当前实现可从上面的源码和测试入口核对。[变更记录](CHANGELOG.md) · [v0.2 路线图](docs/v0.2-roadmap.md) · [v0.3 路线图](docs/v0.3-roadmap.md) · [MIT 许可证](LICENSE)
