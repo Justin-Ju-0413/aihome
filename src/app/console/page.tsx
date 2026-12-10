@@ -39,6 +39,7 @@ export default function ConsolePage() {
   // [store] 永远变化会让 effect 无限重跑，造成 /console 秒级几十个请求风暴。
   useEffect(() => {
     const s = useConsoleStore.getState();
+    if (new URL(window.location.href).searchParams.get('tab') === 'match') s.setActiveTab('match');
     void s.loadAgents();
     void s.loadTemplates();
     void s.loadPipelines();

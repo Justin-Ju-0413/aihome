@@ -4,20 +4,24 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-vi.mock('child_process', () => ({ spawn: vi.fn() }));
+vi.mock('cross-spawn', () => ({ default: vi.fn() }));
 
-import { spawn } from 'child_process';
+import spawn from 'cross-spawn';
 import { createAgent, startAgent, stopAgent } from '../agent-runner';
 import { resetDbForTests, stmts } from '../db';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-runner-test-'));
 
 function fakeProc() {
-  const p = new EventEmitter() as EventEmitter & { pid: number; kill: ReturnType<typeof vi.fn>; stdout: EventEmitter; stderr: EventEmitter };
+  const p = new EventEmitter() as EventEmitter & {
+    pid: number; kill: ReturnType<typeof vi.fn>; stdout: EventEmitter; stderr: EventEmitter;
+    stdin: { on: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> };
+  };
   p.pid = 4242;
   p.kill = vi.fn(() => true);
   p.stdout = new EventEmitter();
   p.stderr = new EventEmitter();
+  p.stdin = { on: vi.fn(), end: vi.fn() };
   return p;
 }
 
@@ -48,6 +52,9 @@ describe('stopAgent vs close race', () => {
     // 用户停止：SIGTERM 已发，状态置 stopped
     expect(stopAgent(id)).toBe(true);
     expect(stmts.getAgent(id)?.status).toBe('stopped');
+    proc.stdout.emit('data', Buffer.from('late output'));
+    expect(stmts.getAgent(id)?.status).toBe('stopped');
+    expect(() => startAgent(id)).toThrow();
 
     // 进程随后真正退出（close 晚到）——状态必须保持 stopped，不得被覆盖为 completed/error
     proc.emit('close', 0);
@@ -82,9 +89,10 @@ describe('stopAgent vs close race', () => {
     startAgent(did);
     expect(vi.mocked(spawn)).toHaveBeenLastCalledWith(
       'dsh',
-      expect.arrayContaining(['run', 'world']),
+      ['--profile', 'headless', '--json', '-'],
       expect.anything()
     );
+    expect(proc.stdin.end).toHaveBeenLastCalledWith('world', 'utf8');
     proc.emit('close', 0);
     expect(stmts.getAgent(did)?.status).toBe('completed');
   });

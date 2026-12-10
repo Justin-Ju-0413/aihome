@@ -1,6 +1,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { stmts } from './db';
+import { consolePath } from './workspace';
 
 /**
  * Agent 文件快照 / diff / 回滚。
@@ -9,7 +10,7 @@ import { stmts } from './db';
 
 export function createSnapshot(agentId: string, filePath: string): string | null {
   try {
-    const content = fs.readFileSync(filePath, 'utf-8');
+    const content = fs.readFileSync(consolePath(filePath), 'utf-8');
     const hash = crypto.createHash('sha256').update(content).digest('hex');
     stmts.insertSnapshot({ agentId, filePath, contentHash: hash, content });
     return hash;
@@ -25,7 +26,7 @@ export function generateDiff(agentId: string, filePath: string): string | null {
     if (fileSnapshots.length < 1) return null;
 
     const original = String(fileSnapshots[fileSnapshots.length - 1].content);
-    const current = fs.readFileSync(filePath, 'utf-8');
+    const current = fs.readFileSync(consolePath(filePath), 'utf-8');
     if (original === current) return null;
 
     const diff = computeSimpleDiff(original, current, filePath);
@@ -59,7 +60,7 @@ export function rollbackFile(filePath: string): boolean {
   const snap = stmts.getLatestSnapshot(filePath);
   if (!snap) return false;
   try {
-    fs.writeFileSync(filePath, String(snap.content), 'utf-8');
+    fs.writeFileSync(consolePath(filePath, { allowMissing: true }), String(snap.content), 'utf-8');
     stmts.insertHistory({
       type: 'edit', title: `回滚 ${filePath}`,
       description: `Restored from snapshot #${snap.id}`,

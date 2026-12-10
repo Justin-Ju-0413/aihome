@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import useSWR from 'swr';
 import { Wand2, Play, Square, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useConsoleStore } from '@/stores/console-store';
@@ -35,26 +36,47 @@ interface CompositeResult {
   parts: Array<{ task: string; type: string; provider: string; model: string; taskLabel: string; taskIcon: string }>;
 }
 
-function RunOutputPanel({ runId, onAbort }: { runId: string; onAbort: () => void }) {
+const RUN_STATUS: Record<string, DictKey> = {
+  running: 'console.runRunning',
+  completed: 'console.runCompleted',
+  stopped: 'console.runStopped',
+  error: 'console.runFailed',
+  unconfirmed: 'console.runUnconfirmed',
+};
+
+function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
+  runId: string;
+  status: string;
+  desktop: boolean;
+  onStatus: (status: string) => void;
+  onAbort: () => void;
+}) {
   const [lines, setLines] = useState<string[]>([]);
   const cursorRef = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
 
   useEffect(() => {
-    const timer = setInterval(async () => {
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
       try {
-        const { lines: newLines, cursor } = await fvApi.runOutput(runId, cursorRef.current);
+        const { lines: newLines, cursor, status } = await fvApi.runOutput(runId, cursorRef.current);
+        if (disposed) return;
+        cursorRef.current = cursor;
         if (newLines.length > 0) {
-          cursorRef.current = cursor;
           setLines((prev) => [...prev, ...newLines].slice(-500));
         }
+        onStatus(status ?? 'unconfirmed');
+        if (status !== 'running') return;
       } catch {
-        // 输出源可能已移除
+        // Retry after the server becomes reachable again.
       }
-    }, 2000);
-    return () => clearInterval(timer);
-  }, [runId]);
+      if (!disposed) timer = setTimeout(poll, 1200);
+    }
+    void poll();
+    return () => { disposed = true; clearTimeout(timer); };
+  }, [runId, onStatus]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -64,9 +86,16 @@ function RunOutputPanel({ runId, onAbort }: { runId: string; onAbort: () => void
     <div className="mt-4 border border-card-border rounded-lg overflow-hidden glass-panel">
       <div className="flex items-center justify-between px-3 py-2 bg-primary/5 border-b border-card-border">
         <span className="text-xs font-medium text-heading">{t('console.realTimeOutput', { id: runId.slice(0, 8) })}</span>
-        <button onClick={onAbort} className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-50 text-rose-600 text-xs hover:bg-rose-100">
-          <Square className="w-3 h-3" /> {t('common.terminate')}
-        </button>
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted" role="status" data-testid="console-run-status">
+            {t(desktop && status === 'completed' ? 'console.workBuddyReply' : RUN_STATUS[status] ?? 'console.runUnconfirmed')}
+          </span>
+          {!desktop && status === 'running' && (
+            <button onClick={onAbort} className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-50 text-rose-600 text-xs hover:bg-rose-100">
+              <Square className="w-3 h-3" /> {t('common.terminate')}
+            </button>
+          )}
+        </div>
       </div>
       <pre className="text-xs p-3 overflow-auto max-h-96 whitespace-pre-wrap text-text-body font-mono">
         {lines.length === 0 ? t('console.waitingOutput') : lines.join('\n')}
@@ -79,8 +108,9 @@ function RunOutputPanel({ runId, onAbort }: { runId: string; onAbort: () => void
 export function MatchTab() {
   const matchHistory = useConsoleStore((s) => s.matchHistory);
   const loadMatch = useConsoleStore((s) => s.loadMatch);
+  const treeRoot = useConsoleStore((s) => s.treeRoot);
   const [task, setTask] = useState('');
-  const [provider, setProvider] = useState('');
+  const [provider, setProvider] = useState<string | null>(null);
   const [model, setModel] = useState('');
   const [target, setTarget] = useState('');
   const [skill, setSkill] = useState('');
@@ -90,9 +120,16 @@ export function MatchTab() {
   const [composite, setComposite] = useState<CompositeResult | null>(null);
   const [explainOpen, setExplainOpen] = useState(false);
   const [explaining, setExplaining] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [runId, setRunId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [run, setRun] = useState<{ id: string; desktop: boolean } | null>(null);
+  const [runStatus, setRunStatus] = useState('');
   const { t } = useI18n();
+  const selected = provider ?? (capabilities?.claude ? '' : 'codex');
+  const desktop = selected === 'workbuddy';
+  const { data: workBuddy, error: workBuddyError, mutate: refreshWorkBuddy } = useSWR(
+    desktop ? '/api/fv/workbuddy' : null, fvApi.workBuddyStatus,
+    { revalidateOnFocus: false, shouldRetryOnError: false },
+  );
 
   useEffect(() => {
     void fvApi.runCapabilities().then((c) => setCapabilities(c as Record<string, Record<string, unknown>>)).catch(() => {});
@@ -103,8 +140,8 @@ export function MatchTab() {
     setExplaining(true);
     try {
       const [e, c] = await Promise.all([
-        fvApi.runExplain({ task, provider: provider || undefined, model: model || undefined, skill: skill || undefined }),
-        fvApi.runComposite({ task, provider: provider || undefined, model: model || undefined, target: target || undefined, skill: skill || undefined, cwd: cwd || undefined }),
+        fvApi.runExplain({ task, provider: selected || undefined, model: model || undefined, skill: skill || undefined }),
+        fvApi.runComposite({ task, provider: selected || undefined, model: model || undefined, target: target || undefined, skill: skill || undefined, cwd: cwd || undefined }),
       ]);
       setExplain(e as unknown as ExplainResult);
       setComposite(c as unknown as CompositeResult);
@@ -118,33 +155,36 @@ export function MatchTab() {
 
   const execute = async () => {
     if (!task.trim()) return toast.error(t('console.enterTaskDesc'));
+    setSubmitting(true);
     try {
-      const result = await fvApi.run({
+      const result = await fvApi.run(desktop ? { task, provider: selected } : {
         task,
-        provider: provider || undefined,
+        provider: selected || undefined,
         model: model || undefined,
         target: target || undefined,
         skill: skill || undefined,
-        cwd: cwd || undefined,
+        cwd: cwd || treeRoot || undefined,
       });
-      if (result.error === 'concurrency_limit') {
-        toast.error((result.message as string) || t('console.concurrencyLimit'));
+      if (result.error) {
+        toast.error(result.message || result.error);
         return;
       }
-      setRunId(result.runId as string);
-      setRunning(true);
+      setRun({ id: result.runId, desktop });
+      setRunStatus('running');
       toast.success(t('console.dispatched', { provider: String(result.providerName), model: result.model ? '/' + result.model : '' }));
       void loadMatch();
     } catch (err) {
       toast.error((err as Error).message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const abort = async () => {
-    if (!runId) return;
+    if (!run) return;
     try {
-      await fvApi.runAbort(runId);
-      setRunning(false);
+      const { ok } = await fvApi.runAbort(run.id);
+      if (!ok) return;
       toast.success(t('console.terminated'));
     } catch (err) {
       toast.error((err as Error).message);
@@ -152,7 +192,12 @@ export function MatchTab() {
   };
 
   const providerEntries = capabilities ? Object.entries(capabilities) : [];
-  const selProvider = provider || explain?.selectedProvider || '';
+  const selProvider = selected || explain?.selectedProvider || '';
+  const workBuddyStatus: Record<string, DictKey> = {
+    online: 'console.workBuddyOnline', offline: 'console.workBuddyOffline',
+    authorization_required: 'console.workBuddyAuthRequired', unconfigured: 'console.workBuddyUnconfigured',
+    unavailable: 'console.workBuddyUnavailable',
+  };
 
   return (
     <div className="p-6 max-w-4xl space-y-4" data-testid="match-tab">
@@ -179,34 +224,50 @@ export function MatchTab() {
       />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-        <select value={provider} onChange={(e) => setProvider(e.target.value)} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input">
-          <option value="">{t('console.autoDispatch')}</option>
-          <option value="claude">Claude</option>
-          <option value="codex">Codex</option>
-          <option value="hermes">Hermes</option>
+        <select aria-label={t('console.provider')} data-testid="console-provider" value={selected} onChange={(e) => { setProvider(e.target.value); setExplainOpen(false); }} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input">
+          {capabilities?.claude && <option value="">{t('console.autoDispatch')}</option>}
+          {providerEntries.length === 0 && <option value="codex">Codex</option>}
+          {providerEntries.map(([id, profile]) => <option value={id} key={id}>{String(profile.name)}{id === 'workbuddy' ? ' ' + t('console.workBuddyDesktop') : ''}</option>)}
         </select>
-        <input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('console.modelPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
+        {!desktop && <><input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('console.modelPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
         <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder={t('console.matchTargetPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
         <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t('console.skillHermes')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
-        <input value={cwd} onChange={(e) => setCwd(e.target.value)} placeholder={t('console.workdirPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
+        <input value={cwd} onChange={(e) => setCwd(e.target.value)} placeholder={t('console.workdirPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" /></>}
       </div>
 
+      {desktop && (
+        <div className="glass-panel border border-card-border rounded-lg p-3 space-y-2 text-sm" data-testid="workbuddy-connection">
+          <p role="status">{t(workBuddyError ? 'console.workBuddyUnavailable' : workBuddy ? workBuddyStatus[workBuddy.status] : 'common.loading')}</p>
+          <p className="text-xs text-muted">{t('console.workBuddyDesktopHint')}</p>
+          <div className="flex flex-wrap gap-3">
+            {workBuddy?.status === 'authorization_required' && <a className="text-primary underline" href="/api/fv/workbuddy/authorize">{t('console.workBuddyAuthorize')}</a>}
+            <button className="text-primary underline" onClick={() => void refreshWorkBuddy()}>{t('console.workBuddyRefresh')}</button>
+            {(workBuddy?.status === 'online' || workBuddy?.status === 'offline') && (
+              <button className="text-muted underline" onClick={async () => {
+                try { await fvApi.disconnectWorkBuddy(); await refreshWorkBuddy(); }
+                catch (err) { toast.error((err as Error).message); }
+              }}>{t('console.workBuddyDisconnect')}</button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="flex gap-2">
-        <button
+        {!desktop && <button
           onClick={() => void analyze()}
           disabled={explaining}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-card-border text-sm text-text-body hover:bg-primary/5 disabled:opacity-50"
           data-testid="match-analyze"
         >
           {explaining ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />} {t('console.scheduleAnalyze')}
-        </button>
+        </button>}
         <button
           onClick={() => void execute()}
-          disabled={running && !runId}
+          disabled={submitting || runStatus === 'running' || (desktop && workBuddy?.status !== 'online')}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 disabled:opacity-50"
           data-testid="match-execute"
         >
-          <Play className="w-4 h-4" /> {t('common.executing')}
+          <Play className="w-4 h-4" /> {t(desktop ? 'console.workBuddySend' : 'console.runTask')}
         </button>
       </div>
 
@@ -247,7 +308,7 @@ export function MatchTab() {
       )}
 
       {/* 实时输出 */}
-      {runId && <RunOutputPanel runId={runId} onAbort={() => void abort()} />}
+      {run && <RunOutputPanel key={run.id} runId={run.id} status={runStatus} desktop={run.desktop} onStatus={setRunStatus} onAbort={() => void abort()} />}
 
       {/* 能力对比 + 历史 */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-divider">
@@ -258,14 +319,14 @@ export function MatchTab() {
               <div key={p} className={cn('border rounded-lg p-3 glass-panel', selProvider === p ? 'border-primary/40' : 'border-card-border')}>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-heading">{String(prof.name)}</span>
-                  <span className="text-[10px] text-muted">v{String(prof.version)}</span>
+                  {typeof prof.version === 'string' && <span className="text-[10px] text-muted">v{prof.version}</span>}
                 </div>
-                <div className="flex gap-2 mt-1 text-[10px] text-muted flex-wrap">
+                {typeof prof.maxContext === 'number' && <div className="flex gap-2 mt-1 text-[10px] text-muted flex-wrap">
                   <span>{t('console.context', { size: Number(prof.maxContext) / 1000 })}</span>
                   <span>{t('console.speed', { value: String(prof.avgSpeed) })}</span>
                   <span>{t('console.cost', { value: String(prof.costLevel) })}</span>
-                  <span>{t('console.fallbackTo', { value: String(prof.fallback) })}</span>
-                </div>
+                  {typeof prof.fallback === 'string' && <span>{t('console.fallbackTo', { value: prof.fallback })}</span>}
+                </div>}
               </div>
             ))}
           </div>

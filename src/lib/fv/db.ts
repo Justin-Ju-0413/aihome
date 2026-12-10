@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fvDbPath, legacyFvDbPath } from './paths';
 
@@ -83,6 +84,11 @@ CREATE TABLE IF NOT EXISTS settings (
   category TEXT NOT NULL DEFAULT 'general',
   updated_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS workbuddy_auth (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  client_id TEXT NOT NULL,
+  refresh_encrypted TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS snapshots (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   agent_id TEXT NOT NULL,
@@ -106,17 +112,20 @@ function maybeMigrate(dbPath: string): void {
   if (fs.existsSync(dbPath)) return;
   const legacy = legacyFvDbPath();
   if (!fs.existsSync(legacy)) return;
+  const temporary = `${dbPath}.${randomUUID()}.importing`;
+  const src = new DatabaseSync(legacy, { readOnly: true });
   try {
-    fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-    const src = new DatabaseSync(legacy, { readOnly: true });
+    src.exec("PRAGMA busy_timeout = 5000");
+    src.exec(`VACUUM INTO '${temporary.replace(/'/g, "''")}'`);
     try {
-      src.exec(`VACUUM INTO '${dbPath.replace(/'/g, "''")}'`);
-      console.log(`[fv] migrated legacy data.db -> ${dbPath}`);
-    } finally {
-      src.close();
+      // Publish the complete copy without replacing a database created by another process.
+      fs.linkSync(temporary, dbPath);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
     }
-  } catch (err) {
-    console.error('[fv] legacy migration failed:', err);
+  } finally {
+    src.close();
+    fs.rmSync(temporary, { force: true });
   }
 }
 
@@ -126,11 +135,17 @@ export function getDb(dbPath = fvDbPath()): DatabaseSync {
   if (db) return db;
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   maybeMigrate(dbPath);
-  db = new DatabaseSync(dbPath);
-  db.exec('PRAGMA journal_mode = WAL');
-  db.exec('PRAGMA foreign_keys = ON');
-  db.exec('PRAGMA busy_timeout = 5000');
-  db.exec(SCHEMA);
+  const opened = new DatabaseSync(dbPath);
+  try {
+    opened.exec('PRAGMA busy_timeout = 5000');
+    opened.exec('PRAGMA journal_mode = WAL');
+    opened.exec('PRAGMA foreign_keys = ON');
+    opened.exec(SCHEMA);
+  } catch (err) {
+    opened.close();
+    throw err;
+  }
+  db = opened;
   return db;
 }
 
@@ -149,6 +164,12 @@ export function resetDbForTests(): void {
 }
 
 export const stmts = {
+  getWorkBuddyAuth: () => getDb().prepare('SELECT client_id, refresh_encrypted FROM workbuddy_auth WHERE id = 1').get() as
+    { client_id: string; refresh_encrypted: string } | undefined,
+  saveWorkBuddyAuth: (clientId: string, value: string) => getDb().prepare(
+    'INSERT INTO workbuddy_auth (id, client_id, refresh_encrypted) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET client_id = excluded.client_id, refresh_encrypted = excluded.refresh_encrypted',
+  ).run(clientId, value),
+  deleteWorkBuddyAuth: () => getDb().prepare('DELETE FROM workbuddy_auth WHERE id = 1').run(),
   // --- AGENTS ---
   insertAgent: (p: {
     id: string; name: string; provider: string; status: string; description: string;

@@ -16,6 +16,7 @@ const STATUS_META: Record<string, { labelKey: DictKey; cls: string }> = {
   pending: { labelKey: 'console.status.pending', cls: 'bg-amber-50 text-amber-700' },
   stopped: { labelKey: 'console.status.stopped', cls: 'bg-muted/20 text-muted' },
   error: { labelKey: 'console.status.error', cls: 'bg-rose-50 text-rose-600' },
+  unconfirmed: { labelKey: 'console.runUnconfirmed', cls: 'bg-amber-50 text-amber-700' },
 };
 
 const PROVIDER_ICON: Record<string, string> = { claude: '🤖', codex: '⚡', hermes: '🧠' };
@@ -146,7 +147,9 @@ function DiffModal({ agentId, onClose }: { agentId: string; onClose: () => void 
 function AgentCard({ agent }: { agent: FvAgent }) {
   const [diffOpen, setDiffOpen] = useState(false);
   const { t, lang } = useI18n();
-  const meta = STATUS_META[agent.status] || STATUS_META.pending;
+  const meta = agent.provider === 'workbuddy' && agent.status === 'completed'
+    ? { ...STATUS_META.completed, labelKey: 'console.workBuddyReply' as const }
+    : STATUS_META[agent.status] || STATUS_META.pending;
   const stats = (agent as FvAgentDetail).operationStats || { read: 0, edit: 0, create: 0, execute: 0, tool: 0 };
   const activities = ((agent as FvAgentDetail).activities || []).slice(0, 6);
 
@@ -232,7 +235,7 @@ function AgentCard({ agent }: { agent: FvAgent }) {
             <Play className="w-3 h-3" /> {t('console.start')}
           </button>
         )}
-        {agent.status === 'running' && (
+        {agent.status === 'running' && agent.provider !== 'workbuddy' && (
           <button onClick={() => void stop()} className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-50 text-rose-600 text-[10px] hover:bg-rose-100">
             <Square className="w-3 h-3" /> {t('console.stop')}
           </button>

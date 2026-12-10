@@ -64,7 +64,7 @@ Tauri 桌面版在 `127.0.0.1:3010` 运行浏览器版的功能，并增加托�
 bash scripts/smoke-desktop.sh
 ```
 
-DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 上可按“快速开始”运行浏览器版，原生 Windows 安装包仍在评估。[桌面构建脚本](scripts/smoke-desktop.sh) · [平台说明](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
+DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 使用本机浏览器版，Console 指南包含 Codex、DSH 和 WorkBuddy 桌面助理的设置与回退步骤。[Windows Console 指南](docs/windows-console.md) · [桌面构建脚本](scripts/smoke-desktop.sh) · [平台说明](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
 
 <a name="testing--测试"></a>
 <a name="verification--验证"></a>

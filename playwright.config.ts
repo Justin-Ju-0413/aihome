@@ -55,6 +55,10 @@ export default defineConfig({
       env: {
         AIHOME_REPO_DIR: path.join(e2eSyncRoot, 'repo'),
         AIHOME_CONFIG_DIR: path.join(e2eSyncRoot, 'config'),
+        AIHOME_FV_DB: path.join(e2eSyncRoot, 'filevision.db'),
+        AIHOME_FV_LEGACY_DB: path.join(e2eSyncRoot, 'legacy-console.db'),
+        AIHOME_WORKBUDDY_CLIENT_ID: '',
+        AIHOME_WORKBUDDY_CLIENT_SECRET: '',
         AIHOME_LEGACY_DIR: path.join(e2eSyncRoot, 'legacy'),
         AIHOME_USAGE_CCSWITCH_DB: path.join(e2eSyncRoot, '..', '.e2e-usage', 'cc-switch.db'),
         AIHOME_USAGE_CLAUDE_DIR: path.join(e2eSyncRoot, '..', '.e2e-usage', 'claude-projects'),

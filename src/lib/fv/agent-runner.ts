@@ -1,4 +1,7 @@
-import { spawn, type ChildProcess } from 'child_process';
+import { execFileSync, type ChildProcess } from 'node:child_process';
+import { join } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
+import spawn from 'cross-spawn';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import { stmts } from './db';
@@ -8,6 +11,8 @@ import { parseStructuredOutput, createJsonLineParser, detectStepProgress } from 
 import { createSnapshot, generateDiff } from './agent-snapshots';
 import { getAgentDetail, type AgentRow } from './agent-queries';
 import { updatePipelineProgress } from './agent-pipeline-progress';
+import { consolePath, consoleTargets } from './workspace';
+import { HttpError } from '@/lib/api-response';
 
 /** 对外门面：进程生命周期 + 全量 re-export（API 面不变）。 */
 
@@ -45,7 +50,7 @@ export function createAgent(input: {
     status: 'pending',
     description: input.description || '',
     target: input.target || '',
-    cwd: input.cwd || process.cwd(),
+    cwd: input.provider === 'workbuddy' ? '' : consolePath(input.cwd, { directory: true }),
     prompt: input.prompt || '',
     totalSteps,
     pipelineId: input.pipelineId || null,
@@ -70,11 +75,16 @@ export function createAgent(input: {
 
 export function startAgent(agentId: string): number {
   const agent = stmts.getAgent(agentId) as AgentRow | undefined;
-  if (!agent) throw new Error(`Agent ${agentId} not found`);
+  if (!agent) throw new HttpError(404, 'Agent not found.');
+  if (agent.provider === 'workbuddy') throw new HttpError(409, 'Send a new message from the WorkBuddy task panel.');
   // 并发保护：同一 agent 已在运行时不重复 spawn（否则前一个进程失去引用成孤儿）
   if (activeProcesses.has(agentId)) {
-    throw new Error(`Agent ${agentId} is already running`);
+    throw new HttpError(409, 'This task is already running.');
   }
+
+  const cwd = consolePath(agent.cwd || undefined, { directory: true });
+  const targets = consoleTargets(agent.target || '', cwd);
+  const filesToSnapshot = targets.filter((file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile());
 
   stmts.updateAgentStatus({
     id: agentId, status: 'running', progress: 0, currentStep: 0, finishedAt: null, tokenUsage: 0,
@@ -89,13 +99,6 @@ export function startAgent(agentId: string): number {
 
   const vals = getValues();
 
-  const filesToSnapshot = agent.target ? agent.target.split(',').map((f: string) => f.trim()).filter((f: string) => {
-    try {
-      return fs.existsSync(f);
-    } catch {
-      return false;
-    }
-  }) : [];
   if (vals['agent.snapshot_on_start'] !== 'false') {
     filesToSnapshot.forEach((fp) => createSnapshot(agentId, fp));
   }
@@ -107,18 +110,25 @@ export function startAgent(agentId: string): number {
       : agent.provider === 'dsh'
         ? (vals['connection.dsh_path'] || 'dsh')
         : (vals['connection.codex_path'] || 'codex');
-  const args = buildArgs(agent);
-
-  const proc = spawn(cmd, args, {
-    cwd: agent.cwd || process.cwd(),
-    env: { ...process.env, FORCE_COLOR: '0' },
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const args = buildArgs(agent, targets);
+  const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
+  delete env.AIHOME_WORKBUDDY_CLIENT_SECRET;
+  delete env.AIHOME_WORKBENCH_ENC_KEY;
+  let proc: ReturnType<typeof spawn>;
+  try {
+    proc = spawn(cmd, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+  } catch (err) {
+    recordSpawnFailure(agent, err);
+    return -1;
+  }
 
   activeProcesses.set(agentId, proc);
 
   let stepIndex = 0;
   let tokenCount = 0;
+  let spawnFailed = false;
+  const stdout = new StringDecoder('utf8');
+  const stderr = new StringDecoder('utf8');
   const steps = stmts.getSteps(agentId);
   const totalSteps = steps.length || 1;
 
@@ -137,8 +147,9 @@ export function startAgent(agentId: string): number {
     detectStepProgress(line, steps, stepIndex, agentId, (newIdx) => { stepIndex = newIdx; });
   });
 
-  proc.stdout.on('data', (data: Buffer) => {
-    const text = data.toString();
+  proc.stdout?.on('data', (data: Buffer) => {
+    const text = stdout.write(data);
+    if (!text || stopRequested.has(agentId)) return;
     stmts.insertLog({ agentId, type: 'stdout', content: text, structured: '{}' });
 
     structuredParser(text);
@@ -155,14 +166,16 @@ export function startAgent(agentId: string): number {
     });
   });
 
-  proc.stderr.on('data', (data: Buffer) => {
-    const text = data.toString();
+  proc.stderr?.on('data', (data: Buffer) => {
+    const text = stderr.write(data);
+    if (!text) return;
     stmts.insertLog({ agentId, type: 'stderr', content: text, structured: '{}' });
     emitEvent({ type: 'agent:stderr', agentId, data: text });
   });
 
   proc.on('close', (code) => {
     activeProcesses.delete(agentId);
+    if (spawnFailed) return;
     // 用户主动停止：SIGTERM 已发、状态已置 stopped，close 晚到时保持 stopped
     if (stopRequested.has(agentId)) {
       stopRequested.delete(agentId);
@@ -171,6 +184,7 @@ export function startAgent(agentId: string): number {
         type: 'agent', title: agent.name + ' 已停止',
         description: 'Stopped by user', agentId, filePath: '',
       });
+      filesToSnapshot.forEach((fp) => generateDiff(agentId, fp));
       emitEvent({ type: 'agent:complete', agentId, status: 'stopped', agent: getAgentDetail(agentId) });
       if (agent.pipeline_id) updatePipelineProgress(agent.pipeline_id);
       return;
@@ -218,23 +232,50 @@ export function startAgent(agentId: string): number {
 
   proc.on('error', (err) => {
     activeProcesses.delete(agentId);
-    stmts.updateAgentStatus({
-      id: agentId, status: 'error', progress: 0, currentStep: 0,
-      finishedAt: new Date().toISOString(), tokenUsage: 0,
-    });
-    stmts.insertLog({ agentId, type: 'error', content: err.message, structured: '{}' });
-    emitEvent({ type: 'agent:error', agentId, error: err.message });
+    if (stopRequested.has(agentId)) return;
+    spawnFailed = true;
+    recordSpawnFailure(agent, err);
   });
+
+  proc.stdin?.on('error', () => {}); // An early CLI exit can close the pipe before the prompt is written.
+  proc.stdin?.end(agent.provider === 'codex' || agent.provider === 'dsh' ? agent.prompt : undefined, 'utf8');
 
   return proc.pid ?? -1;
 }
 
+function recordSpawnFailure(agent: AgentRow, err: unknown): void {
+  const agentId = String(agent.id);
+  const error = (err as NodeJS.ErrnoException).code === 'ENOENT'
+    ? `${agent.provider} CLI was not found. Set its executable path in Console settings.`
+    : `Could not start ${agent.provider}: ${err instanceof Error ? err.message : 'process error'}`;
+  stmts.updateAgentStatus({
+    id: agentId, status: 'error', progress: 0, currentStep: 0, finishedAt: new Date().toISOString(), tokenUsage: 0,
+  });
+  stmts.insertLog({ agentId, type: 'error', content: error, structured: '{}' });
+  stmts.insertHistory({ type: 'agent', title: `${agent.name} 启动失败`, description: error, agentId, filePath: '' });
+  emitEvent({ type: 'agent:error', agentId, error });
+  if (agent.pipeline_id) updatePipelineProgress(agent.pipeline_id);
+}
+
 export function stopAgent(agentId: string): boolean {
   const proc = activeProcesses.get(agentId);
-  if (proc) {
-    proc.kill('SIGTERM');
+  if (proc && !stopRequested.has(agentId)) {
     stopRequested.add(agentId);
-    activeProcesses.delete(agentId);
+    try {
+      // npm's Windows launcher can own a second process. Terminate only this run's tree.
+      if (process.platform === 'win32' && proc.pid && proc.exitCode === null) {
+        const taskkill = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe');
+        execFileSync(taskkill, ['/PID', String(proc.pid), '/T', '/F'], { windowsHide: true, timeout: 4000, stdio: 'ignore' });
+      } else if (!proc.kill('SIGTERM')) {
+        stopRequested.delete(agentId);
+        return false;
+      }
+    } catch {
+      if (!proc.kill('SIGTERM')) {
+        stopRequested.delete(agentId);
+        return false;
+      }
+    }
     stmts.updateAgentStatus({
       id: agentId, status: 'stopped', progress: 0, currentStep: 0,
       finishedAt: new Date().toISOString(), tokenUsage: 0,
@@ -245,29 +286,22 @@ export function stopAgent(agentId: string): boolean {
   return false;
 }
 
-function buildArgs(agent: AgentRow): string[] {
+function buildArgs(agent: AgentRow, targets: string[]): string[] {
   if (agent.provider === 'claude') {
     const args = ['-p', '--verbose', '--output-format', 'stream-json'];
     if (agent.prompt) args.push(agent.prompt);
-    if (agent.target) args.push('--add-dir', agent.target);
+    for (const target of targets) args.push('--add-dir', target);
     return args;
   }
   if (agent.provider === 'zcode') {
     // ZCode CLI 兼容 Claude Code 风格参数；实际路径可在设置中覆盖。
     const args = ['-p', '--verbose', '--output-format', 'stream-json'];
     if (agent.prompt) args.push(agent.prompt);
-    if (agent.target) args.push('--add-dir', agent.target);
+    for (const target of targets) args.push('--add-dir', target);
     return args;
   }
   if (agent.provider === 'dsh') {
-    // DSH 当前以通用 run 子命令启动，路径/参数可在后续按真实 CLI 调整。
-    const args = ['run'];
-    if (agent.prompt) args.push(agent.prompt);
-    if (agent.target) args.push('--target', agent.target);
-    return args;
+    return ['--profile', 'headless', '--json', '-'];
   }
-  const args = ['exec'];
-  if (agent.prompt) args.push(agent.prompt);
-  args.push('--skip-git-repo-check', '--full-auto');
-  return args;
+  return ['exec', '--json', '--sandbox', 'workspace-write', '--skip-git-repo-check', '-'];
 }

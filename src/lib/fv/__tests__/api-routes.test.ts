@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { NextRequest } from 'next/server';
-import { resetDbForTests } from '../db';
+import { resetDbForTests, stmts } from '../db';
 import { GET as eventsGET } from '@/app/api/fv/events/route';
 import { GET as treeGET } from '@/app/api/fv/tree/route';
 import { GET as statsGET } from '@/app/api/fv/stats/route';
@@ -53,11 +53,18 @@ describe('fv api routes', () => {
   });
 
   it('GET /api/fv/tree scans directory with folders first', async () => {
-    const res = await treeGET(new NextRequest(`http://localhost/api/fv/tree?dir=${TREE_DIR}`));
+    stmts.upsertSetting({ key: 'workspace.default_dir', value: TREE_DIR, category: 'workspace' });
+    const res = await treeGET(new NextRequest(`http://localhost/api/fv/tree?dir=${encodeURIComponent(TREE_DIR)}`));
     const body = await res.json();
-    expect(body.root).toBe(TREE_DIR);
+    expect(body.root).toBe(fs.realpathSync(TREE_DIR));
     const names = body.tree.map((n: { name: string }) => n.name);
     expect(names).toEqual(['sub', 'a.txt']); // 目录优先 + localeCompare
+  });
+
+  it('GET /api/fv/tree rejects directories outside the workspace', async () => {
+    const res = await treeGET(new NextRequest(`http://localhost/api/fv/tree?dir=${encodeURIComponent(TMP)}`));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'OUTSIDE_WORKSPACE' });
   });
 
   it('GET /api/fv/stats returns zeroed stats on empty db', async () => {

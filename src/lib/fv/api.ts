@@ -43,7 +43,7 @@ const post = <T = unknown>(url: string, body?: unknown): Promise<T> =>
 
 export const fvApi = {
   tree: (dir?: string) =>
-    fvFetch<{ root: string; tree: FvFileNode[] }>(
+    fvFetch<{ root: string; roots: string[]; tree: FvFileNode[] }>(
       `/api/fv/tree${dir ? `?dir=${encodeURIComponent(dir)}` : ''}`
     ),
   fileContent: (path: string) =>
@@ -108,7 +108,11 @@ export const fvApi = {
   runActive: () => fvFetch<FvRunEntry[]>('/api/fv/run/active'),
   runAbort: (runId: string) => post<{ ok: boolean }>(`/api/fv/run/abort/${runId}`),
   runOutput: (runId: string, cursor: number) =>
-    fvFetch<{ lines: string[]; cursor: number }>(`/api/fv/runs/${runId}/output?cursor=${cursor}`),
+    fvFetch<{ lines: string[]; cursor: number; status?: string }>(`/api/fv/runs/${runId}/output?cursor=${cursor}`),
+  workBuddyStatus: () => fvFetch<{
+    status: 'unconfigured' | 'authorization_required' | 'online' | 'offline' | 'unavailable';
+  }>('/api/fv/workbuddy'),
+  disconnectWorkBuddy: () => fvFetch<{ ok: boolean }>('/api/fv/workbuddy', { method: 'DELETE' }),
 
   events: (cursor: number) => fvFetch<{ events: FvEvent[]; cursor: number; gap?: boolean }>(`/api/fv/events?cursor=${cursor}`),
 };

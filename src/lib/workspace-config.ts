@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir, access } from 'fs/promises';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 import type { WorkspaceConfig, AgentRelation } from './types';
 
@@ -42,6 +43,14 @@ export async function getWorkspaceConfig(): Promise<WorkspaceConfig> {
   try {
     const data = await readFile(CONFIG_FILE, 'utf-8');
     return { ...DEFAULT_CONFIG, ...JSON.parse(data) };
+  } catch {
+    return DEFAULT_CONFIG;
+  }
+}
+
+export function getWorkspaceConfigSync(): WorkspaceConfig {
+  try {
+    return { ...DEFAULT_CONFIG, ...JSON.parse(readFileSync(CONFIG_FILE, 'utf-8')) };
   } catch {
     return DEFAULT_CONFIG;
   }

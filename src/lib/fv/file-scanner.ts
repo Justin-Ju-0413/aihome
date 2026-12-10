@@ -29,6 +29,7 @@ export function scanDirectory(dir: string, depth = 0, maxDepth: number | null = 
   try {
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     for (const entry of entries) {
+      if (!entry.isDirectory() && !entry.isFile()) continue;
       if (!showHidden && entry.name.startsWith('.') && entry.name !== '.env') continue;
       if (ignoreDirs.includes(entry.name)) continue;
 
@@ -37,7 +38,8 @@ export function scanDirectory(dir: string, depth = 0, maxDepth: number | null = 
         const children = scanDirectory(fullPath, depth + 1, effectiveMaxDepth);
         results.push({ name: entry.name, type: 'folder', path: fullPath, children });
       } else {
-        const stat = fs.statSync(fullPath);
+        const stat = fs.lstatSync(fullPath);
+        if (!stat.isFile()) continue;
         const ext = path.extname(entry.name).slice(1) || 'file';
         const watch = stmts.getFileWatch(fullPath);
         results.push({
@@ -67,6 +69,7 @@ export function readFileContent(filePath: string): { content: string | null; siz
     const vals = getValues();
     const maxKB = parseInt(vals['workspace.max_file_read_size'] || '512');
     const stat = fs.statSync(filePath);
+    if (!stat.isFile()) return { content: null, error: 'Choose a workspace file.' };
     if (stat.size > 1024 * maxKB) return { content: null, error: `文件过大 (>${maxKB}KB)` };
     const content = fs.readFileSync(filePath, 'utf-8');
     return { content, size: stat.size, modified: stat.mtime.toISOString() };

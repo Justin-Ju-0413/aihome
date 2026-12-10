@@ -168,6 +168,9 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
 export function FileTab() {
   const tree = useConsoleStore((s) => s.tree);
   const treeRoot = useConsoleStore((s) => s.treeRoot);
+  const treeRoots = useConsoleStore((s) => s.treeRoots);
+  const treeError = useConsoleStore((s) => s.treeError);
+  const loadTree = useConsoleStore((s) => s.loadTree);
   const selectedFile = useConsoleStore((s) => s.selectedFile);
   const setSelectedFile = useConsoleStore((s) => s.setSelectedFile);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -202,11 +205,16 @@ export function FileTab() {
             {t('console.collapseAll')}
           </button>
         </div>
-        <p className="px-2 pb-1 text-[10px] text-muted truncate" title={treeRoot}>{treeRoot}</p>
+        {treeRoots.length > 1 ? (
+          <select aria-label={t('console.chooseWorkspace')} className="glass-input mx-2 mb-2 w-[calc(100%-1rem)] rounded p-1 text-xs"
+            value={treeRoot} onChange={(event) => void loadTree(event.target.value)}>
+            {treeRoots.map((root) => <option key={root} value={root}>{root}</option>)}
+          </select>
+        ) : <p className="px-2 pb-1 text-[10px] text-muted truncate" title={treeRoot}>{treeRoot}</p>}
         {tree?.map((n) => (
           <TreeItem key={n.path} node={n} depth={0} expanded={expanded} toggle={toggle} onSelect={setSelectedFile} />
         ))}
-        {!tree && <p className="text-xs text-muted p-2">{t('common.loading')}</p>}
+        {!tree && <p className="text-xs text-muted p-2">{treeError ?? t('common.loading')}</p>}
       </aside>
 
       {/* 文件网格 */}
