@@ -23,6 +23,7 @@ export async function PUT(request: NextRequest) {
     const body = await request.json();
     const config = await getWorkspaceConfig();
     const updated = {
+      ...config,
       name: body.name ?? config.name,
       paths: body.paths ?? config.paths,
       groups: body.groups ?? config.groups,

@@ -1,7 +1,7 @@
 import { getSettings } from './crud';
 import { refreshAllBalances } from './service';
 
-const g = globalThis as { __workbenchTimer?: NodeJS.Timeout };
+const g = globalThis as { __workbenchTimer?: NodeJS.Timeout; __intervalMs?:number };
 
 export function ensureAutoRefresh(): void {
   const { autoRefreshEnabled, refreshIntervalMin } = getSettings();
@@ -12,9 +12,11 @@ export function ensureAutoRefresh(): void {
     }
     return;
   }
-  if (g.__workbenchTimer) return;
-  const intervalMs = Math.max(refreshIntervalMin, 1) * 60_000;
+  const intervalMs = Math.max(1,Math.min(refreshIntervalMin,1440)) * 60_000;
+  if (g.__workbenchTimer && g.__intervalMs === intervalMs) return;
+  if (g.__workbenchTimer) clearInterval(g.__workbenchTimer);
+  g.__intervalMs=intervalMs;
   g.__workbenchTimer = setInterval(() => {
-    void refreshAllBalances();
+    void refreshAllBalances().catch(()=>console.warn('Balance refresh unavailable'));
   }, intervalMs);
 }

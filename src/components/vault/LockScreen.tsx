@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { useI18n } from '@/lib/i18n';
 
 export interface VaultStatus {
@@ -12,7 +11,7 @@ export interface VaultStatus {
     createdAt: string; lastUsedAt?: string; apiKeyMasked: string;
   }>;
   tools: Array<{
-    id: string; label: string;
+    id: string; label: string; revision?:string;files?:string[];
     activeProviderId: string | null; activeProviderName: string | null;
     fileState: string; conflictDetail?: string; stale: boolean;
   }>;

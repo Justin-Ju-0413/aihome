@@ -25,13 +25,15 @@ export function ToolStatusPanel({
 
   const activate = async (tool: string, providerId: string) => {
     const p=providers.find(item=>item.id===providerId);
-    if(!p || !window.confirm(t('console.bindPreview')+'\\n'+tool+' → '+p.name+' / '+p.model))return;
+    const entry=tools.find(t=>t.id===tool);
+    if(!p || !entry?.revision || !window.confirm([t('console.bindPreview'),...(entry.files??[]),
+      (entry.activeProviderName||tool)+' → '+p.name+' / '+p.model,p.baseUrl].join('\n')))return;
     setBusyId(tool);
     setPickerTool(null);
     try {
       const res = await vaultFetch('/api/vault/activate', {
         method: 'POST',
-        body: JSON.stringify({ tool, providerId }),
+        body: JSON.stringify({ tool, providerId, revision:entry.revision }),
       });
       if (res.status === 409) {
         const body = (await res.json()) as { conflictDetail?: string };
@@ -52,12 +54,13 @@ export function ToolStatusPanel({
   };
 
   const deactivate = async (tool: string) => {
-    if(!window.confirm(t('console.unbindPreview')+' '+tool))return;
+    const entry=tools.find(t=>t.id===tool);
+    if(!entry?.revision||!window.confirm([t('console.unbindPreview'),...(entry.files??[]),entry.activeProviderName].join('\n')))return;
     setBusyId(tool);
     try {
       const res = await vaultFetch('/api/vault/deactivate', {
         method: 'POST',
-        body: JSON.stringify({ tool }),
+        body: JSON.stringify({ tool,revision:entry.revision }),
       });
       if (res.status === 409) {
         const body = (await res.json()) as { conflictDetail?: string };

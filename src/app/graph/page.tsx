@@ -24,7 +24,7 @@ export default function GraphPage() {
     <div className="h-full flex flex-col">
       <header className="px-6 py-6 text-left">
         <h1 className="font-heading text-3xl font-bold text-heading">{t('graph.page.title')}</h1>
-        <div className="w-16 h-px bg-divider mx-auto mt-3" />
+        <div className="w-full h-px bg-divider mt-3" />
         <p className="text-sm text-muted mt-2">{t('graph.page.subtitle')}</p>
 
         {/* Info & Legend */}

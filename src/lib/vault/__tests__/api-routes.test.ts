@@ -9,6 +9,7 @@ import { POST as lockPost } from '@/app/api/vault/lock/route';
 import { POST as providersPost } from '@/app/api/vault/providers/route';
 import { DELETE as providerDelete } from '@/app/api/vault/providers/[id]/route';
 import { POST as activatePost } from '@/app/api/vault/activate/route';
+import { bindingRevision } from '../revision';
 import { lock } from '../store';
 
 // 假密钥运行时拼装（测试值，非真实凭据），避免静态扫描拦截
@@ -74,8 +75,13 @@ describe('vault API routes', () => {
       method: 'POST', body: JSON.stringify({ name: 'DeepSeek', baseUrl: 'https://api.deepseek.com', model: 'deepseek-v4-flash', apiKey: FAKE_KEY }),
     })));
     const id = p.body.provider.id;
+    const before=bindingRevision('claude-code').revision;
+    fs.writeFileSync(ccConfig,'{"custom":true}');
+    const stale=await activatePost(req('http://localhost/api/vault/activate',{method:'POST',body:JSON.stringify({tool:'claude-code',providerId:id,revision:before})}));
+    expect(stale.status).toBe(409);
+    expect(fs.readFileSync(ccConfig,'utf8')).toBe('{"custom":true}');
     const act = await json(await activatePost(req('http://localhost/api/vault/activate', {
-      method: 'POST', body: JSON.stringify({ tool: 'claude-code', providerId: id }),
+      method: 'POST', body: JSON.stringify({ tool: 'claude-code', providerId: id, revision:bindingRevision('claude-code').revision }),
     })));
     expect(act.status).toBe(200);
     const cfg = JSON.parse(fs.readFileSync(ccConfig, 'utf8'));
@@ -97,7 +103,7 @@ describe('vault API routes', () => {
       method: 'POST', body: JSON.stringify({ name: 'DeepSeek', baseUrl: 'https://api.deepseek.com', model: 'm', apiKey: FAKE_KEY }),
     })));
     const id = p.body.provider.id;
-    await activatePost(req('http://localhost/api/vault/activate', { method: 'POST', body: JSON.stringify({ tool: 'claude-code', providerId: id }) }));
+    await activatePost(req('http://localhost/api/vault/activate', { method: 'POST', body: JSON.stringify({ tool: 'claude-code', providerId: id, revision:bindingRevision('claude-code').revision }) }));
     const del = await json(await providerDelete(req(`http://localhost/api/vault/providers/${id}`, { method: 'DELETE' }), { params: Promise.resolve({ id }) }));
     expect(del.status).toBe(409);
   });

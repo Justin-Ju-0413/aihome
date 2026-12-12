@@ -1,3 +1,4 @@
+import { bindingRevision } from './revision';
 import { TOOL_ADAPTERS } from './adapters';
 import { validateProviderInput } from './providers';
 import {
@@ -60,6 +61,7 @@ export function getStatus() {
     const stale = !!provider && !!provider.configUpdatedAt && !!provider.lastUsedAt &&
       provider.configUpdatedAt > provider.lastUsedAt;
     return {
+      ...(locked?{}:bindingRevision(adapter.id)),
       id: adapter.id, label: adapter.label,
       activeProviderId: activeId,
       activeProviderName: nameOf(data ?? emptyVaultData(), activeId) ?? null,

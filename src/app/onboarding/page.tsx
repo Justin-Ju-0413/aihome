@@ -97,16 +97,10 @@ export default function OnboardingPage() {
     'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-accent px-5 py-2 text-sm font-medium text-white shadow-lg shadow-primary/20 hover:shadow-primary/40 disabled:opacity-50 disabled:hover:shadow-lg transition-all';
 
   return (
-    <main className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-6 py-10">
-      {/* 艺术氛围光斑 */}
-      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-primary/25 blur-3xl onb-orb-slow" />
-      <div aria-hidden className="pointer-events-none absolute -right-28 top-10 h-[26rem] w-[26rem] rounded-full bg-accent/20 blur-3xl onb-orb-slower" />
-      <div aria-hidden className="pointer-events-none absolute bottom-[-10rem] left-1/3 h-96 w-96 rounded-full bg-secondary/25 blur-3xl onb-orb-slow" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40 blur-3xl dark:bg-white/5" />
+    <main className="relative flex min-h-[70svh] items-center justify-center overflow-hidden px-6 py-10">
 
-      {/* 主卡片 */}
       <div className="relative w-full max-w-xl onb-fade-up">
-        <div className="glass-modal rounded-[2rem] p-7 sm:p-10 shadow-2xl">
+        <div className="glass-panel rounded-xl p-5 sm:p-9">
           {/* 艺术化头部 */}
           <div className="mb-9 text-center">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-gradient-to-br from-primary via-accent to-secondary text-white shadow-xl shadow-primary/25 ring-1 ring-white/40 dark:ring-white/15">
@@ -115,7 +109,7 @@ export default function OnboardingPage() {
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.35em] text-secondary">
               {t('onboarding.kicker')}
             </p>
-            <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-accent to-secondary onb-shimmer">
+            <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-heading">
               {t('onboarding.welcome')}
             </h1>
             <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted">
