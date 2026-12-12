@@ -2,7 +2,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {parse as parseToml} from 'smol-toml';
-import {modify,applyEdits} from 'jsonc-parser';
+import {modify,applyEdits,parse} from 'jsonc-parser';
 import { HttpError } from '@/lib/api-response';
 import { isUnlocked,readVault,writeVault } from '@/lib/vault/store';
 import { workbenchDbPath } from '@/lib/workbench/db';
@@ -40,6 +40,7 @@ export function modelState():ModelState {
 export function validateIntent({tool,model,account}:Intent) {
   if(!['codex','opencode','claude-code'].includes(tool) || typeof model!=='string'||!modelTest.test(model)||/^sk-/i.test(model))
     throw new HttpError(400,'Specify a valid model and tool.');
+  if(tool==='claude-code' && account!=='local')throw new HttpError(400,'Claude Code accepts only local login for a task.');
   if(typeof account!=='string'||!modelState().accounts.some(a=>a.id===account)) throw new HttpError(409,'Account unavailable or locked.');
 }
 export function saveProfile(input:Intent & {label:string}) {
@@ -125,7 +126,9 @@ function prepare(intent:Intent){
     try{if(parseToml(next).model!==intent.model)conflict()}catch{conflict()}
   } else {
     const raw=original??'{}';
-    const key=tool==='opencode'?['model']:['env','ANTHROPIC_MODEL'];
+    if(tool==='claude-code' && parse(raw)?.env?.ANTHROPIC_MODEL!==undefined)
+      throw new HttpError(409,'The active environment overrides this model. Manage the binding in Vault.');
+    const key=['model'];
     next=applyEdits(raw,modify(raw,key,intent.model,{formattingOptions:{insertSpaces:true,tabSize:2}}));
   }
   return {file,original,next,before:meta.model??'',after:intent.model,revision:fingerprint([tool,file,original,next])};

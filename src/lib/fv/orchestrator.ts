@@ -178,7 +178,7 @@ export function launch(options: LaunchOptions): LaunchResult {
     skill: desktop ? undefined : options.skill,
     cwd: effectiveCwd,
   });
-  const effectiveModel = desktop ? '' : options.model || (['codex','opencode','dsh'].includes(resolvedProvider) ? '' : selectModel(options.task, resolvedProvider));
+  const effectiveModel = desktop ? '' : options.model || (['codex','opencode','dsh','claude'].includes(resolvedProvider) ? '' : selectModel(options.task, resolvedProvider));
   // fallback 续跑时继承原链单向消费；首次启动按 provider 重建链
   const fallbackChain = options.fallbackChain ?? getFallbackChain(resolvedProvider);
   // fallback 续跑复用同一 runId：输出缓冲与前端轮询连续，不被回退打断

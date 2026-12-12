@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { getWorkspaceConfig, workspaceConfigExists } from '@/lib/workspace-config';
 import { usageCachePath } from '@/lib/usage/paths';
+import { totalTokens } from '@/lib/usage/aggregate';
 import { UsageCache } from '@/lib/usage/cache';
 import { ACTIVE_SOURCES } from '@/lib/usage/types';
 import { preference } from './state';
@@ -33,7 +34,7 @@ export function today(now = Date.now()): UsageSummary {
     let cost=0,unknown=0,total=0;
     for(const row of events) {
       if(row.timestamp<midnight.getTime())continue;
-      series[new Date(row.timestamp).getHours()]+=row.inputTokens+row.outputTokens;
+      series[new Date(row.timestamp).getHours()]+=totalTokens(row);
       cost+=row.costUsd;
       if(row.costKind==='unknown'||(!row.costKind&&!row.costUsd))unknown++;
     }
