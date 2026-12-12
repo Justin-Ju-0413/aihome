@@ -132,6 +132,7 @@ export function MatchTab() {
   const [submitting, setSubmitting] = useState(false);
   const [run, setRun] = useState<{ id: string; desktop: boolean } | null>(null);
   const openRun = (id: string, desktop: boolean) => {
+    if (run?.id === id) return;
     setRun({ id, desktop });
     setRunStatus('running');
     const url = new URL(window.location.href);
@@ -370,7 +371,7 @@ export function MatchTab() {
           <h4 className="text-xs font-medium text-muted mb-2">{t('console.matchHistory')}</h4>
           <div className="space-y-1.5">
             {matchHistory.slice(0, 8).map((h) => (
-              <button type="button" key={String(h.id)} disabled={!h.agentId} onClick={() => openRun(String(h.id), h.provider === 'workbuddy')}
+              <button type="button" key={String(h.id)} disabled={!h.agentId || h.id === run?.id} onClick={() => openRun(String(h.id), h.provider === 'workbuddy')}
                 className="flex w-full items-center gap-2 text-xs text-text-body glass-panel border border-card-border rounded px-2 py-1.5 hover:border-primary text-left">
                 {h.provider ? <b>{String(h.provider)}</b> : null}
                 <span className="truncate">{String(h.title)}</span>

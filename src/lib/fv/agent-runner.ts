@@ -10,7 +10,7 @@ import { emitEvent } from './events';
 import { parseStructuredOutput, createJsonLineParser, detectStepProgress } from './agent-output';
 import { createSnapshot, generateDiff } from './agent-snapshots';
 import { getAgentDetail, type AgentRow } from './agent-queries';
-import { updatePipelineProgress } from './agent-pipeline-progress';
+import { failPipelineStep, updatePipelineProgress } from './agent-pipeline-progress';
 import { consolePath, consoleTargets } from './workspace';
 import { selectedContext } from './project-text';
 import { HttpError } from '@/lib/api-response';
@@ -116,7 +116,9 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
   const args = buildArgs(agent, targets, options.model);
   const prompt = agent.provider === 'codex'
     ? ['Read-only review. Inspect the project and provide recommendations. Do not write files or deploy.', ...targets, context, agent.prompt].join('\n')
-    : agent.prompt;
+    : agent.provider === 'dsh' && targets.length
+      ? [agent.prompt, 'Selected project files:', ...targets].join('\n')
+      : agent.prompt;
   const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
   delete env.AIHOME_WORKBUDDY_CLIENT_SECRET;
   delete env.AIHOME_WORKBENCH_ENC_KEY;
@@ -249,7 +251,8 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
           startAgent(agent.next_agent_id!);
           emitEvent({ type: 'pipeline:advance', fromAgentId: agentId, toAgentId: agent.next_agent_id });
         } catch (err) {
-          emitEvent({ type: 'pipeline:error', error: (err as Error).message });
+          if (agent.pipeline_id) failPipelineStep(agent.pipeline_id, agent.next_agent_id!, err);
+          else emitEvent({ type: 'pipeline:error', error: (err as Error).message });
         }
       }, stepDelay);
     }

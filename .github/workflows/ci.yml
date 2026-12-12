@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  quality:
+  platform:
+    name: quality (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -39,3 +40,14 @@ jobs:
       - run: npm run test:e2e
         env:
           CI: 'true'
+
+  # The protected branch requires one stable name. Both platforms must pass.
+  quality:
+    needs: platform
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify both platform jobs
+        env:
+          PLATFORM_RESULT: ${{ needs.platform.result }}
+        run: test "$PLATFORM_RESULT" = success

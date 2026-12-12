@@ -65,6 +65,8 @@ test('Console runs Codex and DSH, preserves diffs, and stops a running DSH task'
     await expect(status).toHaveText(/Completed|已完成/);
     if (tool === 'codex') {
       await expect(page.getByTestId('console-reply')).toContainText('CLI reply from codex');
+      await expect(page.getByRole('button', { name: /codex.*console-fixture-edit/i })).toBeDisabled();
+      await expect(page.getByTestId('match-execute')).toBeEnabled();
       expect(readFileSync(path.join(workspace, 'record.txt'), 'utf8')).toBe('Original project file\n');
       await page.reload();
       await expect(page.getByTestId('console-reply')).toContainText('CLI reply from codex');
