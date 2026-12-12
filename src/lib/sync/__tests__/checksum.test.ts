@@ -1,8 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { dirSha256, isSkillDir, scanSkills, copyTree, atomicCopy } from '../checksum';
+
+vi.mock('fs/promises', async importOriginal => {
+  const original = await importOriginal<typeof import('fs/promises')>();
+  return { ...original, rename: vi.fn(original.rename) };
+});
 
 const tmp = path.join(os.tmpdir(), `aihome-checksum-test-${process.pid}`);
 
@@ -84,6 +89,34 @@ describe('copyTree / atomicCopy', () => {
     expect(await fs.readFile(path.join(dst, 'foo', 'SKILL.md'), 'utf-8')).toBe(
       await fs.readFile(path.join(src, 'foo', 'SKILL.md'), 'utf-8')
     );
+  });
+
+  it('retries a transient rename failure without exposing a temporary skill', async () => {
+    const src = path.join(tmp, 'in');
+    const dst = path.join(tmp, 'out');
+    await makeSkill(src, 'foo');
+    vi.mocked(fs.rename).mockImplementationOnce(async () => {
+      expect(await scanSkills(dst)).toEqual({});
+      throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+    });
+    await atomicCopy(path.join(src, 'foo'), path.join(dst, 'foo'));
+    expect(await fs.readdir(dst)).toEqual(['foo']);
+  });
+
+  it('restores the previous skill after a failed publish', async () => {
+    await makeSkill(tmp, 'original', 'keep');
+    await makeSkill(tmp, 'update', 'replace');
+    const real = await vi.importActual<typeof import('fs/promises')>('fs/promises');
+    vi.mocked(fs.rename).mockImplementationOnce(real.rename).mockRejectedValueOnce(new Error('publish failed'));
+    await expect(atomicCopy(path.join(tmp, 'update'), path.join(tmp, 'original'))).rejects.toThrow('publish failed');
+    expect(await fs.readFile(path.join(tmp, 'original', 'SKILL.md'), 'utf8')).toContain('keep');
+    expect((await fs.readdir(tmp)).filter(s => s.startsWith('.aihome-sync-'))).toEqual([]);
+  });
+
+  it('leaves the destination untouched when the source is missing', async () => {
+    await makeSkill(tmp, 'existing', 'keep');
+    await expect(atomicCopy(path.join(tmp, 'missing'), path.join(tmp, 'existing'))).rejects.toThrow();
+    expect(await fs.readFile(path.join(tmp, 'existing', 'SKILL.md'), 'utf8')).toContain('keep');
   });
 
   it('atomicCopy replaces existing destination', async () => {

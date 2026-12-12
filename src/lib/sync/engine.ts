@@ -162,8 +162,8 @@ export async function push(only?: string[], dryRun = false): Promise<PushResult>
           warnings.push(`${endpoint}:${name} 将被 common/ 版本覆盖（端上版本不同）`);
         }
         actions.push({ kind: 'push', message: `push ${name} -> ${endpoint}/` });
-        stats.updated += 1;
         if (!dryRun) await atomicCopy(src, dst);
+        stats.updated += 1;
       }
     } catch (err) {
       warnings.push(`端 ${endpoint} 处理失败: ${err instanceof Error ? err.message : String(err)}`);
