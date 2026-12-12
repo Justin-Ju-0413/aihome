@@ -67,7 +67,7 @@ export default function globalSetup(): void {
   const nowMs = Date.now();
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
-  const safeMs = Math.max(nowMs - 3600_000, todayStart.getTime() + 5 * 60_000);
+  const safeMs = Math.max(nowMs - 3600_000, todayStart.getTime());
   const safeSec = Math.floor(safeMs / 1000);
   const ccDb = new DatabaseSync(path.join(usageRoot, 'cc-switch.db'));
   ccDb.exec(`CREATE TABLE proxy_request_logs (
@@ -132,7 +132,7 @@ export default function globalSetup(): void {
   fs.writeFileSync(
     path.join(zcodeDir, 'model-io-sess_test.jsonl'),
     JSON.stringify({
-      completedAt: new Date(safeMs).toISOString(),
+      completedAt: new Date(nowMs - 3600_000).toISOString(),
       requestId: 'z-req-1',
       model: { modelId: 'deepseek-v4-flash', providerId: 'zcode' },
       response: { usage: { inputTokens: 300, outputTokens: 120, cacheReadTokens: 30, cacheWriteTokens: 0, totalTokens: 450 } },
