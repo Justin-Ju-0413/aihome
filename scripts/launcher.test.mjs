@@ -1,9 +1,10 @@
+import { claimSession } from './launcher-session.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
@@ -150,4 +151,33 @@ test('local launcher binds only loopback, reuses its own server and releases the
     await restarted.until(/AIHome STOPPED/);
     await restarted.exited(0);
   });
+});
+
+test('discovery preserves ordinary files and live sessions', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aihome-discovery-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'session');
+  writeFileSync(path, 'keep');
+  const busy = async () => { throw Object.assign(new Error('busy'), { code: 'EADDRINUSE' }); };
+  const refused = async () => { throw Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }); };
+  assert.deepEqual(await claimSession(path, busy, async () => ({ port: 3011 })), { port: 3011 });
+  await assert.rejects(claimSession(path, busy, refused), /refused/);
+  assert.ok(existsSync(path));
+});
+
+if (!win) test('recovers a stale filesystem socket after the owner exits', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'aihome-stale-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'socket');
+  execFileSync(process.execPath, ['-e', "require('node:net').createServer().listen(process.argv[1], () => process.exit(0))", path]);
+  assert.ok(existsSync(path));
+  let attempts = 0;
+  const bind = async () => {
+    attempts++;
+    if (existsSync(path)) throw Object.assign(new Error('busy'), { code: 'EADDRINUSE' });
+  };
+  const refused = async () => { throw Object.assign(new Error('refused'), { code: 'ECONNREFUSED' }); };
+  assert.equal(await claimSession(path, bind, refused), null);
+  assert.equal(attempts, 2);
+  assert.ok(!existsSync(path));
 });

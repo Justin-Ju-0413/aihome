@@ -1,3 +1,4 @@
+import { claimSession } from './launcher-session.mjs';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
@@ -146,11 +147,8 @@ async function main() {
   }
   const raw = process.env.AIHOME_PORT || '3011';
   if (!/^[1-9]\d{0,4}$/.test(raw) || Number(raw) > 65535) throw new Error('AIHOME_PORT 必须为 1 到 65535 的整数。');
-  try {
-    await listen(discovery, { path: pipe });
-  } catch (err) {
-    if (!['EADDRINUSE', 'EACCES'].includes(err.code)) throw err;
-    const session = await getSession();
+  const session = await claimSession(pipe, () => listen(discovery, { path: pipe }), getSession);
+  if (session) {
     if (!session.port || session.exiting) {
       console.log('AIHome STARTING 已有一个窗口正在启动或退出，请稍候。');
       return;

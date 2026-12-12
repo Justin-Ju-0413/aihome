@@ -7,7 +7,7 @@ import * as path from 'path';
 vi.mock('cross-spawn', () => ({ default: vi.fn() }));
 
 import spawn from 'cross-spawn';
-import { createAgent, startAgent, stopAgent } from '../agent-runner';
+import { activeProcesses, createAgent, startAgent, stopAgent } from '../agent-runner';
 import { createPipeline, startPipeline } from '../agent-pipelines';
 import { getDb, resetDbForTests, stmts } from '../db';
 
@@ -80,7 +80,11 @@ describe('stopAgent vs close race', () => {
       proc.stdout.emit('data', Buffer.from('{"type":"turn.completed"}\n'));
       vi.advanceTimersByTime(15_000);
       expect(proc.kill).toHaveBeenCalledTimes(1);
+      expect(activeProcesses.has(id)).toBe(true);
+      expect(stmts.getAgent(id)).toMatchObject({ status: 'unconfirmed', finished_at: null });
+      expect(() => startAgent(id)).toThrow(/already running/);
       proc.emit('close', 0);
+      expect(activeProcesses.has(id)).toBe(false);
       expect(stmts.runs('stalled')[0]).toMatchObject({ status: 'unconfirmed', reply: '测试' });
     } finally { vi.useRealTimers(); }
   });

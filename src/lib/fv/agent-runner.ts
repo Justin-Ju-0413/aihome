@@ -178,11 +178,12 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
           exitTimer = setTimeout(() => {
             if (finalized || stopRequested.has(agentId)) return;
             timedOut = true;
-            if (proc.exitCode == null && !terminate(proc)) {
-              emitEvent({ type: 'agent:stderr', agentId, data: 'CLI did not exit and the process tree could not be stopped.' });
-              return;
-            }
-            finish(null);
+            const sent = proc.exitCode != null || terminate(proc);
+            // Sending a signal does not mean the process and its pipes closed.
+            // Only finish on close, so Q cannot orphan a delayed CLI or its preview.
+            if (!finalized) markStopPending(agentId, sent
+              ? 'Codex returned a result. Waiting for the CLI process tree to close.'
+              : 'CLI did not exit and the process tree could not be stopped.');
           }, 15_000);
         }
       }
@@ -200,7 +201,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
 
   proc.stdout?.on('data', (data: Buffer) => {
     const text = stdout.write(data);
-    if (!text || finalized || stopRequested.has(agentId)) return;
+    if (!text || finalized || timedOut || stopRequested.has(agentId)) return;
     if (!preview) stmts.insertLog({ agentId, type: 'stdout', content: text, structured: '{}' });
 
     structuredParser(text);
@@ -216,7 +217,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
 
   proc.stderr?.on('data', (data: Buffer) => {
     const text = stderr.write(data);
-    if (!text || finalized || stopRequested.has(agentId)) return;
+    if (!text || finalized || timedOut || stopRequested.has(agentId)) return;
     if (/MISSING_CREDENTIAL|not logged in|unauthorized|authentication failed/i.test(text)) {
       emitEvent({ type: 'agent:stderr', agentId, data: 'Sign in with ' + agent.provider + ' in a terminal, then retry.' });
     }
@@ -335,6 +336,12 @@ function recordSpawnFailure(agent: AgentRow, err: unknown): void {
   if (agent.pipeline_id) updatePipelineProgress(agent.pipeline_id);
 }
 
+function markStopPending(agentId: string, content: string) {
+  stmts.updateAgentStatus({ id: agentId, status: 'unconfirmed', progress: 0, currentStep: 0, finishedAt: null, tokenUsage: 0 });
+  stmts.insertLog({ agentId, type: 'status', content, structured: '{}' });
+  emitEvent({ type: 'agent:stop-pending', agentId, data: content });
+}
+
 export function stopAgent(agentId: string): boolean {
   const proc = activeProcesses.get(agentId);
   if (proc && !stopRequested.has(agentId)) {
@@ -348,10 +355,7 @@ export function stopAgent(agentId: string): boolean {
     // Keep the exit interlock until close, and surface an unconfirmed stop.
     const deadline = setTimeout(() => {
       if (!stopRequested.has(agentId) || activeProcesses.get(agentId) !== proc) return;
-      const content = 'Stop requested, waiting for the CLI process tree to close.';
-      stmts.updateAgentStatus({ id: agentId, status: 'unconfirmed', progress: 0, currentStep: 0, finishedAt: null, tokenUsage: 0 });
-      stmts.insertLog({ agentId, type: 'status', content, structured: '{}' });
-      emitEvent({ type: 'agent:stop-pending', agentId, data: content });
+      markStopPending(agentId, 'Stop requested, waiting for the CLI process tree to close.');
     }, 5000);
     deadline.unref();
     proc.once('close', () => clearTimeout(deadline));
