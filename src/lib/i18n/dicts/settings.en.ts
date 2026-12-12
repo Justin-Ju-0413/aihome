@@ -13,7 +13,7 @@ export const settingsEn = {
   'settings.page.groupsDesc': 'Organize agents into groups on the kanban board',
   'settings.page.groupNamePlaceholder': 'Group name',
   'settings.page.about': 'About',
-  'settings.page.aboutTagline': 'AIHome - AI Agent Visual Manager',
+  'settings.page.aboutTagline': 'AIHome · Personal AI Center',
   'settings.page.aboutVersion': 'Version {version}',
   'settings.page.aboutBuiltWith': 'Built with Next.js, React, and TailwindCSS',
   'settings.page.loadFailed': 'Failed to load config',

@@ -69,10 +69,10 @@ export default function AgentsPage() {
     <div className="h-full flex flex-col">
       <header className="px-6 py-6 text-left">
         <h1 className="font-heading text-3xl font-bold text-heading">{t('agents.page.title')}</h1>
-        <div className="w-16 h-px bg-divider mx-auto mt-3" />
+        <div className="w-full h-px bg-divider mt-3" />
         <p className="text-sm text-muted mt-2">{t('agents.page.found', { count: agents.length })}</p>
 
-        <div className="flex items-center justify-center gap-3 mt-6">
+        <div className="flex items-center flex-wrap gap-3 mt-5">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
             <input

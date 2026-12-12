@@ -265,7 +265,7 @@ export function MatchTab() {
     if (!run) return;
     try {
       const { ok } = await fvApi.runAbort(run.id);
-      if (!ok) return;
+      if (!ok) return toast.error(l('尚未确认停止，请检查工具进程','Stop not confirmed. Check the CLI process.'));
       toast.success(t('console.terminated'));
     } catch (err) {
       toast.error((err as Error).message);

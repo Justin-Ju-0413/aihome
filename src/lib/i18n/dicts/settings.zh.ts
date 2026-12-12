@@ -14,7 +14,7 @@ export const settingsZh: Record<keyof typeof settingsEn, string> = {
   'settings.page.groupsDesc': '在看板上将 Agent 组织到分组中',
   'settings.page.groupNamePlaceholder': '分组名称',
   'settings.page.about': '关于',
-  'settings.page.aboutTagline': 'AIHome - AI Agent 可视化管理器',
+  'settings.page.aboutTagline': 'AIHome · 个人 AI 管理中心',
   'settings.page.aboutVersion': '版本 {version}',
   'settings.page.aboutBuiltWith': '基于 Next.js、React 和 TailwindCSS 构建',
   'settings.page.loadFailed': '配置加载失败',

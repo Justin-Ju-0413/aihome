@@ -1,3 +1,4 @@
+import { bindingRevision } from './revision';
 import { TOOL_ADAPTERS } from './adapters';
 import { validateProviderInput } from './providers';
 import {
@@ -52,14 +53,24 @@ export function getStatus() {
     apiKeyMasked: maskKey(p.apiKey),
   }));
   const tools = Object.values(TOOL_ADAPTERS).map((adapter) => {
-    const state = locked
-      ? { fileState: 'locked' as const, activeProviderId: null, conflictDetail: undefined }
-      : adapter.detect(data ?? emptyVaultData());
+    // An inaccessible or user-linked config only disables that one adapter.
+    let revision: ReturnType<typeof bindingRevision>|undefined;
+    let state: {fileState: string; conflictDetail?: string} = { fileState:'locked' };
+    if (!locked) {
+      try {
+        const files=bindingRevision(adapter.id);
+        state=adapter.detect(data??emptyVaultData());
+        if(state.fileState!=='conflict'&&state.fileState!=='unwritable')revision=files;
+      }catch{
+        state={fileState:'unwritable'};
+      }
+    }
     const activeId = locked ? null : (data?.activated[adapter.id] ?? null);
     const provider = data?.providers.find((p) => p.id === activeId);
     const stale = !!provider && !!provider.configUpdatedAt && !!provider.lastUsedAt &&
       provider.configUpdatedAt > provider.lastUsedAt;
     return {
+      ...revision,
       id: adapter.id, label: adapter.label,
       activeProviderId: activeId,
       activeProviderName: nameOf(data ?? emptyVaultData(), activeId) ?? null,
@@ -102,7 +113,11 @@ export function upsertProvider(input: { id?: string; name: string; baseUrl: stri
   }
   writeVault(data);
   refreshOverride(data);
-  return { ok: true as const, provider: data.providers[data.providers.length - 1] };
+  const saved=input.id ? data.providers.find(item=>item.id===input.id)! : data.providers[data.providers.length-1];
+  return { ok:true as const, provider:{
+    id:saved.id, name:saved.name, baseUrl:saved.baseUrl, model:saved.model,
+    apiKeyMasked:maskKey(saved.apiKey), createdAt:saved.createdAt, lastUsedAt:saved.lastUsedAt,
+  }};
 }
 
 export function removeProvider(id: string) {

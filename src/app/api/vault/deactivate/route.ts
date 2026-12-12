@@ -3,6 +3,7 @@ import { deactivateTool } from '@/lib/vault';
 import { requireConsoleOrigin } from '@/lib/fv/workspace';
 import { assertWritable } from '@/lib/readonly';
 import { handleRouteError } from '@/lib/api-response';
+import { checkBinding } from '@/lib/vault/revision';
 import { touchSession } from '@/lib/vault/store';
 import type { ToolId } from '@/lib/vault/store';
 
@@ -13,10 +14,11 @@ export async function POST(request: NextRequest) {
     requireConsoleOrigin(request);
     await assertWritable();
     touchSession();
-    const { tool } = (await request.json()) as { tool?: string };
+    const { revision, tool } = (await request.json()) as { revision?:string; tool?: string };
     if (!tool || !TOOLS.includes(tool as ToolId)) {
       return NextResponse.json({ error: 'unknown tool' }, { status: 400 });
     }
+    checkBinding(tool as ToolId,revision);
     const result = deactivateTool(tool as ToolId);
     if (!result.ok) {
       return NextResponse.json(

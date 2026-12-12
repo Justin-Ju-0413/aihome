@@ -70,6 +70,10 @@ export const opencodeAdapter: ToolAdapter = {
   },
 
   deactivate(data: VaultData): AdapterState {
+    if(data.lastWritten[this.id]){
+      const current=this.detect(data);
+      if(current.fileState==='conflict')return current;
+    }
     const file = this.configPath();
     const cfg = readJson(file);
     if (!cfg) return { fileState: 'missing', activeProviderId: null };

@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures/test-data.fixture';
+import pkg from '../../package.json';
 import { selectors } from '../helpers/selectors';
 
 test.describe('Settings Page', () => {
@@ -145,7 +146,7 @@ test.describe('Settings Page', () => {
   test('About section displays app info', async ({ page, testData }) => {
     await page.goto('/settings');
     await expect(page.getByText('About')).toBeVisible();
-    await expect(page.getByText('AIHome - AI Agent Visual Manager')).toBeVisible();
-    await expect(page.getByText('Version 1.0.0')).toBeVisible();
+    await expect(page.getByText('AIHome · Personal AI Center')).toBeVisible();
+    await expect(page.getByText('Version '+pkg.version)).toBeVisible();
   });
 });
