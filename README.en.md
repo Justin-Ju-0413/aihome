@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-Before editing an agent’s instructions, find out which skills depend on them. AIHome scans the `AGENTS.md` and `SKILL.md` files in your local projects, puts them on a board, and draws the dependencies they declare.
+AIHome is a local personal AI center. Check tools and models, review usage, manage accounts and skills, and apply individual changes from isolated Codex previews. [Guide and screenshots](docs/personal-center.md)
 
 <a name="getting-started--快速开始"></a>
 
@@ -18,15 +18,15 @@ node -e "console.log(require('node:path').resolve('data/sample-agents'))"
 npm run dev -- -p 3011
 ```
 
-1. Open [AIHome on your machine](http://127.0.0.1:3011). On first launch, paste the absolute sample directory path printed by the command above into the setup wizard. Select **Next**, then **Preview scan**.
+1. Open [AIHome on your machine](http://127.0.0.1:3011). On Overview, choose **Add a project**. Then paste the absolute sample directory path printed by the command above into the setup wizard. Select **Next**, then **Preview scan**.
 2. The preview should list two agents, **Code Assistant** and **Commit Helper**, and two skills, **doc-writer** and **test-runner**. Select **Save workspace** to see all four cards on the board.
-3. Open **Graph** and find the connection between **doc-writer** and **Code Assistant**. The skill declares the same name under `depends-on`. On your next visit, the app opens the board directly. [Read the doc-writer definition](data/sample-agents/doc-writer/SKILL.md)
+3. Open **Graph** and find the connection between **doc-writer** and **Code Assistant**. The skill declares the same name under `depends-on`. Use **Agents & skills** to return to the board from Overview. [Read the doc-writer definition](data/sample-agents/doc-writer/SKILL.md)
 
 <a name="screenshots--演示"></a>
 
-![The sample board shows Code Assistant, Commit Helper, doc-writer, and test-runner in the Default column](docs/screenshots/board.png)
+![Overview rendered in Chromium with isolated example data](docs/screenshots/center-overview.png)
 
-*The four bundled definitions on the sample board. Try editing, moving, or deleting a card in this clone before adding your own projects.* [More screenshots](docs/screenshots)
+[Tool configuration in dark mode](docs/personal-center.md)
 
 <a name="features--功能"></a>
 
@@ -81,7 +81,7 @@ The DMG is written to `src-tauri/target/release/bundle/dmg/`. On Windows, run `n
 | `npm run lint`, `npx tsc --noEmit`, `npm test` | Run lint, TypeScript checks, and Vitest unit tests |
 | `npx playwright install chromium`, then `npm run test:e2e` | Install the test browser and run the end-to-end suite. Use `npm run test:e2e:ui` for interactive runs. |
 
-The onboarding test exercises directory selection, a four-item preview, and saving the workspace. The file API tests check an allowed read and an out-of-bounds request. For Vault tests, point the `AIHOME_VAULT_*` paths for the test vault, tool settings, and backups at temporary directories. CI installs dependencies and runs lint, unit tests, a production build, and Chromium tests on Ubuntu with Node.js 22. [Onboarding tests](e2e/tests/11-onboarding.spec.ts) · [File API tests](e2e/tests/07-api-contract.spec.ts) · [Test configuration](playwright.config.ts) · [CI workflow](.github/workflows/ci.yml)
+The onboarding test exercises directory selection, a four-item preview, and saving the workspace. The file API tests check an allowed read and an out-of-bounds request. For Vault tests, point the `AIHOME_VAULT_*` paths for the test vault, tool settings, and backups at temporary directories. CI installs dependencies and runs lint, unit tests, a production build, and Chromium tests on Windows and Ubuntu with Node.js 22. [Onboarding tests](e2e/tests/11-onboarding.spec.ts) · [File API tests](e2e/tests/07-api-contract.spec.ts) · [Test configuration](playwright.config.ts) · [CI workflow](.github/workflows/ci.yml)
 
 <a name="tech-stack--技术栈"></a>
 <a name="project-structure--项目结构"></a>
@@ -108,4 +108,4 @@ Agent IDs are base64url-encoded file paths. Existing successful response formats
 
 ## Versions and license
 
-The package manifest records version 0.3.0. The changelog separates versioned changes from unreleased work. The roadmaps document earlier plans, with current behavior covered by the source and tests linked above. [Changelog](CHANGELOG.md) · [v0.2 roadmap](docs/v0.2-roadmap.md) · [v0.3 roadmap](docs/v0.3-roadmap.md) · [MIT license](LICENSE)
+The package manifest records candidate version 0.4.0-rc.1. The changelog separates versioned changes from unreleased work. The roadmaps document earlier plans, with current behavior covered by the source and tests linked above. [Changelog](CHANGELOG.md) · [v0.2 roadmap](docs/v0.2-roadmap.md) · [v0.3 roadmap](docs/v0.3-roadmap.md) · [MIT license](LICENSE)
