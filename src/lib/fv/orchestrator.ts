@@ -64,6 +64,15 @@ const MAX_OUTPUT_LINES = 1000;
 const agentToRun = new Map<string, string>();
 
 onEvent((e) => {
+  if (e.type === 'agent:stop-pending') {
+    const runId = agentToRun.get(String(e.agentId));
+    const output = runId && runOutputs.get(runId);
+    if (output && runId) {
+      output.status = 'unconfirmed';
+      appendOutput(runId, String(e.data));
+    }
+    return;
+  }
   if (e.type === 'agent:output' || e.type === 'agent:stderr') {
     const runId = agentToRun.get(String(e.agentId ?? ''));
     if (runId && typeof e.data === 'string') appendOutput(runId, e.data);
@@ -111,7 +120,7 @@ function appendOutput(runId: string, text: string): void {
   }
 }
 
-export function getRunOutput(runId: string, cursor: number): { lines: string[]; cursor: number; status?: string } {
+export function getRunOutput(runId: string, cursor: number): { lines: string[]; cursor: number; status?: string; stopping?: boolean } {
   const entry = runOutputs.get(runId);
   if (!entry) {
     const saved = stmts.runs(runId)[0];
@@ -120,7 +129,8 @@ export function getRunOutput(runId: string, cursor: number): { lines: string[]; 
       .map(log => String(log.content)).join('\n').split('\n');
     return { lines: lines.slice(cursor), cursor: lines.length, status: String(saved.status) };
   }
-  return { lines: entry.lines.slice(Math.max(0, cursor - entry.first)), cursor: entry.first + entry.lines.length, status: entry.status };
+  return { lines: entry.lines.slice(Math.max(0, cursor - entry.first)), cursor: entry.first + entry.lines.length, status: entry.status,
+    ...(entry.status === 'unconfirmed' && processRegistry.get(runId) ? { stopping: true } : {}) };
 }
 
 export function getConsoleProviderProfiles() {

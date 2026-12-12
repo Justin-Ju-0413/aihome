@@ -1,3 +1,4 @@
+import { trackActivity } from './launcher-activity';
 import { stmts } from './db';
 
 /** 进程注册表（原 process-registry.js 移植） */
@@ -28,6 +29,7 @@ export interface RegistryEntry {
 const registry = new Map<string, RegistryEntry>();
 
 export function register(id: string, entry: Partial<RegistryEntry>): string {
+  trackActivity('run', id, true);
   registry.set(id, {
     id,
     type: entry.type ?? 'agent',
@@ -58,6 +60,7 @@ export function unregister(id: string): RegistryEntry | undefined {
   if (entry) {
     entry.status = 'removed';
     registry.delete(id);
+    trackActivity('run', id, false);
   }
   return entry;
 }

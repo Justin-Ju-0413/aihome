@@ -84,6 +84,21 @@ describe('stopAgent vs close race', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it('reports a delayed stop while pipes remain open and recovers on close', () => {
+    vi.useFakeTimers();
+    try {
+      const proc = fakeProc();
+      vi.mocked(spawn).mockReturnValue(proc as never);
+      const id = createAgent({ name: 'slow', provider: 'codex' });
+      startAgent(id);
+      expect(stopAgent(id)).toBe(true);
+      vi.advanceTimersByTime(5000);
+      expect(stmts.getAgent(id)?.status).toBe('unconfirmed');
+      proc.emit('close', 1);
+      expect(stmts.getAgent(id)?.status).toBe('stopped');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('normal exit still marks completed when not stopped', () => {
     const proc = fakeProc();
     vi.mocked(spawn).mockReturnValue(proc as never);

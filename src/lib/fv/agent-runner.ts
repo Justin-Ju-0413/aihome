@@ -14,6 +14,7 @@ import { updatePipelineProgress } from './agent-pipeline-progress';
 import { consolePath, consoleTargets } from './workspace';
 import { createPreview, previewTargets } from './preview';
 import { selectedContext } from './project-text';
+import { trackActivity } from './launcher-activity';
 import { HttpError } from '@/lib/api-response';
 
 /** 对外门面：进程生命周期 + 全量 re-export（API 面不变）。 */
@@ -139,6 +140,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
   }
 
   activeProcesses.set(agentId, proc);
+  trackActivity('agent', agentId, true);
 
   let stepIndex = 0;
   let tokenCount = 0;
@@ -174,7 +176,10 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
           exitTimer = setTimeout(() => {
             if (finalized || stopRequested.has(agentId)) return;
             timedOut = true;
-            if (proc.exitCode == null) terminate(proc);
+            if (proc.exitCode == null && !terminate(proc)) {
+              emitEvent({ type: 'agent:stderr', agentId, data: 'CLI did not exit and the process tree could not be stopped.' });
+              return;
+            }
             finish(null);
           }, 15_000);
         }
@@ -222,10 +227,13 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
     finalized = true;
     clearTimeout(exitTimer);
     activeProcesses.delete(agentId);
+    trackActivity('agent', agentId, false);
     if (!stopRequested.has(agentId)) structuredParser(stdout.end() + '\n');
     // 用户主动停止：SIGTERM 已发、状态已置 stopped，close 晚到时保持 stopped
     if (stopRequested.has(agentId)) {
       stopRequested.delete(agentId);
+      stmts.updateAgentStatus({ id: agentId, status: 'stopped', progress: 0, currentStep: 0,
+        finishedAt: new Date().toISOString(), tokenUsage: 0 });
       preview?.clean();
       stmts.insertLog({ agentId, type: 'status', content: 'Agent stopped by user', structured: '{}' });
       stmts.insertHistory({
@@ -275,12 +283,15 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
 
     if (finalStatus === 'completed' && agent.next_agent_id) {
       const stepDelay = parseInt(vals['agent.pipeline_step_delay'] || '500');
+      trackActivity('advance', agentId, true);
       setTimeout(() => {
         try {
           startAgent(agent.next_agent_id!);
           emitEvent({ type: 'pipeline:advance', fromAgentId: agentId, toAgentId: agent.next_agent_id });
         } catch (err) {
           emitEvent({ type: 'pipeline:error', error: (err as Error).message });
+        } finally {
+          trackActivity('advance', agentId, false);
         }
       }, stepDelay);
     }
@@ -296,6 +307,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
     finalized = true;
     clearTimeout(exitTimer);
     activeProcesses.delete(agentId);
+    trackActivity('agent', agentId, false);
     preview?.clean();
     recordSpawnFailure(agent, err);
   });
@@ -326,8 +338,20 @@ export function stopAgent(agentId: string): boolean {
     stopRequested.add(agentId);
     if (!terminate(proc)) {
       stopRequested.delete(agentId);
+      emitEvent({ type: 'agent:stderr', agentId, data: 'Cannot stop this process tree. The task is still active.' });
       return false;
     }
+    // A Windows wrapper may exit while a descendant still holds its pipes.
+    // Keep the exit interlock until close, and surface an unconfirmed stop.
+    const deadline = setTimeout(() => {
+      if (!stopRequested.has(agentId) || activeProcesses.get(agentId) !== proc) return;
+      const content = 'Stop requested, waiting for the CLI process tree to close.';
+      stmts.updateAgentStatus({ id: agentId, status: 'unconfirmed', progress: 0, currentStep: 0, finishedAt: null, tokenUsage: 0 });
+      stmts.insertLog({ agentId, type: 'status', content, structured: '{}' });
+      emitEvent({ type: 'agent:stop-pending', agentId, data: content });
+    }, 5000);
+    deadline.unref();
+    proc.once('close', () => clearTimeout(deadline));
     stmts.updateAgentStatus({
       id: agentId, status: 'stopped', progress: 0, currentStep: 0,
       finishedAt: new Date().toISOString(), tokenUsage: 0,
@@ -347,7 +371,8 @@ function terminate(proc: ChildProcess): boolean {
     }
     return proc.kill('SIGTERM');
   } catch {
-    try { return proc.kill('SIGTERM'); } catch { return false; }
+    // Do not kill just the wrapper if the OS refused a tree-wide stop.
+    return false;
   }
 }
 
