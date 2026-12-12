@@ -1,6 +1,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
+import { UsageCache } from '../cache';
 import { scanCodex } from '../sources/codex';
 import { tmpDir, rmTmp } from './fixtures';
 import { EMPTY_CHECKPOINT } from '../types';
@@ -70,6 +71,27 @@ describe('scanCodex', () => {
     const third = scanCodex(root2, first.checkpoint, (m) => BUNDLED_PRICING[m] ?? null);
     expect(third.events).toHaveLength(1);
     expect(third.events[0].rawId.startsWith('rollout-3.jsonl')).toBe(true);
+  });
+  it('retains multiple logs at the same timestamp across a cache reopen',()=>{
+    const root=path.join(dir,'boundary');
+    fs.mkdirSync(root);
+    const stamp=new Date(2026,8,8,1,2,3);
+    const add=(name:string)=>{
+      const target=path.join(root,name+'.jsonl');
+      fs.writeFileSync(target,configEvent+'\n'+usageEvent+'\n');
+      fs.utimesSync(target,stamp,stamp);
+    };
+    add('a');
+    const one=scanCodex(root,EMPTY_CHECKPOINT,()=>null);
+    const file=path.join(dir,'boundary.db');
+    const cache=UsageCache.open(file);
+    cache.setCheckpoint('codex',one.checkpoint);cache.close();
+    add('b');
+    const again=UsageCache.open(file);
+    const two=scanCodex(root,again.getCheckpoint('codex'),()=>null);
+    again.close();
+    expect(two.events.map(e=>e.rawId)).toEqual(['b.jsonl:1']);
+    expect(scanCodex(root,two.checkpoint,()=>null).events).toHaveLength(0);
   });
   it('unknown model pricing yields zero cost (no crash)', () => {
     const sub = path.join(dir, '2026', '10');

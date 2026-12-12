@@ -103,13 +103,21 @@ export class UsageCache {
     const row = this.db
       .prepare('SELECT ts, mtime FROM checkpoints WHERE source = ?')
       .get(source) as { ts: number; mtime: number } | undefined;
-    return row ? { ts: row.ts, mtime: row.mtime } : { ts: 0, mtime: 0 };
+    if (!row) return {ts:0,mtime:0};
+    if(source==='codex'){
+      try {
+        const meta=JSON.parse(this.getMeta('codex_file_boundary')??'null');
+        if(meta?.mtime===row.mtime && meta.boundary)return {...row,boundary:meta.boundary};
+      } catch { /* replay the boundary if the optional metadata is unreadable */ }
+    }
+    return {ts:row.ts,mtime:row.mtime};
   }
 
   setCheckpoint(source: ActiveUsageSource, cp: Checkpoint): void {
     this.db
       .prepare('INSERT OR REPLACE INTO checkpoints (source, ts, mtime) VALUES (?, ?, ?)')
       .run(source, cp.ts, cp.mtime);
+    if(source==='codex')this.setMeta('codex_file_boundary',JSON.stringify({mtime:cp.mtime,boundary:cp.boundary}));
   }
 
   queryEvents(sources: ActiveUsageSource[], sinceMs: number): ScannedEvent[] {
