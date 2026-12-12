@@ -11,8 +11,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 
 const mode = process.argv[3];
-if (process.argv[2] !== '--live' || mode !== 'read-only' || process.env.CI === 'true') {
-  throw new Error('Explicit local opt-in required: node scripts/verify-codex.mjs --live read-only');
+if (process.argv[2] !== '--live' || !['read-only', 'preview'].includes(mode) || process.env.CI === 'true') {
+  throw new Error('Explicit local opt-in required: node scripts/verify-codex.mjs --live read-only|preview');
 }
 const tcp = createServer().listen(0, '127.0.0.1');
 await once(tcp, 'listening');
@@ -72,7 +72,9 @@ async function stop() {
 try {
   await start(db);
   if (process.env.AIHOME_QA_CODEX) await api('settings/connection.codex_path', { value: process.env.AIHOME_QA_CODEX }, 'PUT');
-  const task = 'Read the README.md data supplied by AIHome. It is complete, so no shell calls are necessary. Reply with only the verification code in that file. Do not access other directories or change files.';
+  const task = mode === 'preview'
+    ? 'Use the supplied complete README.md file. In the summary include its exact verification code. Propose exactly two files in the requested JSON format. Append a separate line "Reviewed" to README.md, keeping all existing text. Add new file notes.txt containing just "Ready". No tool calls are necessary.'
+    : 'Read the README.md data supplied by AIHome. It is complete, so no shell calls are necessary. Reply with only the verification code in that file. Do not access other directories or change files.';
   const { runId } = await api('run', { provider: 'codex', mode, task, cwd: project, target: 'README.md' });
   assert.ok(runId);
   const route = 'runs/' + runId;
@@ -91,6 +93,20 @@ try {
   assert.ok(result.reply?.includes(marker));
   assert.deepEqual(readdirSync(project), ['README.md']);
   assert.equal(readFileSync(join(project, 'README.md'), 'utf8'), original);
+  if (mode === 'preview') {
+    const changes = (await api(route + '/changes')).changes;
+    assert.equal(changes.length, 2);
+    const edit = changes.find(item => item.path === 'README.md');
+    assert.ok(edit && edit.patch.includes('+Reviewed'));
+    assert.ok(changes.some(item => item.path === 'notes.txt' && item.kind === 'added'));
+    const applied = await api(route + '/changes/' + edit.id + '/apply', {});
+    assert.ok(readFileSync(join(project, 'README.md'), 'utf8').includes('Reviewed'));
+    assert.deepEqual(readdirSync(project), ['README.md']);
+    assert.equal((await api(route + '/discard', {})).discarded, 1);
+    assert.ok((await api('rollback', { diffId: applied.diffId })).ok);
+    assert.equal(readFileSync(join(project, 'README.md'), 'utf8'), original);
+    console.log('Verified two proposed files, selective apply, discard and exact restore.');
+  }
   await stop();
   await start(db);
   assert.equal((await api(route + '/output')).reply, result.reply);

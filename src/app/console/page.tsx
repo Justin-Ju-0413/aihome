@@ -115,8 +115,8 @@ export default function ConsolePage() {
   };
 
   return (
-    <div className="h-full flex flex-col">
-      <header className="px-6 pt-6 pb-3 flex items-end justify-between">
+    <div className="h-full min-w-0 flex flex-col">
+      <header className="px-3 sm:px-6 pt-4 pb-3 flex flex-wrap gap-3 items-end justify-between">
         <div>
           <h1 className="font-heading text-3xl font-bold text-heading">{t('console.title')}</h1>
           <div className="w-16 h-px bg-divider mt-2" />
@@ -163,13 +163,13 @@ export default function ConsolePage() {
         </div>
       </header>
 
-      <nav className="px-6 flex gap-1 border-b border-divider" data-testid="console-tabs">
+      <nav className="px-3 sm:px-6 flex gap-1 overflow-x-auto border-b border-divider" data-testid="console-tabs">
         {TABS.map(({ id, labelKey, icon: Icon }) => (
           <button
             key={id}
             onClick={() => store.setActiveTab(id)}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
+              'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
               store.activeTab === id
                 ? 'text-primary border-primary'
                 : 'text-secondary hover:text-primary border-transparent'

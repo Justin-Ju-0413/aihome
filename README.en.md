@@ -64,7 +64,7 @@ The Tauri desktop app runs the web workspace on `127.0.0.1:3010` and adds a tray
 bash scripts/smoke-desktop.sh
 ```
 
-The DMG is written to `src-tauri/target/release/bundle/dmg/`. On Windows, use the local browser app to choose a workspace, run read-only Codex reviews, revisit results and restore a specific verified change. The Console guide covers Codex, DSH, and WorkBuddy desktop setup and rollback. [Windows Console guide](docs/windows-console.md) · [Desktop build script](scripts/smoke-desktop.sh) · [Platform notes](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
+The DMG is written to `src-tauri/target/release/bundle/dmg/`. On Windows, open Console → Tasks and choose Codex. Analyze the selected workspace in read-only mode or choose Preview changes to review an isolated copy. Check each diff before applying it. Restore a specific version from task history. If the local file has changed, AIHome preserves your edits and reports a conflict. Only UTF-8 additions and modifications can be applied. The Console guide covers Codex, DSH, and WorkBuddy desktop setup and rollback. [Windows Console guide](docs/windows-console.md) · [Desktop build script](scripts/smoke-desktop.sh) · [Platform notes](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
 
 <a name="testing--测试"></a>
 <a name="verification--验证"></a>
