@@ -8,6 +8,7 @@ import { getValues } from './settings';
 import * as processRegistry from './process-registry';
 import type { RegistryEntry } from './process-registry';
 import { emitEvent, onEvent } from './events';
+import { executableFor } from '@/lib/center/tools';
 import { previewTargets } from './preview';
 import { consolePath, consoleTargets } from './workspace';
 import { requireWorkBuddyAuthorization, runWorkBuddyMessage } from './workbuddy';
@@ -15,6 +16,7 @@ import { requireWorkBuddyAuthorization, runWorkBuddyMessage } from './workbuddy'
 /** 一键匹配编排（原 agent-orchestrator.js 移植，ws 广播改为事件总线 + 输出缓冲轮询） */
 
 export interface LaunchOptions {
+  account?: string;
   mode?: 'preview';
   task: string;
   provider?: string;
@@ -137,6 +139,8 @@ export function getConsoleProviderProfiles() {
   const profiles = getProviderProfiles();
   return {
     ...(process.platform === 'win32' ? { codex: { ...profiles.codex, fallback: null } } : profiles),
+    ...(executableFor('opencode',getValues()['connection.opencode_path'],process.env.AIHOME_CENTER_PATH??process.env.PATH)
+      ? { opencode: { name:'OpenCode' } } : {}),
     dsh: { name: 'DeepSeek Harness' },
     workbuddy: { name: 'WorkBuddy' },
   };
@@ -174,7 +178,7 @@ export function launch(options: LaunchOptions): LaunchResult {
     skill: desktop ? undefined : options.skill,
     cwd: effectiveCwd,
   });
-  const effectiveModel = desktop ? '' : options.model || (resolvedProvider === 'codex' ? '' : selectModel(options.task, resolvedProvider));
+  const effectiveModel = desktop ? '' : options.model || (['codex','opencode','dsh','claude'].includes(resolvedProvider) ? '' : selectModel(options.task, resolvedProvider));
   // fallback 续跑时继承原链单向消费；首次启动按 provider 重建链
   const fallbackChain = options.fallbackChain ?? getFallbackChain(resolvedProvider);
   // fallback 续跑复用同一 runId：输出缓冲与前端轮询连续，不被回退打断
@@ -191,7 +195,7 @@ export function launch(options: LaunchOptions): LaunchResult {
     taskType: converted.taskType,
     taskLabel: converted.taskLabel,
     taskIcon: converted.taskIcon,
-    prompt: desktop || resolvedProvider === 'codex' ? options.task : converted.prompt,
+    prompt: desktop || ['codex','opencode'].includes(resolvedProvider) ? options.task : converted.prompt,
     target: effectiveTarget,
     cwd: effectiveCwd,
     skill: desktop ? '' : options.skill || '',
@@ -222,10 +226,10 @@ export function launch(options: LaunchOptions): LaunchResult {
   if (resolvedProvider === 'hermes') {
     return launchHermes(launchInfo);
   }
-  return launchAgent(launchInfo, { steps: options.steps, name: options.name, pipelineId: options.pipelineId ?? null });
+  return launchAgent(launchInfo, { account:options.account, steps: options.steps, name: options.name, pipelineId: options.pipelineId ?? null });
 }
 
-function launchAgent(info: LaunchResult, opts: { steps?: string[]; name?: string; pipelineId?: string | null }): LaunchResult {
+function launchAgent(info: LaunchResult, opts: { account?: string; steps?: string[]; name?: string; pipelineId?: string | null }): LaunchResult {
   const agentId = agentRunner.createAgent({
     name: opts.name || `${info.taskIcon} ${info.taskLabel}:${info.provider}`,
     provider: info.provider,
@@ -260,7 +264,7 @@ function launchAgent(info: LaunchResult, opts: { steps?: string[]; name?: string
   if (info.provider === 'workbuddy') void launchWorkBuddy(agentId, info.task);
   else {
     try {
-      agentRunner.startAgent(agentId, { model: info.model, previewRunId: info.mode === 'preview' ? info.runId : undefined });
+      agentRunner.startAgent(agentId, { account:opts.account, model: info.model, previewRunId: info.mode === 'preview' ? info.runId : undefined });
     } catch (err) {
       const error = err instanceof Error ? err.message : 'Failed to start the task.';
       stmts.updateAgentStatus({ id: agentId, status: 'error', progress: 0, currentStep: 0, finishedAt: new Date().toISOString(), tokenUsage: 0 });

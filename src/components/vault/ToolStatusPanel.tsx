@@ -24,6 +24,8 @@ export function ToolStatusPanel({
   const [pickerTool, setPickerTool] = useState<string | null>(null);
 
   const activate = async (tool: string, providerId: string) => {
+    const p=providers.find(item=>item.id===providerId);
+    if(!p || !window.confirm(t('console.bindPreview')+'\\n'+tool+' → '+p.name+' / '+p.model))return;
     setBusyId(tool);
     setPickerTool(null);
     try {
@@ -50,6 +52,7 @@ export function ToolStatusPanel({
   };
 
   const deactivate = async (tool: string) => {
+    if(!window.confirm(t('console.unbindPreview')+' '+tool))return;
     setBusyId(tool);
     try {
       const res = await vaultFetch('/api/vault/deactivate', {

@@ -24,6 +24,7 @@ test.describe('vault API manager', () => {
     await expect(card).toContainText('sk-***5678');
 
     const toolRow = page.getByTestId('vault-tool-row').filter({ hasText: 'Claude Code' });
+    page.once('dialog',dialog=>void dialog.accept());
     await toolRow.getByTestId('vault-activate-btn').click();
     await page.getByRole('button', { name: 'DeepSeek' }).click();
     await expect(toolRow).toContainText('DeepSeek');
