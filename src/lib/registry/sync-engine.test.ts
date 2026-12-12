@@ -157,6 +157,17 @@ describe('importSkill', () => {
     expect(reg.listSkills()).toHaveLength(1);
   });
 
+  it('does not replace user changes when the same name is imported again',()=>{
+    const src=path.join(root,'outside');
+    mkdirSync(src);writeFileSync(path.join(src,'SKILL.md'),'old');
+    const spec={name:'helper',sourcePath:src};
+    importSkill(reg,spec);
+    const file=path.join(getSkillsDir(),'helper','SKILL.md');
+    writeFileSync(file,'my edit');
+    expect(()=>importSkill(reg,spec)).toThrow('different version');
+    expect(readFileSync(file,'utf8')).toBe('my edit');
+  });
+
   it('rejects a missing source path', () => {
     expect(() => importSkill(reg, { name: 'ghost', sourcePath: path.join(root, 'no-such-dir') })).toThrow();
     expect(reg.listSkills()).toHaveLength(0);

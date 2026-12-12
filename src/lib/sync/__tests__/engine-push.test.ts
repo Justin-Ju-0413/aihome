@@ -66,13 +66,13 @@ describe('push', () => {
     expect(await scanSkills(endpoints.gamma)).not.toHaveProperty('foo');
   });
 
-  it('warns before overwriting a diverged endpoint copy', async () => {
+  it('preserves a diverged endpoint and warns', async () => {
     await makeSkill(endpoints.alpha, 'foo', 'v1');
     await collect();
     await fs.writeFile(path.join(endpoints.alpha, 'foo', 'SKILL.md'), 'local edit', 'utf-8');
     const result = await push(['alpha']);
     expect(result.warnings.some((w) => w.includes('alpha:foo'))).toBe(true);
-    expect(await fs.readFile(path.join(endpoints.alpha, 'foo', 'SKILL.md'), 'utf-8')).toContain('v1');
+    expect(await fs.readFile(path.join(endpoints.alpha, 'foo', 'SKILL.md'), 'utf-8')).toContain('local edit');
   });
 
   it('dry run does not touch endpoints', async () => {

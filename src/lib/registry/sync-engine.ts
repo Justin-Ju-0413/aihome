@@ -118,8 +118,20 @@ export function importSkill(reg: Registry, opts: { name: string; sourcePath: str
   const base = slugify(opts.name) || 'skill';
   // 同名已存在 -> 幂等复用其 canonical 目录；slug 被其他技能/残留目录占用 -> 消歧后缀
   const sameName = reg.listSkills().find((s) => s.name === opts.name);
-  let id = sameName ? sameName.id : base;
-  if (!sameName) {
+  if(sameName){
+    const original=path.join(getSkillsDir(),sameName.id);
+    const tracked=(folder:string):string[]=>fs.readdirSync(folder,{withFileTypes:true})
+      .filter(e=>!e.isSymbolicLink()).flatMap(e=>e.isDirectory()
+        ? tracked(path.join(folder,e.name)).map(f=>path.join(e.name,f)):[e.name]).sort();
+    if(!fs.lstatSync(original).isDirectory())throw new Error('Registry entry conflict');
+    const files=tracked(original);
+    if(JSON.stringify(files)!==JSON.stringify(tracked(src)) ||
+      files.some(file=>!fs.readFileSync(path.join(original,file)).equals(fs.readFileSync(path.join(src,file)))))
+      throw new Error('A different version already exists. Import under a new name.');
+    return {id:sameName.id};
+  }
+  let id=base;
+  {
     let n = 2;
     while (reg.listSkills().some((s) => s.id === id) || pathExists(path.join(getSkillsDir(), id))) {
       id = base + '-' + n++;
