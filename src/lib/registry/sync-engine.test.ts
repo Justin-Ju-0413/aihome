@@ -157,6 +157,17 @@ describe('importSkill', () => {
     expect(reg.listSkills()).toHaveLength(1);
   });
 
+  it('restores a missing canonical copy under the same id',()=>{
+    const src=path.join(root,'recover');
+    mkdirSync(src);writeFileSync(path.join(src,'SKILL.md'),'restored');
+    const spec={name:'recover',sourcePath:src};
+    const {id}=importSkill(reg,spec);
+    rmSync(path.join(getSkillsDir(),id),{recursive:true,force:true});
+    expect(importSkill(reg,spec).id).toBe(id);
+    expect(reg.listSkills()).toHaveLength(1);
+    expect(readFileSync(path.join(getSkillsDir(),id,'SKILL.md'),'utf8')).toBe('restored');
+  });
+
   it('does not replace user changes when the same name is imported again',()=>{
     const src=path.join(root,'outside');
     mkdirSync(src);writeFileSync(path.join(src,'SKILL.md'),'old');
