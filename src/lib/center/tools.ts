@@ -96,7 +96,7 @@ export async function discover(probe = false): Promise<Tool[]> {
       status: data.invalid ? 'invalid' : wb && auth && !linked ? 'authorization' : wb && linked ? 'detected' :
         !detected ? 'missing' : wb && !auth ? 'needsConfig' : exe ? 'detected' : 'unknown',
       capabilities: {
-        run: wb ? linked : !!exe && (process.platform === 'win32' ? ['codex','dsh'] : ['claude-code','hermes','codex','dsh']).includes(id),
+        run: wb ? linked : !!exe && (process.platform === 'win32' ? ['codex','dsh','opencode'] : ['claude-code','hermes','codex','dsh','opencode']).includes(id),
         preview: id === 'codex' && !!exe, configure: ['codex','opencode','claude-code'].includes(id),
         skills: ['codex','workbuddy','opencode','claude-code','hermes'].includes(id), usage: !wb,
       },
