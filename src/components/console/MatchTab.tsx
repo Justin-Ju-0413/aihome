@@ -53,6 +53,7 @@ function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
   onAbort: () => void;
 }) {
   const [lines, setLines] = useState<string[]>([]);
+  const [measurement,setMeasurement]=useState('');
   const [reply, setReply] = useState('');
   const cursorRef = useRef(0);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -63,10 +64,11 @@ function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const { lines: newLines, cursor, status, reply, stopping } = await fvApi.runOutput(runId, cursorRef.current);
+        const { lines: newLines, cursor, status, reply, stopping, requested, confirmed, tokens } = await fvApi.runOutput(runId, cursorRef.current);
         if (disposed) return;
         cursorRef.current = cursor;
         if (reply) setReply(reply);
+        if(requested||confirmed||tokens!=null)setMeasurement(t('console.requested')+' '+(requested||'—')+' · '+t('console.confirmed')+' '+(confirmed||'—')+(tokens==null?'':' · '+tokens.toLocaleString()+' Tokens'));
         if (newLines.length > 0) {
           setLines((prev) => [...prev, ...newLines].slice(-500));
         }
@@ -79,7 +81,7 @@ function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
     }
     void poll();
     return () => { disposed = true; clearTimeout(timer); };
-  }, [runId, onStatus]);
+  }, [runId, onStatus, t]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'nearest' });
@@ -100,6 +102,7 @@ function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
           )}
         </div>
       </div>
+      {measurement&&<div className="p-3 text-xs text-muted">{measurement}</div>}
       {reply && <div className="whitespace-pre-wrap break-words p-4 text-sm leading-6" data-testid="console-reply">{reply}</div>}
       <details open={!reply} className="border-t border-card-border px-3 py-2">
         <summary className="cursor-pointer text-xs text-text-body">{t('console.rawLog')}</summary>

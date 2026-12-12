@@ -39,6 +39,8 @@ export const consoleZh: Record<keyof typeof consoleEn, string> = {
   'console.taskAccount': "本次凭据 · 点击取消",
   'console.bindPreview': "将更新工具的模型、服务地址和凭据。确认写入外部配置？",
   'console.unbindPreview': "移除管理的供应商配置并恢复默认设置？",
+  'console.requested': "请求模型",
+  'console.confirmed': "实际模型",
   'console.title': '控制台',
   'console.subtitle': '选择项目，查看文件、运行任务并审阅修改。',
   'console.agentsRunning': '{count} 运行中',

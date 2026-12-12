@@ -74,8 +74,10 @@ test.describe('Usage Aggregator', () => {
     await expect(page.locator(selectors.usage.overview)).toBeVisible();
   });
 
-  test('5m range returns empty kline for fresh fixtures', async ({ request }) => {
-    const res = await request.get('/api/usage/events?range=5m&source=all');
+  test('5m range excludes the one-hour-old zcode event even at local midnight', async ({ request }) => {
+    const day=await (await request.get('/api/usage/events?range=24h&source=zcode')).json();
+    expect(day.kline.length).toBeGreaterThan(0);
+    const res = await request.get('/api/usage/events?range=5m&source=zcode');
     expect(res.ok()).toBeTruthy();
     const data = await res.json();
     expect(data.kline.length).toBe(0);
@@ -87,7 +89,7 @@ test.describe('Usage Aggregator', () => {
     await page.locator('tr', { hasText: 'cc-switch' }).first().click();
     await expect(page.locator('[data-testid="unknown-pricing-badge"]')).toBeVisible();
     await expect(page.locator('[data-testid="unknown-pricing-badge"]')).toHaveText('未知定价');
-    await expect(page.locator('tr', { hasText: 'x-unknown-model-9x' })).toBeVisible();
+    await expect(page.getByTestId('usage-table').locator('tr', { hasText: 'x-unknown-model-9x' })).toBeVisible();
   });
 
   test('rescan flow refreshes data', async ({ page }) => {
@@ -96,4 +98,15 @@ test.describe('Usage Aggregator', () => {
     await expect(page.locator(selectors.usage.rescan)).toBeEnabled({ timeout: 20_000 });
     await expect(page.locator(selectors.usage.overview)).toBeVisible();
   });
+});
+
+test('budget settings are local, validated and can be disabled', async ({request})=>{
+ const set=(limit:number)=>request.put('/api/usage/budget',{data:{limit}});
+ expect((await set(-1)).status()).toBe(400);
+ try {
+   expect((await set(0.01)).ok()).toBeTruthy();
+   const state=await (await request.get('/api/usage/events')).json();
+   expect(state.analysis.budget.level).toBe(100);
+   expect(state.analysis.projects.length).toBeGreaterThan(0);
+ }finally{await set(0)}
 });

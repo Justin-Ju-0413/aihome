@@ -8,17 +8,20 @@ import { KLine } from './KLine';
 
 // 真实 API 的 kline 已按小时桶聚合为 OHLC（KlineBucket），直接映射为 Candle
 type KlineBucket = { start: number; open: number; high: number; low: number; close: number; count: number };
-type UsageResponse = { kline?: KlineBucket[]; totals?: { today: number } };
+type UsageResponse = { todayTokens?:number; kline?: KlineBucket[]; totals?: { today: number } };
 
 export function WidgetApp() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [metric,setMetric]=useState('cost');
+  const [tokens,setTokens]=useState(0);
+  useEffect(()=>{queueMicrotask(()=>setMetric(localStorage.getItem('aihome.widget.v1')||'cost'))},[]);
   const [candles, setCandles] = useState<Candle[]>([]);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch('/api/usage/events');
+      const res = await fetch('/api/usage/events?range='+(metric==='recent'?'1h':'24h')+'&dimension='+(metric==='cost'?'cost':'tokens'));
       if (!res.ok) {
         setError(true);
         return;
@@ -26,11 +29,12 @@ export function WidgetApp() {
       const data = (await res.json()) as UsageResponse;
       setCandles((data.kline ?? []).map((b) => ({ open: b.open, high: b.high, low: b.low, close: b.close, count: b.count })));
       setTotal(data.totals?.today ?? 0);
+      setTokens(data.todayTokens??0);
       setError(false);
     } catch {
       setError(true);
     }
-  }, []);
+  }, [metric]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- widget 挂载时拉取 + 30s 轮询
@@ -53,12 +57,14 @@ export function WidgetApp() {
   return (
     <div className="p-2 text-[10px] leading-tight">
       <div className="flex items-baseline justify-between">
-        <span className="font-semibold">{t('widget.title')}</span>
+        <select aria-label={lang==='zh'?'指标':'Metric'} value={metric} onChange={e=>{setMetric(e.target.value);localStorage.setItem('aihome.widget.v1',e.target.value)}}>
+          <option value="cost">{t('widget.title')}</option><option value="tokens">Tokens</option><option value="recent">1h</option>
+        </select>
         <span
           data-testid="widget-total"
           className={tier === 'green' ? 'text-green-600' : tier === 'yellow' ? 'text-amber-500' : 'text-red-500'}
         >
-          ${total.toFixed(2)}{' '}
+          {metric==='cost'?'$'+total.toFixed(2):metric==='tokens'?tokens.toLocaleString():candles.reduce((s,c)=>s+c.count,0)}{' '}
           <span>
             {change >= 0 ? '▲' : '▼'}
             {Math.abs(change).toFixed(1)}%

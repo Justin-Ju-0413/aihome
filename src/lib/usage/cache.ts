@@ -46,6 +46,16 @@ export class UsageCache {
     db.exec('PRAGMA journal_mode = WAL');
     db.exec('PRAGMA busy_timeout = 5000');
     db.exec(SCHEMA);
+    const columns = new Set(db.prepare('PRAGMA table_info(events)').all().map(row=>row.name));
+    if(!columns.has('cost_kind')||!columns.has('project')){
+      db.exec('BEGIN IMMEDIATE');
+      try{
+        const existing=new Set(db.prepare('PRAGMA table_info(events)').all().map(row=>row.name));
+        if(!existing.has('cost_kind'))db.exec('ALTER TABLE events ADD COLUMN cost_kind TEXT');
+        if(!existing.has('project'))db.exec('ALTER TABLE events ADD COLUMN project TEXT');
+        db.exec('COMMIT');
+      }catch(error){db.exec('ROLLBACK');db.close();throw error;}
+    }
     return new UsageCache(db);
   }
 
@@ -53,8 +63,8 @@ export class UsageCache {
     if (events.length === 0) return 0;
     const stmt = this.db.prepare(
       `INSERT INTO events (raw_id, source, provider, model, input_tokens, output_tokens,
-         cache_read_tokens, cache_write_tokens, cost_usd, latency_ms, session_id, ts)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         cache_read_tokens, cache_write_tokens, cost_usd, latency_ms, session_id, ts, cost_kind, project)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (source, raw_id) DO NOTHING`
     );
     let inserted = 0;
@@ -68,7 +78,7 @@ export class UsageCache {
       for (const e of events) {
         const r = stmt.run(e.rawId, e.source, e.provider, e.model, e.inputTokens, e.outputTokens,
           e.cacheReadTokens, e.cacheWriteTokens, e.costUsd,
-          e.latencyMs ?? null, e.sessionId ?? null, e.timestamp);
+          e.latencyMs ?? null, e.sessionId ?? null, e.timestamp, e.costKind??null,e.project??null);
         inserted += Number(r.changes);
       }
       this.db.exec('COMMIT');
@@ -98,7 +108,7 @@ export class UsageCache {
     const rows = this.db
       .prepare(
         `SELECT raw_id, source, provider, model, input_tokens, output_tokens,
-                cache_read_tokens, cache_write_tokens, cost_usd, latency_ms, session_id, ts
+                cache_read_tokens, cache_write_tokens, cost_usd, latency_ms, session_id, ts, cost_kind, project
          FROM events WHERE source IN (${placeholders}) AND ts >= ?
          ORDER BY ts`
       )
@@ -116,6 +126,8 @@ export class UsageCache {
       latencyMs: r.latency_ms == null ? undefined : Number(r.latency_ms),
       sessionId: r.session_id == null ? undefined : String(r.session_id),
       timestamp: Number(r.ts),
+      ...(r.project ? { project:String(r.project) } : {}),
+      ...(r.cost_kind ? { costKind:r.cost_kind as ScannedEvent['costKind'] } : {}),
     }));
   }
 

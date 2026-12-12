@@ -28,6 +28,8 @@ export function scanCodex(
     if (stat.mtimeMs <= cp.mtime) return;
     if (stat.mtimeMs > maxMtime) maxMtime = stat.mtimeMs;
     let currentModel = 'unknown';
+    let sessionId: string | undefined;
+    let project: string | undefined;
     let lines: string[];
     try {
       lines = fs.readFileSync(file, 'utf-8').split('\n');
@@ -44,6 +46,8 @@ export function scanCodex(
         return;
       }
       const payload = (d.payload ?? {}) as Record<string, unknown>;
+      if(d.type==='session_meta' && typeof payload.id==='string') sessionId=payload.id;
+      if((d.type==='session_meta'||d.type==='turn_context') && typeof payload.cwd==='string')project=payload.cwd;
       const model = payload.model;
       if (typeof model === 'string' && model) currentModel = model;
       if (payload.type !== 'token_count') return;
@@ -72,7 +76,8 @@ export function scanCodex(
         costUsd: pricing
           ? calculateCost({ input, output, cacheRead, cacheWrite: 0 }, pricing)
           : 0,
-        sessionId: d.session_id == null ? undefined : String(d.session_id),
+        sessionId: d.session_id == null ? sessionId : String(d.session_id),
+        ...(project ? {project} : {}),
         timestamp,
       });
     });

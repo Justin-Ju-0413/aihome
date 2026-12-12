@@ -60,9 +60,10 @@ export default function Home() {
         <h2 className="todo">{l('待处理','Needs attention')}</h2>
         {data&&!data.configured&&<Link href="/onboarding" data-testid="setup-project" className="todo-line"><FolderPlus/>{l('添加项目目录','Add a project')}<ChevronRight/></Link>}
         {problems.slice(0,3).map(t=><Link href={'/tools?tool='+t.id} key={t.id} className="todo-line"><KeyRound color="var(--amber)"/>{t.label} {t.status==='authorization'?l('待授权','Authorize'):t.status==='invalid'?l('配置异常','Invalid config'):l('待配置','Set up')}<ChevronRight/></Link>)}
+        {!!usage?.budget.level&&<Link href="/usage" className="todo-line"><AlertTriangle color="var(--amber)"/>{l('月预算已达','Budget reached')} {usage.budget.level}%<ChevronRight/></Link>}
         {pending.map(t=><Link key={t.id} className="todo-line" href={taskLink(t)} title={t.title}><Files color="var(--brand)"/>{t.pending}{l(' 个文件待审阅',' files to review')}<ChevronRight/></Link>)}
         {data?.issues.map(code=><Link className="todo-line" key={code} href="/health"><AlertTriangle/>{code} · {l('数据不可用','Unavailable')}<ChevronRight/></Link>)}
-        {data?.configured&&!problems.length&&!pending.length&&!data.issues.length&&<p className="empty-note">{l('暂无待办','All caught up')}</p>}
+        {data?.configured&&!usage?.budget.level&&!problems.length&&!pending.length&&!data.issues.length&&<p className="empty-note">{l('暂无待办','All caught up')}</p>}
       </aside>
     </div>
     <section className="overview-tasks"><div className="center-section"><h2>{l('最近任务','Recent tasks')}</h2>

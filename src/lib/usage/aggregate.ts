@@ -28,7 +28,7 @@ export interface KlineBucket {
 function valueOf(e: UsageEvent, dimension: UsageDimension): number {
   return dimension === 'cost'
     ? e.costUsd
-    : e.inputTokens + e.outputTokens + e.cacheReadTokens + e.cacheWriteTokens;
+    : e.inputTokens + e.outputTokens;
 }
 
 export function buildKline(
@@ -66,12 +66,15 @@ export function totalsFor(events: UsageEvent[], now = Date.now()): Totals {
   const dayStart = new Date(now);
   dayStart.setHours(0, 0, 0, 0);
   const dayMs = dayStart.getTime();
-  const weekStart = dayMs - dayStart.getDay() * 24 * 3600_000;
+  const week = new Date(dayStart);
+  week.setDate(week.getDate()-week.getDay());
+  const weekStart = week.getTime();
   const monthStart = new Date(now);
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
   const t: Totals = { today: 0, week: 0, month: 0, requests: events.length, tokensInput: 0, tokensOutput: 0 };
   for (const e of events) {
+    if (e.timestamp > now) continue;
     t.tokensInput += e.inputTokens;
     t.tokensOutput += e.outputTokens;
     if (e.timestamp >= dayMs) t.today += e.costUsd;
