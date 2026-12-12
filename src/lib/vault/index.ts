@@ -53,15 +53,24 @@ export function getStatus() {
     apiKeyMasked: maskKey(p.apiKey),
   }));
   const tools = Object.values(TOOL_ADAPTERS).map((adapter) => {
-    const state = locked
-      ? { fileState: 'locked' as const, activeProviderId: null, conflictDetail: undefined }
-      : adapter.detect(data ?? emptyVaultData());
+    // An inaccessible or user-linked config only disables that one adapter.
+    let revision: ReturnType<typeof bindingRevision>|undefined;
+    let state: {fileState: string; conflictDetail?: string} = { fileState:'locked' };
+    if (!locked) {
+      try {
+        const files=bindingRevision(adapter.id);
+        state=adapter.detect(data??emptyVaultData());
+        if(state.fileState!=='conflict'&&state.fileState!=='unwritable')revision=files;
+      }catch{
+        state={fileState:'unwritable'};
+      }
+    }
     const activeId = locked ? null : (data?.activated[adapter.id] ?? null);
     const provider = data?.providers.find((p) => p.id === activeId);
     const stale = !!provider && !!provider.configUpdatedAt && !!provider.lastUsedAt &&
       provider.configUpdatedAt > provider.lastUsedAt;
     return {
-      ...(locked?{}:bindingRevision(adapter.id)),
+      ...revision,
       id: adapter.id, label: adapter.label,
       activeProviderId: activeId,
       activeProviderName: nameOf(data ?? emptyVaultData(), activeId) ?? null,

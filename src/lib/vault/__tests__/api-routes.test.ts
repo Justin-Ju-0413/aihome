@@ -23,6 +23,9 @@ const prev = { ...process.env };
 beforeEach(() => {
   process.env.AIHOME_VAULT_FILE = vaultFile;
   process.env.AIHOME_VAULT_CLAUDE_CODE_CONFIG = ccConfig;
+  process.env.AIHOME_VAULT_CODEX_CONFIG=path.join(dir,'codex.toml');
+  process.env.AIHOME_VAULT_CODEX_AUTH=path.join(dir,'codex-auth.json');
+  process.env.AIHOME_VAULT_OPENCODE_CONFIG=path.join(dir,'opencode.json');
   fs.rmSync(vaultFile, { force: true });
   fs.rmSync(ccConfig, { force: true });
   lock();
@@ -88,6 +91,22 @@ describe('vault API routes', () => {
     expect(cfg.env.AIHOME_VAULT_PROVIDER).toBe(id);
     const st = await json(await statusGet(req('http://localhost/api/vault/status')));
     expect(st.body.tools.find((t: { id: string }) => t.id === 'claude-code').activeProviderId).toBe(id);
+  });
+
+  it('isolates linked config files and leaves the other tools usable', async()=>{
+    await unlockPost(req('http://localhost/api/vault/unlock',{ method:'POST',body:JSON.stringify({password:'my-password-1'}) }));
+    fs.writeFileSync(ccConfig,'{}');
+    const link=path.join(dir,'duplicate.json');
+    fs.linkSync(ccConfig,link);
+    try {
+      const result=await json(await statusGet(req('http://localhost/api/vault/status')));
+      expect(result.status).toBe(200);
+      const tools=result.body.tools;
+      expect(tools.find((t:{id:string})=>t.id==='claude-code')).toMatchObject({fileState:'unwritable'});
+      expect(tools.find((t:{id:string})=>t.id==='claude-code').revision).toBeUndefined();
+      expect(tools.find((t:{id:string})=>t.id==='codex').revision).toBeTruthy();
+      expect(fs.readFileSync(ccConfig,'utf8')).toBe('{}');
+    }finally{fs.unlinkSync(link)}
   });
 
   it('locked writes return 423', async () => {

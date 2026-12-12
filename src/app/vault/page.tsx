@@ -8,11 +8,17 @@ import { ProviderList } from '@/components/vault/ProviderList';
 import { ToolStatusPanel } from '@/components/vault/ToolStatusPanel';
 import { useI18n } from '@/lib/i18n';
 
-const fetcher = (url: string) => fetch(url).then((r) => r.json());
+async function fetcher(url:string):Promise<VaultStatus>{
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Vault unavailable');
+  const data=await response.json();
+  if(!Array.isArray(data.tools)||!Array.isArray(data.providers))throw new Error('Invalid vault response');
+  return data;
+}
 
 export default function VaultPage() {
   const { t } = useI18n();
-  const { data, mutate } = useSWR<VaultStatus>('/api/vault/status', fetcher, { refreshInterval: 30_000 });
+  const { data, error, mutate } = useSWR<VaultStatus>('/api/vault/status', fetcher, { refreshInterval: 30_000 });
   const [pwBusy, setPwBusy] = useState(false);
 
   const lock = async () => {
@@ -46,6 +52,7 @@ export default function VaultPage() {
     }
   };
 
+  if (error) return <div role="alert" className="p-6">{t('vault.toast.network')} <button className="text-link" onClick={()=>void mutate()}>{t('common.refresh')}</button></div>;
   if (!data) {
     return <div className="py-24 text-center text-secondary text-sm">{t('common.loading')}</div>;
   }

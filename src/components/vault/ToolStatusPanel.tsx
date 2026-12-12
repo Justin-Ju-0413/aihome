@@ -98,7 +98,7 @@ export function ToolStatusPanel({
                 <button
                   data-testid="vault-activate-btn"
                   onClick={() => setPickerTool(tool.id)}
-                  disabled={busyId === tool.id}
+                  disabled={busyId === tool.id || !tool.revision}
                   className="rounded-lg bg-primary text-white px-3 py-1 text-xs font-medium disabled:opacity-40"
                 >
                   {t('vault.switch')}
@@ -107,7 +107,7 @@ export function ToolStatusPanel({
               <button
                 data-testid="vault-deactivate-btn"
                 onClick={() => deactivate(tool.id)}
-                disabled={busyId === tool.id || !tool.activeProviderId}
+                disabled={busyId === tool.id || !tool.activeProviderId || !tool.revision}
                 className="rounded-lg border border-divider px-3 py-1 text-xs font-medium disabled:opacity-40"
               >
                 {t('vault.restore')}
