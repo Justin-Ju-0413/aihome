@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import { setTimeout as wait } from 'node:timers/promises';
-import { readdir, readFile, stat, access, mkdir, mkdtemp, lstat, rename, rm, copyFile } from 'fs/promises';
+import { readdir, readFile, mkdir, mkdtemp, lstat, rename, rm, copyFile } from 'fs/promises';
 import type { Dirent } from 'fs';
 import * as path from 'path';
 
@@ -8,8 +8,8 @@ export async function isSkillDir(dirPath: string): Promise<boolean> {
   const name = path.basename(dirPath);
   if (name.startsWith('.') || name.toLowerCase().endsWith('.zip')) return false;
   try {
-    if (!(await stat(dirPath)).isDirectory()) return false;
-    await access(path.join(dirPath, 'SKILL.md'));
+    if (!(await lstat(dirPath)).isDirectory()) return false;
+    if(!(await lstat(path.join(dirPath,'SKILL.md'))).isFile())return false;
     return true;
   } catch {
     return false;
@@ -100,13 +100,14 @@ async function moveDirectory(from: string, to: string): Promise<void> {
   }
 }
 
-export async function atomicCopy(src: string, dst: string): Promise<void> {
+export async function atomicCopy(src: string, dst: string, expectedSource?:string): Promise<void> {
   const parent = path.dirname(dst);
   await mkdir(parent, { recursive: true });
   const original = await lstat(dst).catch(err => {
     if (err.code !== 'ENOENT') throw err;
     return null;
   });
+  if (original && expectedSource) throw new Error('Destination already exists. Refresh preview.');
   if (original && (!original.isDirectory() || !(await isSkillDir(dst)))) {
     throw new Error('Refusing to replace a non-skill or linked directory: ' + dst);
   }
@@ -119,6 +120,7 @@ export async function atomicCopy(src: string, dst: string): Promise<void> {
   let keepBackup = false;
   try {
     await copyTree(src, next);
+    if(expectedSource && await dirSha256(next)!==expectedSource)throw new Error('Source changed during copy');
     if (!(await isSkillDir(next))) throw new Error('Missing SKILL.md in staged copy');
     if (original) {
       const current = await lstat(dst);

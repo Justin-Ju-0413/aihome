@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { request } from '@/components/center/common';
+import { mutate } from 'swr';
 import { SkillRow } from './SkillRow';
 import { useI18n } from '@/lib/i18n';
 
@@ -13,7 +15,10 @@ type Skill = {
 type DoctorIssue = { skill: string; platform: string; type: string; detail: string; fixed?: boolean };
 
 export function RegistryPanel() {
-  const { t } = useI18n();
+  const { t,lang } = useI18n();
+  const [plan,setPlan]=useState<Array<{platform:string;skillId:string;status:string;detail:string}>|null>(null);
+  const [enabled,setEnabled]=useState<string[]>([]);
+  const platforms=['codex','opencode','claude-code','workbuddy','hermes'];
   const [skills, setSkills] = useState<Skill[]>([]);
   const [issues, setIssues] = useState<DoctorIssue[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -23,7 +28,10 @@ export function RegistryPanel() {
     try {
       const res = await fetch('/api/registry/skills');
       const data = await res.json();
-      setSkills(data.skills ?? []);
+      if(!res.ok)throw new Error(data.error);
+      setEnabled(data.platforms.filter((p:{enabled:number})=>p.enabled).map((p:{name:string})=>p.name));
+      setSkills(data.skills??[]);
+      void mutate('/api/registry/matrix');
     } catch (e) {
       setError(String(e));
     }
@@ -42,8 +50,10 @@ export function RegistryPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: '{}',
       });
-      await res.json();
-      await refresh();
+      const result=await res.json();
+      if(!res.ok)throw new Error(result.error);
+      setPlan(result.results);
+      if(!dryRun)await refresh();
     } catch (e) {
       setError(String(e));
     } finally {
@@ -72,11 +82,13 @@ export function RegistryPanel() {
     const sourcePath = window.prompt(t('registry.importSourcePrompt'));
     if (!sourcePath) return;
     try {
-      await fetch('/api/registry/import', {
+      const response=await fetch('/api/registry/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, sourcePath }),
       });
+      if(!response.ok)throw new Error((await response.json()).error);
+      setPlan(null);
       await refresh();
     } catch (e) {
       setError(String(e));
@@ -85,9 +97,16 @@ export function RegistryPanel() {
 
   return (
     <div className="space-y-4">
+      <h2 className="font-semibold text-lg">{lang==='zh'?'注册表与分发目标':'Registry and destinations'}</h2>
+      <div className="flex flex-wrap gap-4">{platforms.map(name=><label key={name} className="inline-flex gap-2 items-center"><input type="checkbox" checked={enabled.includes(name)} disabled={busy} onChange={async e=>{
+        setBusy(true);setPlan(null);
+        try{await request('/api/registry/platforms',{name,enabled:e.target.checked},'PUT');await refresh()}
+        catch(e){setError((e as Error).message)}finally{setBusy(false)}
+      }}/>{name}</label>)}</div>
+      {plan&&<div className="confirmation">{plan.length?plan.map(i=><p className="break-all" key={i.platform+i.skillId}>{i.skillId} → {i.platform} · {i.status} · {i.detail}</p>):(lang==='zh'?'没有可同步的项目':'Nothing to sync')}</div>}
       {error && <div className="text-sm text-red-500">{error}</div>}
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => runSync()} disabled={busy} data-testid="registry-sync" className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+        <button onClick={() => runSync()} disabled={busy || !plan?.some(item=>item.status==='synced'&&item.detail.startsWith('[dry-run]'))} data-testid="registry-sync" className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">
           {t('common.syncAll')}
         </button>
         <button onClick={() => runSync(true)} disabled={busy} data-testid="registry-sync-dryrun" className="rounded border px-3 py-1.5 text-sm disabled:opacity-50">

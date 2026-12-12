@@ -66,13 +66,25 @@ describe('push', () => {
     expect(await scanSkills(endpoints.gamma)).not.toHaveProperty('foo');
   });
 
-  it('warns before overwriting a diverged endpoint copy', async () => {
+  it('preserves a diverged endpoint and warns', async () => {
     await makeSkill(endpoints.alpha, 'foo', 'v1');
     await collect();
     await fs.writeFile(path.join(endpoints.alpha, 'foo', 'SKILL.md'), 'local edit', 'utf-8');
     const result = await push(['alpha']);
     expect(result.warnings.some((w) => w.includes('alpha:foo'))).toBe(true);
-    expect(await fs.readFile(path.join(endpoints.alpha, 'foo', 'SKILL.md'), 'utf-8')).toContain('v1');
+    expect(await fs.readFile(path.join(endpoints.alpha, 'foo', 'SKILL.md'), 'utf-8')).toContain('local edit');
+  });
+
+  it('skips an occupied link and continues with later targets',async()=>{
+    await makeSkill(endpoints.alpha,'aaa','a');
+    await makeSkill(endpoints.alpha,'zzz','z');
+    await collect();
+    await fs.mkdir(endpoints.gamma,{recursive:true});
+    await fs.symlink(path.join(endpoints.alpha,'aaa'),path.join(endpoints.gamma,'aaa'),process.platform==='win32'?'junction':'dir');
+    expect((await push(['gamma'],true)).stats.skipped).toBe(1);
+    expect((await push(['gamma'])).stats.updated).toBe(1);
+    expect((await fs.lstat(path.join(endpoints.gamma,'aaa'))).isSymbolicLink()).toBe(true);
+    expect(await fs.readFile(path.join(endpoints.gamma,'zzz','SKILL.md'),'utf8')).toContain('z');
   });
 
   it('dry run does not touch endpoints', async () => {

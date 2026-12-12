@@ -1,3 +1,4 @@
+import { requireConsoleOrigin } from '@/lib/fv/workspace';
 import { NextResponse } from 'next/server';
 import { Registry } from '@/lib/registry/registry';
 import { removeSkillFromPlatform } from '@/lib/registry/sync-engine';
@@ -6,6 +7,7 @@ import { assertWritable } from '@/lib/readonly';
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const reg = new Registry();
   try {
+    requireConsoleOrigin(_req);
     await assertWritable();
     const { id } = await params;
     reg.open();
