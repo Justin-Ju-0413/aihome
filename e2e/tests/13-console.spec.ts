@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chmodSync, mkdirSync, readFileSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, unlinkSync, mkdirSync, readFileSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const fixtureRoot = path.resolve('e2e/.e2e-sync');
@@ -144,6 +144,32 @@ test('isolated preview survives reload and applies, discards and restores select
   await expect(changes.first()).toContainText('已恢复');
   expect(readFileSync(file, 'utf8')).toBe('Original project file\n');
   expect(errors).toEqual([]);
+});
+
+test('reusing a run restores removable relative targets and keeps its batch plan',async({page,request})=>{
+  const launch=await request.post('/api/fv/run',{data:{task:'structured-sample',provider:'codex',mode:'preview',cwd:workspace,target:'record.txt'}});
+  const {runId}=await launch.json();
+  await expect.poll(async()=> (await (await request.get('/api/fv/runs/'+runId+'/output')).json()).status).toBe('completed');
+  const extra=Array.from({length:18},(_,i)=>path.join(workspace,'extra-'+i+'.md'));
+  for(const file of extra)writeFileSync(file,'sample');
+  try{
+    await page.goto('/console?tab=match');
+    await page.getByRole('button',{name:/Reuse|复用/}).first().click();
+    await expect(page.getByTestId('task-target')).toHaveValue('record.txt');
+    await page.getByTestId('select-context').click();
+    const box=page.getByRole('checkbox',{name:'record.txt'});
+    await expect(box).toBeChecked();await box.uncheck();
+    await expect(page.getByTestId('task-target')).toHaveValue('');
+    await page.getByTestId('task-target').fill('record.txt, '+extra.map(f=>path.basename(f)).join(', '));
+    await page.getByRole('button',{name:/Check size|检查大小/}).click();
+    const chooser=page.getByRole('combobox',{name:/Choose batch|选择批次/});
+    await chooser.selectOption('0');
+    page.once('dialog',d=>void d.dismiss());
+    await page.getByTestId('generate-preview').click();
+    await expect(page.getByTestId('generate-preview')).toBeEnabled();
+    await chooser.selectOption('1');
+    await expect(page.getByTestId('task-target')).toHaveValue(/extra-17/);
+  }finally{for(const file of extra)unlinkSync(file);}
 });
 
 test('selected-text previews expose the summary separately from the discardable candidate', async ({ request }) => {

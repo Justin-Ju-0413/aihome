@@ -147,16 +147,24 @@ export function MatchTab() {
     try{
       const a=await fvApi.agentDetail(agentId);
       if(a.cwd)await selectProject(a.cwd);
-      setTask(a.description||a.prompt);setTarget(a.target);setProvider(a.provider);
+      const root=a.cwd.replaceAll('\\','/').replace(/\/$/,'');
+      const relative=a.target.split(',').map(raw=>{
+        const file=raw.trim().replaceAll('\\','/');
+        if(!root)return file;
+        return file===root?'.':file.startsWith(root+'/')?file.slice(root.length+1):file;
+      }).filter(Boolean);
+      setTask(a.description||a.prompt);setTarget([...new Set(relative)].join(', '));setProvider(a.provider);
+      group(null);setContextInfo('');
       setAccount('local');setModel(String(matchHistory.find(h=>h.agentId===a.id)?.model??''));
       toast.info(l('已填入任务，请核对参数后执行','Task filled. Review settings before running.'));
     }catch(e){toast.error((e as Error).message)}
   };
-  const inspect=async()=>{
+  const inspect=async(replaceBatches=true)=>{
     const info=await inspectTargets(cwd,target);
     const result=info.files+l(' 个文件',' files')+' · '+(info.bytes/1024).toFixed(1)+' KB · '+info.blocked+l(' 个跳过',' skipped')+' · '+
       (info.direct?l('选定文本','Selected text'):l('目录副本','Directory copy'));
-    group({root:cwd,files:info.batches});setContextInfo(result);return result;
+    if(replaceBatches)group({root:cwd,files:info.batches});
+    setContextInfo(result);return result;
   };
   const [capabilities, setCapabilities] = useState<Record<string, Record<string, unknown>> | null>(null);
   const [explain, setExplain] = useState<ExplainResult | null>(null);
@@ -225,7 +233,7 @@ export function MatchTab() {
     setSubmitting(true);
     try {
       if(preview) {
-        const summary=await inspect();
+        const summary=await inspect(false);
         if(!window.confirm(t('console.previewSafety',{path:cwd+' · '+target.trim()})+'\n'+summary))return;
       }
       const result = await fvApi.run(desktop ? { task, provider: selected } : {
