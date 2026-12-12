@@ -63,7 +63,7 @@ function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const { lines: newLines, cursor, status, reply } = await fvApi.runOutput(runId, cursorRef.current);
+        const { lines: newLines, cursor, status, reply, stopping } = await fvApi.runOutput(runId, cursorRef.current);
         if (disposed) return;
         cursorRef.current = cursor;
         if (reply) setReply(reply);
@@ -71,7 +71,7 @@ function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
           setLines((prev) => [...prev, ...newLines].slice(-500));
         }
         onStatus(status ?? 'unconfirmed');
-        if (status !== 'running') return;
+        if (status !== 'running' && !stopping) return;
       } catch {
         // Retry after the server becomes reachable again.
       }

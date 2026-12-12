@@ -64,7 +64,7 @@ Tauri 桌面版在 `127.0.0.1:3010` 运行浏览器版的功能，并增加托�
 bash scripts/smoke-desktop.sh
 ```
 
-DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 使用本机浏览器版。在「控制台 → 任务」选择项目和 Codex。先只读分析，再生成隔离预览，逐个应用文件并按具体差异恢复。Console 指南包含 Codex、DSH 和 WorkBuddy 桌面助理的设置与回退步骤。[Windows Console 指南](docs/windows-console.md) · [桌面构建脚本](scripts/smoke-desktop.sh) · [平台说明](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
+DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 使用本机浏览器版。首次运行 `npm ci` 和 `npm run build` 后，双击 [AIHome.cmd](AIHome.cmd) 即可启动。再次双击会复用已有服务，输入 `Q` 回车退出。在「控制台 → 任务」选择项目和 Codex。先只读分析，再生成隔离预览，逐个应用文件并按具体差异恢复。Console 指南包含 Codex、DSH 和 WorkBuddy 桌面助理的设置与回退步骤。[Windows Console 指南](docs/windows-console.md) · [桌面构建脚本](scripts/smoke-desktop.sh) · [平台说明](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
 
 <a name="testing--测试"></a>
 <a name="verification--验证"></a>
@@ -76,6 +76,7 @@ DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 使用本机浏览�
 | --- | --- |
 | `npm run dev -- -p 3011` | 启动本机开发服务 |
 | `npm run build`、`npm run start -- -p 3011` | 构建并运行生产版 |
+| `npm run local`、`npm run test:launcher` | 启动本机浏览器版，或在隔离环境中验证端口选择、实例复用和退出 |
 | `npm run build:standalone` | 生成含静态资源的 standalone 服务 |
 | `npm run lint`、`npx tsc --noEmit`、`npm test` | 代码规范、类型检查与 Vitest 单元测试 |
 | `npx playwright install chromium`、`npm run test:e2e` | 安装测试浏览器，运行端到端测试。`npm run test:e2e:ui` 打开交互界面。 |

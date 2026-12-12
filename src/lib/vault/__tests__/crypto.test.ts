@@ -12,9 +12,14 @@ describe('vault crypto', () => {
     expect(() => decryptJson(enc, 'wrong-password')).toThrow();
   });
 
-  it('rejects a tampered ciphertext', () => {
+  it.each(['authentication tag', 'ciphertext'])('rejects a tampered %s', part => {
     const enc = encryptJson({ secret: 1 }, 'pw');
-    const bad = { ...enc, data: '00' + enc.data.slice(2) };
+    const bytes = Buffer.from(enc.data, 'hex');
+    // The envelope starts with the tag and ends with non-empty ciphertext.
+    // Flipping a bit always changes the original byte, including when it is zero.
+    bytes[part === 'authentication tag' ? 0 : bytes.length - 1] ^= 1;
+    const bad = { ...enc, data: bytes.toString('hex') };
+    expect(bad.data).not.toBe(enc.data);
     expect(() => decryptJson(bad, 'pw')).toThrow();
   });
 

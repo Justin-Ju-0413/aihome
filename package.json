@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
-    "build:standalone": "next build && node scripts/copy-standalone-assets.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "local": "node scripts/launch-local.mjs",
+    "test:launcher": "node --test scripts/launcher.test.mjs",
     "start": "node scripts/start-local.mjs",
     "lint": "eslint",
     "test": "vitest run",

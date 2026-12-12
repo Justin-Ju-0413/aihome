@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
-import { readdir, readFile, stat, access, mkdir, rename, rm, copyFile } from 'fs/promises';
+import { setTimeout as wait } from 'node:timers/promises';
+import { readdir, readFile, stat, access, mkdir, mkdtemp, lstat, rename, rm, copyFile } from 'fs/promises';
 import type { Dirent } from 'fs';
 import * as path from 'path';
 
@@ -70,28 +71,73 @@ export async function scanSkills(root: string): Promise<Record<string, string>> 
 
 export async function copyTree(src: string, dst: string): Promise<void> {
   await mkdir(dst, { recursive: true });
-  let items;
-  try {
-    items = await readdir(src, { withFileTypes: true });
-  } catch {
-    return;
-  }
+  const items = await readdir(src, { withFileTypes: true });
   for (const entry of items) {
     if (entry.name === '.git' || entry.name.startsWith('.')) continue;
     const s = path.join(src, entry.name);
     const d = path.join(dst, entry.name);
     if (entry.isDirectory()) {
       await copyTree(s, d);
-    } else {
+    } else if (entry.isFile()) {
       await copyFile(s, d);
+    } else {
+      throw new Error('Unsupported skill entry: ' + entry.name);
+    }
+  }
+}
+
+// A short-lived open handle can block a Windows directory rename.
+async function moveDirectory(from: string, to: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (attempt >= 5 || !['EPERM', 'EBUSY', 'EACCES'].includes(code ?? '')) throw err;
+      await wait(25 * 2 ** attempt);
     }
   }
 }
 
 export async function atomicCopy(src: string, dst: string): Promise<void> {
-  const tmp = `${dst}.tmp-${process.pid}`;
-  await rm(tmp, { recursive: true, force: true });
-  await copyTree(src, tmp);
-  await rm(dst, { recursive: true, force: true });
-  await rename(tmp, dst);
+  const parent = path.dirname(dst);
+  await mkdir(parent, { recursive: true });
+  const original = await lstat(dst).catch(err => {
+    if (err.code !== 'ENOENT') throw err;
+    return null;
+  });
+  if (original && (!original.isDirectory() || !(await isSkillDir(dst)))) {
+    throw new Error('Refusing to replace a non-skill or linked directory: ' + dst);
+  }
+
+  // Only this invocation owns the hidden staging directory. It never appears as
+  // an installed skill, even when another status request scans during the copy.
+  const stage = await mkdtemp(path.join(parent, '.aihome-sync-'));
+  const next = path.join(stage, 'next');
+  const previous = path.join(stage, 'previous');
+  let keepBackup = false;
+  try {
+    await copyTree(src, next);
+    if (!(await isSkillDir(next))) throw new Error('Missing SKILL.md in staged copy');
+    if (original) {
+      const current = await lstat(dst);
+      if (current.ino !== original.ino || !current.isDirectory()) throw new Error('Skill directory changed during sync');
+      await moveDirectory(dst, previous);
+    }
+    try {
+      await moveDirectory(next, dst);
+    } catch (error) {
+      if (original) {
+        try { await moveDirectory(previous, dst); }
+        catch {
+          keepBackup = true;
+          throw new Error('Restore failed. Previous skill retained at ' + previous, { cause: error });
+        }
+      }
+      throw error;
+    }
+  } finally {
+    if (!keepBackup) await rm(stage, { recursive: true, force: true, maxRetries: 4, retryDelay: 100 });
+  }
 }
