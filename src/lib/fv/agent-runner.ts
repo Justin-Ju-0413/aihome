@@ -406,6 +406,7 @@ function terminate(proc: ChildProcess): boolean {
 function buildArgs(agent: AgentRow, targets: string[], model?: string, preview = false): string[] {
   if (agent.provider === 'claude') {
     const args = ['-p', '--verbose', '--output-format', 'stream-json'];
+    if(model)args.push('--model',model);
     if (agent.prompt) args.push(agent.prompt);
     for (const target of targets) args.push('--add-dir', target);
     return args;

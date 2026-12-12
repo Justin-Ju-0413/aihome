@@ -39,6 +39,17 @@ describe('profiles',()=>{
     fs.appendFileSync(file,'# edited'); expect(()=>restoreProfile(id)).toThrow();
     fs.writeFileSync(file,written);restoreProfile(id);expect(fs.readFileSync(file,'utf8')).toBe(old);
   });
+  it('keeps native Claude model preferences separate from Vault environment bindings',()=>{
+    unlock('sample-password');
+    const f=path.join(root,'claude.json');
+    process.env.AIHOME_VAULT_CLAUDE_CODE_CONFIG=f;
+    const choice={...intent,tool:'claude-code'};
+    applyProfile(choice,previewProfile(choice).revision);
+    expect(JSON.parse(fs.readFileSync(f,'utf8'))).toEqual({model:'selected'});
+    fs.writeFileSync(f,JSON.stringify({env:{ANTHROPIC_MODEL:'bound'}}));
+    expect(()=>previewProfile(choice)).toThrow(/Vault/);
+    expect(()=>saveProfile({...choice,label:'bad',account:'vault:fake'})).toThrow(/local login/);
+  });
   it('preserves unknown fields and JSONC comments',()=>{
     unlock('sample-password');
     const f=process.env.AIHOME_VAULT_OPENCODE_CONFIG!;
