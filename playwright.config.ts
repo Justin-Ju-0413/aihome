@@ -54,6 +54,8 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         AIHOME_REPO_DIR: path.join(e2eSyncRoot, 'repo'),
+        AIHOME_CENTER_HOME: path.join(e2eSyncRoot, 'home'),
+        AIHOME_CENTER_PATH: path.join(e2eSyncRoot, 'bin'),
         AIHOME_CONFIG_DIR: path.join(e2eSyncRoot, 'config'),
         AIHOME_FV_DB: path.join(e2eSyncRoot, 'filevision.db'),
         AIHOME_FV_LEGACY_DB: path.join(e2eSyncRoot, 'legacy-console.db'),

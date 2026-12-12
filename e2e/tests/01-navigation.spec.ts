@@ -2,12 +2,12 @@ import { test, expect } from '../fixtures/test-data.fixture';
 import { selectors } from '../helpers/selectors';
 
 test.describe('Navigation & Routing', () => {
-  test('root path redirects to /board', async ({ page }) => {
+  test('root shows personal overview', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveURL(/\/board/);
+    await expect(page.getByTestId('overview')).toBeVisible();
   });
 
-  test('top nav has 5 navigation links', async ({ page }) => {
+  test('sidebar and library tabs expose the original destinations', async ({ page }) => {
     await page.goto('/board');
     await expect(page.locator(selectors.nav.board)).toBeVisible();
     await expect(page.locator(selectors.nav.graph)).toBeVisible();
@@ -18,6 +18,7 @@ test.describe('Navigation & Routing', () => {
 
   test('Board nav link navigates to /board', async ({ page }) => {
     await page.goto('/settings');
+    await page.getByTestId('nav-library').click();
     await page.locator(selectors.nav.board).click();
     await expect(page).toHaveURL(/\/board/);
     await expect(page.locator('main h1')).toContainText('Agent Board');
@@ -62,10 +63,10 @@ test.describe('Navigation & Routing', () => {
     await expect(settingsLink).toHaveClass(/text-primary/);
   });
 
-  test('logo links to root which redirects to board', async ({ page }) => {
+  test('brand returns to overview', async ({ page }) => {
     await page.goto('/settings');
-    await page.locator('nav a[href="/"]').click();
-    await expect(page).toHaveURL(/\/board/);
+    await page.getByRole('link', { name: 'AIHome', exact: true }).click();
+    await expect(page.getByTestId('overview')).toBeVisible();
   });
 
   test('nav displays AIHome branding', async ({ page }) => {

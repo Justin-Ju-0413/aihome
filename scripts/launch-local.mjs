@@ -99,7 +99,7 @@ async function healthy(session) {
   if (!response.ok || response.headers.get('x-aihome-instance') !== id || !(await response.json()).ok) {
     throw new Error('AIHome 健康检查未通过，未打开浏览器。');
   }
-  return origin + (existsSync(join(config, 'config.json')) ? '/console?tab=match' : '/');
+  return origin + '/';
 }
 
 function show(url, reuse = false) {
