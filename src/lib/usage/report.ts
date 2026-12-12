@@ -4,7 +4,7 @@ import { calculateCost,getPricing } from './pricing';
 import { fvDbPath } from '@/lib/fv/paths';
 import { withLocalDb } from '@/lib/center/tools';
 import { preference } from '@/lib/center/state';
-import { totalsFor } from './aggregate';
+import { inputTotal,totalTokens,totalsFor } from './aggregate';
 
 export function receipts(since:number):ScannedEvent[] {
   try {
@@ -72,10 +72,10 @@ export function breakdown(events:ScannedEvent[]) {
   for(const e of events){
     const id=e.project??'';
     const p=projects.get(id)??{project:id?path.basename(id):'',tokens:0,cost:0,count:0};
-    p.tokens+=e.inputTokens+e.outputTokens;p.cost+=e.costUsd;p.count++;
+    p.tokens+=totalTokens(e);p.cost+=e.costUsd;p.count++;
     projects.set(id,p);
     const m=models.get(e.model)??{model:e.model,input:0,output:0,cached:0,cost:0,count:0};
-    m.input+=e.inputTokens;m.output+=e.outputTokens;m.cached+=e.cacheReadTokens;m.count++;m.cost+=e.costUsd;
+    m.input+=inputTotal(e);m.output+=e.outputTokens;m.cached+=e.cacheReadTokens;m.count++;m.cost+=e.costUsd;
     models.set(e.model,m);
     if(e.costKind==='recorded')recorded+=e.costUsd;
     else if(e.costKind==='estimated'||e.costUsd>0)estimated+=e.costUsd;

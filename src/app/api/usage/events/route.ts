@@ -5,7 +5,7 @@ import { UsageCache } from '@/lib/usage/cache';
 import { ACTIVE_SOURCES, type ActiveUsageSource, type SourceInfo } from '@/lib/usage/types';
 import { indexIfStale, SOURCE_LABELS, checkSourceAvailability } from '@/lib/usage/indexer';
 import {
-  buildKline, bucketMsForRange, rangeMs, totalsFor, groupBySource, groupByModel,
+  totalTokens, buildKline, bucketMsForRange, rangeMs, totalsFor, groupBySource, groupByModel,
   byDay, buildTable, USAGE_RANGES,
   type UsageRange, type UsageDimension,
 } from '@/lib/usage/aggregate';
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
         },
         table: buildTable(events, now),
         analysis: {...breakdown(windowEvents),duplicates,budget:monthlyBudget(totalsEvents,now),updated:lastRun},
-        todayTokens: totalsEvents.filter(e=>e.timestamp>=new Date(now).setHours(0,0,0,0)).reduce((sum,e)=>sum+e.inputTokens+e.outputTokens,0),
+        todayTokens: totalsEvents.filter(e=>e.timestamp>=new Date(now).setHours(0,0,0,0)).reduce((sum,e)=>sum+totalTokens(e),0),
         sourceStatus,
         // 五层定价均 miss 的模型（UI 显示"未知定价"提示）；meta 损坏时兜底空数组
         unknownPricingModels: [...new Set([...safeJsonParseArray(cache.getMeta('unknown_pricing_models')), ...events.filter(e=>e.costKind==='unknown').map(e=>e.model)])],

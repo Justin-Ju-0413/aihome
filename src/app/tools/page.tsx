@@ -66,7 +66,8 @@ function ToolDetail({tool,refresh}:{tool:Tool;refresh:()=>void}) {
   const [label,setLabel]=useState('');
   const [busy,setBusy]=useState(false);
   const [preview,setPreview]=useState<{file:string;before:string;after:string;revision:string}|null>(null);
-  const accounts=data?.accounts??[];
+  const accounts=(data?.accounts??[]).filter(a=>a.source==='local'||(!permanent && tool.id!=='claude-code' &&
+    (a.source==='vault'||['openai','openrouter','deepseek'].includes(a.provider))));
   const selected=accounts.find(a=>a.id===account);
   const activeProvider=selected?.provider||tool.provider||(tool.id==='codex'?'OpenAI':l('本机默认','Local default'));
   const models=[...new Set([tool.model, ...accounts.map(a=>a.model),...data?.profiles.filter(p=>p.tool===tool.id).map(p=>p.model)??[]].filter(Boolean))];

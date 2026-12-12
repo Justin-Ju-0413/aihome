@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     if (body.mode !== undefined && (!['read-only', 'preview'].includes(body.mode) || selected !== 'codex')) {
       return jsonError('Unsupported execution mode.', 400);
     }
-    if (selected === 'codex' && model && !/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model)) return jsonError('Invalid model.', 400);
+    if ((selected === 'codex'||selected === 'claude') && model && !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}$/.test(model)) return jsonError('Invalid model.', 400);
     if (selected === 'opencode') {
       await assertWritable();
       if (!model || !/^[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}$/.test(model)) return jsonError('OpenCode needs an explicit model.',400);

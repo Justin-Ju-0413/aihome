@@ -23,5 +23,10 @@ test('overview uses local data, supports shortcuts and persists the theme', asyn
   await page.getByRole('button',{name:/Favorite|收藏/}).click();
   await page.getByTestId('nav-home').click();
   await expect(page.locator('a.center-row').first()).toContainText('OpenCode');
+  await page.getByTestId('nav-tools').click();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('dialog').getByRole('textbox').fill('WorkBuddy');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.tool-heading')).toContainText('WorkBuddy');
   expect(external).toEqual([]);
 });
