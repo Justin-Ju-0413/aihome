@@ -113,7 +113,11 @@ export function upsertProvider(input: { id?: string; name: string; baseUrl: stri
   }
   writeVault(data);
   refreshOverride(data);
-  return { ok: true as const, provider: data.providers[data.providers.length - 1] };
+  const saved=input.id ? data.providers.find(item=>item.id===input.id)! : data.providers[data.providers.length-1];
+  return { ok:true as const, provider:{
+    id:saved.id, name:saved.name, baseUrl:saved.baseUrl, model:saved.model,
+    apiKeyMasked:maskKey(saved.apiKey), createdAt:saved.createdAt, lastUsedAt:saved.lastUsedAt,
+  }};
 }
 
 export function removeProvider(id: string) {

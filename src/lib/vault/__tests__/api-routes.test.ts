@@ -69,6 +69,15 @@ describe('vault API routes', () => {
     expect(st.body.firstTime).toBe(false);
     expect(st.body.providers[0].apiKeyMasked).toBe('sk-***5678');
     expect(st.body.providers[0].apiKey).toBeUndefined();
+    expect(res.body.provider.apiKeyMasked).toBe('sk-***5678');
+    expect(JSON.stringify(res.body)).not.toContain(FAKE_KEY);
+    const save=(name:string,id?:string)=>providersPost(req('http://localhost/api/vault/providers',{
+      method:'POST',body:JSON.stringify({id,name,baseUrl:'https://example.com',model:'model',apiKey:FAKE_KEY}),
+    })).then(json);
+    await save('Another');
+    const edit=await save('Updated',res.body.provider.id);
+    expect(edit.body.provider).toMatchObject({id:res.body.provider.id,name:'Updated'});
+    expect(JSON.stringify(edit.body)).not.toContain(FAKE_KEY);
     expect(st.body.tools.find((t: { id: string }) => t.id === 'claude-code').activeProviderId).toBeNull();
   });
 
