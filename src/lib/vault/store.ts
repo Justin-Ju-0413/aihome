@@ -20,6 +20,7 @@ export interface ProviderConfig {
 }
 
 export interface VaultData {
+  centerBackups?: Array<{ id:string;tool:string;path:string;before:string;after:string;at:number;original:string|null;afterHash:string }>;
   providers: ProviderConfig[];
   activated: Record<ToolId, string | null>;
   lastWritten: Record<string, { path: string; fingerprint: string }>;

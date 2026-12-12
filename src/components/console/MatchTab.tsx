@@ -123,6 +123,7 @@ export function MatchTab() {
   const [task, setTask] = useState('');
   const [provider, setProvider] = useState<string | null>(null);
   const [model, setModel] = useState('');
+  const [account,setAccount]=useState('local');
   const [target, setTarget] = useState('');
   const [skill, setSkill] = useState('');
   const cwd = treeRoot;
@@ -155,6 +156,10 @@ export function MatchTab() {
   useEffect(() => {
     const params = new URL(window.location.href).searchParams;
     const id = params.get('run');
+    if (!id && params.get('tool')) queueMicrotask(()=>{
+      setProvider(params.get('tool'));setModel(params.get('model')??'');
+      setAccount(params.get('account')??'local');
+    });
     if (id && /^[a-f0-9-]{36}$/i.test(id)) {
       queueMicrotask(() => {
         setRun({ id, desktop: params.get('channel') === 'desktop' });
@@ -191,6 +196,7 @@ export function MatchTab() {
       const result = await fvApi.run(desktop ? { task, provider: selected } : {
         task,
         provider: selected || undefined,
+        account: account==='local'?undefined:account,
         model: model || undefined,
         target: target || undefined,
         skill: skill || undefined,
@@ -202,6 +208,7 @@ export function MatchTab() {
         return;
       }
       openRun(result.runId, desktop);
+      setAccount('local');
       toast.success(t('console.dispatched', { provider: String(result.providerName), model: result.model ? '/' + result.model : '' }));
       void loadMatch();
     } catch (err) {
@@ -264,7 +271,7 @@ export function MatchTab() {
       />
 
       <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_2fr] [&>*]:min-w-0">
-        <select aria-label={t('console.provider')} data-testid="console-provider" value={selected} onChange={(e) => { setProvider(e.target.value); setExplainOpen(false); }} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input">
+        <select aria-label={t('console.provider')} data-testid="console-provider" value={selected} onChange={(e) => { setProvider(e.target.value);setAccount('local'); setExplainOpen(false); }} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input">
           {capabilities?.claude && <option value="">{t('console.autoDispatch')}</option>}
           {providerEntries.length === 0 && <option value="codex">Codex</option>}
           {providerEntries.map(([id, profile]) => <option value={id} key={id}>{String(profile.name)}{id === 'workbuddy' ? ' ' + t('console.workBuddyDesktop') : ''}</option>)}
@@ -281,6 +288,7 @@ export function MatchTab() {
         <p>{t('console.previewNote')}</p>
       </div>}
 
+      {account!=='local' && <button className="center-button" onClick={()=>setAccount('local')}>{t('console.taskAccount')} · {account.split(':')[0]} ×</button>}
       {desktop && (
         <div className="glass-panel border border-card-border rounded-lg p-3 space-y-2 text-sm" data-testid="workbuddy-connection">
           <p role="status">{t(workBuddyError ? 'console.workBuddyUnavailable' : workBuddy ? workBuddyStatus[workBuddy.status] : 'common.loading')}</p>

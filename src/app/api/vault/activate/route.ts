@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { activateTool } from '@/lib/vault';
+import { requireConsoleOrigin } from '@/lib/fv/workspace';
+import { assertWritable } from '@/lib/readonly';
+import { handleRouteError } from '@/lib/api-response';
 import { touchSession } from '@/lib/vault/store';
 import type { ToolId } from '@/lib/vault/store';
 
@@ -7,6 +10,8 @@ const TOOLS: ToolId[] = ['claude-code', 'codex', 'opencode'];
 
 export async function POST(request: NextRequest) {
   try {
+    requireConsoleOrigin(request);
+    await assertWritable();
     touchSession();
     const { tool, providerId } = (await request.json()) as { tool?: string; providerId?: string };
     if (!tool || !TOOLS.includes(tool as ToolId)) {
@@ -20,7 +25,5 @@ export async function POST(request: NextRequest) {
       );
     }
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: 'vault 文件损坏或密码错误' }, { status: 500 });
-  }
+  } catch (err) { return handleRouteError(err,'Vault request failed'); }
 }

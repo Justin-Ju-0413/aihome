@@ -13,6 +13,7 @@ import { getAgentDetail, type AgentRow } from './agent-queries';
 import { failPipelineStep, updatePipelineProgress } from './agent-pipeline-progress';
 import { consolePath, consoleTargets } from './workspace';
 import { createPreview, previewTargets } from './preview';
+import { taskCredentials } from '@/lib/center/profiles';
 import { selectedContext } from './project-text';
 import { trackActivity } from './launcher-activity';
 import { HttpError } from '@/lib/api-response';
@@ -76,7 +77,7 @@ export function createAgent(input: {
   return id;
 }
 
-export function startAgent(agentId: string, options: { model?: string; previewRunId?: string } = {}): number {
+export function startAgent(agentId: string, options: { account?:string; model?: string; previewRunId?: string } = {}): number {
   const agent = stmts.getAgent(agentId) as AgentRow | undefined;
   if (!agent) throw new HttpError(404, 'Agent not found.');
   if (agent.provider === 'workbuddy') throw new HttpError(409, 'Send a new message from the WorkBuddy task panel.');
@@ -85,10 +86,13 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
     throw new HttpError(409, 'This task is already running.');
   }
 
-  if (!['codex', 'dsh', 'claude', 'zcode'].includes(agent.provider)) throw new HttpError(400, 'Unsupported agent provider.');
+  if (!['codex', 'opencode', 'dsh', 'claude', 'zcode'].includes(agent.provider)) throw new HttpError(400, 'Unsupported agent provider.');
   if (!agent.cwd) throw new HttpError(400, 'Choose a workspace for this task.');
   const cwd = consolePath(agent.cwd, { directory: true });
   const previewId = agent.provider === 'codex' ? options.previewRunId : undefined;
+  const connection = options.account && options.account !== 'local'
+    ? taskCredentials({ tool:agent.provider, account:options.account, model:options.model??'' }) : null;
+  if(agent.provider==='opencode' && !(connection?.model || options.model)) throw new HttpError(400,'Select an OpenCode model.');
   const targets = previewId ? previewTargets(cwd, agent.target) : consoleTargets(agent.target || '', cwd);
   const context = !previewId && agent.provider === 'codex' ? selectedContext(cwd, targets) : '';
   const filesToSnapshot = targets.filter((file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile());
@@ -109,7 +113,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
   const trackedFiles = agent.provider !== 'codex' && vals['agent.snapshot_on_start'] !== 'false'
     ? filesToSnapshot.filter(fp => createSnapshot(agentId, fp) !== null) : [];
 
-  const cmd = agent.provider === 'claude'
+  const cmd = agent.provider === 'opencode' ? vals['connection.opencode_path'] || 'opencode' : agent.provider === 'claude'
     ? (vals['connection.claude_path'] || 'claude')
     : agent.provider === 'zcode'
       ? (vals['connection.zcode_path'] || 'zcode')
@@ -117,10 +121,14 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
         ? (vals['connection.dsh_path'] || 'dsh')
         : (vals['connection.codex_path'] || 'codex');
   const preview = previewId ? createPreview(cwd, targets) : null;
-  const args = buildArgs(agent, targets, options.model, !!preview);
+  const chosen = connection?.model || options.model;
+  const args = agent.provider === 'opencode'
+    ? ['run','--standalone','--format','json','--model',chosen!]
+    : buildArgs(agent, targets, chosen, !!preview);
+  if(connection?.args.length) args.splice(args.length - 1,0,...connection.args);
   const prompt = preview ? preview.instructions + '\nTask: ' + agent.prompt : agent.provider === 'codex'
     ? ['Read-only review. Inspect the project and provide recommendations. Do not write files or deploy.', ...targets, context, agent.prompt].join('\n')
-    : agent.provider === 'dsh' && targets.length
+    : ['dsh','opencode'].includes(agent.provider) && targets.length
       ? [agent.prompt, 'Selected project files:', ...targets].join('\n')
       : agent.prompt;
   const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
@@ -132,6 +140,9 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
     }
     env.TEMP = env.TMP = env.TMPDIR = preview.scratch;
   }
+  delete env.AIHOME_TASK_TOKEN;
+  if (connection) Object.assign(env, connection.env);
+  const redact = (line:string) => connection ? line.split(connection.env.AIHOME_TASK_TOKEN).join('[redacted]') : line;
   let proc: ReturnType<typeof spawn>;
   try {
     proc = spawn(cmd, args, { cwd: preview?.stage ?? cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
@@ -157,7 +168,16 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
   const totalSteps = steps.length || 1;
 
   // 流式行解析：chunk 可能切断 JSON 行，按换行重装完整行后再解析
-  const structuredParser = createJsonLineParser((line) => {
+  const structuredParser = createJsonLineParser((input) => {
+    const line=redact(input);
+    if (connection && !preview) stmts.insertLog({agentId,type:'stdout',content:line,structured:'{}'});
+    if (agent.provider==='opencode') {
+      try {
+        const event=JSON.parse(line);
+        if (event.type==='text' && typeof event.part?.text==='string') stmts.setReply(agentId,event.part.text);
+        if(event.type==='error')turnFailed=true;
+      } catch { /* unstructured CLI message */ }
+    }
     if (!preview) emitEvent({ type: 'agent:output', agentId, data: line });
     if (line.trim().startsWith('{')) {
       if (agent.provider === 'codex') {
@@ -202,7 +222,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
   proc.stdout?.on('data', (data: Buffer) => {
     const text = stdout.write(data);
     if (!text || finalized || timedOut || stopRequested.has(agentId)) return;
-    if (!preview) stmts.insertLog({ agentId, type: 'stdout', content: text, structured: '{}' });
+    if (!preview && !connection) stmts.insertLog({ agentId, type: 'stdout', content: text, structured: '{}' });
 
     structuredParser(text);
     tokenCount += Math.ceil(text.length / 4);
@@ -216,7 +236,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
   });
 
   proc.stderr?.on('data', (data: Buffer) => {
-    const text = stderr.write(data);
+    const text = connection ? 'Provider diagnostic suppressed for credential safety.' : stderr.write(data);
     if (!text || finalized || timedOut || stopRequested.has(agentId)) return;
     if (/MISSING_CREDENTIAL|not logged in|unauthorized|authentication failed/i.test(text)) {
       emitEvent({ type: 'agent:stderr', agentId, data: 'Sign in with ' + agent.provider + ' in a terminal, then retry.' });
@@ -317,7 +337,7 @@ export function startAgent(agentId: string, options: { model?: string; previewRu
   });
 
   proc.stdin?.on('error', () => {}); // An early CLI exit can close the pipe before the prompt is written.
-  proc.stdin?.end(agent.provider === 'codex' || agent.provider === 'dsh' ? prompt : undefined, 'utf8');
+  proc.stdin?.end(['codex','dsh','opencode'].includes(agent.provider) ? prompt : undefined, 'utf8');
 
   return proc.pid ?? -1;
 }
@@ -386,6 +406,7 @@ function terminate(proc: ChildProcess): boolean {
 function buildArgs(agent: AgentRow, targets: string[], model?: string, preview = false): string[] {
   if (agent.provider === 'claude') {
     const args = ['-p', '--verbose', '--output-format', 'stream-json'];
+    if(model)args.push('--model',model);
     if (agent.prompt) args.push(agent.prompt);
     for (const target of targets) args.push('--add-dir', target);
     return args;

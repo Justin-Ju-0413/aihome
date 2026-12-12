@@ -56,6 +56,7 @@ export const DEFAULTS: Record<string, SettingDef> = {
   'connection.claude_path': { value: 'claude', category: 'connection', type: 'text', label: 'Claude CLI 路径', desc: 'Claude Code 可执行文件路径', validate: 'path' },
   'connection.codex_path': { value: 'codex', category: 'connection', type: 'text', label: 'Codex CLI 路径', desc: 'OpenAI Codex CLI 可执行文件路径', validate: 'path' },
   'connection.zcode_path': { value: 'zcode', category: 'connection', type: 'text', label: 'ZCode CLI 路径', desc: 'ZCode CLI 可执行文件路径（也可填 /Applications/ZCode.app/Contents/Resources/glm/zcode.cjs）', validate: 'path' },
+  'connection.opencode_path': { value: 'opencode', category: 'connection', type: 'text', label: 'OpenCode CLI 路径', desc: 'OpenCode CLI 可执行文件路径', validate: 'path' },
   'connection.dsh_path': { value: 'dsh', category: 'connection', type: 'text', label: 'DSH CLI 路径', desc: 'DSH CLI 可执行文件路径', validate: 'path' },
   'connection.hermes_enabled': { value: 'true', category: 'connection', type: 'toggle', label: '启用 Hermes 集成', desc: '启用 Hermes Agent 面板和桥接功能' },
   'connection.hermes_cli_path': { value: 'hermes', category: 'connection', type: 'text', label: 'Hermes CLI 路径', desc: 'Hermes 可执行文件路径', validate: 'path' },

@@ -41,7 +41,7 @@ export function inspectConfig(id: ToolId, file?: string) {
     const errors: ParseError[] = [];
     const data = id === 'codex' ? toml(raw) : parse(raw, errors, { allowTrailingComma: true });
     if (errors.length || !data || typeof data !== 'object' || Array.isArray(data)) throw Error();
-    const model = name(data.model ?? data.env?.ANTHROPIC_MODEL ?? data.agents?.defaults?.model?.primary);
+    const model = name(data.env?.ANTHROPIC_MODEL ?? data.model ?? data.agents?.defaults?.model?.primary);
     const provider = name(data.model_provider ?? (model?.includes('/') ? model.split('/')[0] : undefined));
     return { ...empty, model, provider };
   } catch { return { ...empty, invalid: true }; }
@@ -96,7 +96,7 @@ export async function discover(probe = false): Promise<Tool[]> {
       status: data.invalid ? 'invalid' : wb && auth && !linked ? 'authorization' : wb && linked ? 'detected' :
         !detected ? 'missing' : wb && !auth ? 'needsConfig' : exe ? 'detected' : 'unknown',
       capabilities: {
-        run: wb ? linked : !!exe && (process.platform === 'win32' ? ['codex','dsh'] : ['claude-code','hermes','codex','dsh']).includes(id),
+        run: wb ? linked : !!exe && (process.platform === 'win32' ? ['codex','dsh','opencode'] : ['claude-code','hermes','codex','dsh','opencode']).includes(id),
         preview: id === 'codex' && !!exe, configure: ['codex','opencode','claude-code'].includes(id),
         skills: ['codex','workbuddy','opencode','claude-code','hermes'].includes(id), usage: !wb,
       },
