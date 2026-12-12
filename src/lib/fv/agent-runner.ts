@@ -12,6 +12,7 @@ import { createSnapshot, generateDiff } from './agent-snapshots';
 import { getAgentDetail, type AgentRow } from './agent-queries';
 import { updatePipelineProgress } from './agent-pipeline-progress';
 import { consolePath, consoleTargets } from './workspace';
+import { createPreview, previewTargets } from './preview';
 import { selectedContext } from './project-text';
 import { HttpError } from '@/lib/api-response';
 
@@ -74,7 +75,7 @@ export function createAgent(input: {
   return id;
 }
 
-export function startAgent(agentId: string, options: { model?: string } = {}): number {
+export function startAgent(agentId: string, options: { model?: string; previewRunId?: string } = {}): number {
   const agent = stmts.getAgent(agentId) as AgentRow | undefined;
   if (!agent) throw new HttpError(404, 'Agent not found.');
   if (agent.provider === 'workbuddy') throw new HttpError(409, 'Send a new message from the WorkBuddy task panel.');
@@ -86,8 +87,9 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
   if (!['codex', 'dsh', 'claude', 'zcode'].includes(agent.provider)) throw new HttpError(400, 'Unsupported agent provider.');
   if (!agent.cwd) throw new HttpError(400, 'Choose a workspace for this task.');
   const cwd = consolePath(agent.cwd, { directory: true });
-  const targets = consoleTargets(agent.target || '', cwd);
-  const context = agent.provider === 'codex' ? selectedContext(cwd, targets) : '';
+  const previewId = agent.provider === 'codex' ? options.previewRunId : undefined;
+  const targets = previewId ? previewTargets(cwd, agent.target) : consoleTargets(agent.target || '', cwd);
+  const context = !previewId && agent.provider === 'codex' ? selectedContext(cwd, targets) : '';
   const filesToSnapshot = targets.filter((file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile());
 
   stmts.updateAgentStatus({
@@ -113,17 +115,25 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
       : agent.provider === 'dsh'
         ? (vals['connection.dsh_path'] || 'dsh')
         : (vals['connection.codex_path'] || 'codex');
-  const args = buildArgs(agent, targets, options.model);
-  const prompt = agent.provider === 'codex'
+  const preview = previewId ? createPreview(cwd, targets) : null;
+  const args = buildArgs(agent, targets, options.model, !!preview);
+  const prompt = preview ? preview.instructions + '\nTask: ' + agent.prompt : agent.provider === 'codex'
     ? ['Read-only review. Inspect the project and provide recommendations. Do not write files or deploy.', ...targets, context, agent.prompt].join('\n')
     : agent.prompt;
   const env: NodeJS.ProcessEnv = { ...process.env, FORCE_COLOR: '0' };
   delete env.AIHOME_WORKBUDDY_CLIENT_SECRET;
   delete env.AIHOME_WORKBENCH_ENC_KEY;
+  if (preview) {
+    for (const key of Object.keys(env)) {
+      if (/^(AIHOME_|PWD$|OLDPWD$|INIT_CWD$|npm_)/i.test(key)) delete env[key];
+    }
+    env.TEMP = env.TMP = env.TMPDIR = preview.scratch;
+  }
   let proc: ReturnType<typeof spawn>;
   try {
-    proc = spawn(cmd, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+    proc = spawn(cmd, args, { cwd: preview?.stage ?? cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   } catch (err) {
+    preview?.clean();
     recordSpawnFailure(agent, err);
     return -1;
   }
@@ -135,6 +145,7 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
   let finalized = false;
   let timedOut = false;
   let turnFailed = false;
+  let previewReply = '';
   let exitTimer: ReturnType<typeof setTimeout> | undefined;
   const stdout = new StringDecoder('utf8');
   const stderr = new StringDecoder('utf8');
@@ -143,15 +154,22 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
 
   // 流式行解析：chunk 可能切断 JSON 行，按换行重装完整行后再解析
   const structuredParser = createJsonLineParser((line) => {
-    emitEvent({ type: 'agent:output', agentId, data: line });
+    if (!preview) emitEvent({ type: 'agent:output', agentId, data: line });
     if (line.trim().startsWith('{')) {
       if (agent.provider === 'codex') {
         let event;
         try { event = JSON.parse(line); } catch { /* keep plain text output */ }
         if (event?.type === 'item.completed' && event.item?.type === 'agent_message' && typeof event.item.text === 'string') {
-          stmts.setReply(agentId, event.item.text);
+          if (preview) previewReply = event.item.text;
+          else stmts.setReply(agentId, event.item.text);
         }
         if (event?.type === 'turn.failed') turnFailed = true;
+        if (preview && event?.type) {
+          // Keep candidate file bodies out of the event stream and general history.
+          const content = [event.type, event.item?.type].filter(Boolean).join(' · ');
+          stmts.insertLog({ agentId, type: 'status', content, structured: '{}' });
+          emitEvent({ type: 'agent:output', agentId, data: content });
+        }
         if (event?.type === 'turn.completed' && !exitTimer && !finalized) {
           exitTimer = setTimeout(() => {
             if (finalized || stopRequested.has(agentId)) return;
@@ -176,7 +194,7 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
   proc.stdout?.on('data', (data: Buffer) => {
     const text = stdout.write(data);
     if (!text || finalized || stopRequested.has(agentId)) return;
-    stmts.insertLog({ agentId, type: 'stdout', content: text, structured: '{}' });
+    if (!preview) stmts.insertLog({ agentId, type: 'stdout', content: text, structured: '{}' });
 
     structuredParser(text);
     tokenCount += Math.ceil(text.length / 4);
@@ -208,6 +226,7 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
     // 用户主动停止：SIGTERM 已发、状态已置 stopped，close 晚到时保持 stopped
     if (stopRequested.has(agentId)) {
       stopRequested.delete(agentId);
+      preview?.clean();
       stmts.insertLog({ agentId, type: 'status', content: 'Agent stopped by user', structured: '{}' });
       stmts.insertHistory({
         type: 'agent', title: agent.name + ' 已停止',
@@ -218,7 +237,19 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
       if (agent.pipeline_id) updatePipelineProgress(agent.pipeline_id);
       return;
     }
-    const finalStatus = timedOut ? 'unconfirmed' : code === 0 && !turnFailed ? 'completed' : 'error';
+    let finalStatus = timedOut ? 'unconfirmed' : code === 0 && !turnFailed ? 'completed' : 'error';
+    if (preview && previewId) {
+      try {
+        if (finalStatus === 'completed') preview.finish(previewId, agentId, previewReply);
+      } catch (err) {
+        finalStatus = 'error';
+        const content = err instanceof HttpError ? err.message : 'Unable to prepare the preview.';
+        stmts.insertLog({ agentId, type: 'error', content, structured: '{}' });
+        emitEvent({ type: 'agent:stderr', agentId, data: content });
+      } finally {
+        preview.clean();
+      }
+    }
     const allSteps = stmts.getSteps(agentId);
 
     allSteps.forEach((s, i) => {
@@ -265,6 +296,7 @@ export function startAgent(agentId: string, options: { model?: string } = {}): n
     finalized = true;
     clearTimeout(exitTimer);
     activeProcesses.delete(agentId);
+    preview?.clean();
     recordSpawnFailure(agent, err);
   });
 
@@ -319,7 +351,7 @@ function terminate(proc: ChildProcess): boolean {
   }
 }
 
-function buildArgs(agent: AgentRow, targets: string[], model?: string): string[] {
+function buildArgs(agent: AgentRow, targets: string[], model?: string, preview = false): string[] {
   if (agent.provider === 'claude') {
     const args = ['-p', '--verbose', '--output-format', 'stream-json'];
     if (agent.prompt) args.push(agent.prompt);
@@ -336,5 +368,5 @@ function buildArgs(agent: AgentRow, targets: string[], model?: string): string[]
   if (agent.provider === 'dsh') {
     return ['--profile', 'headless', '--json', '-'];
   }
-  return ['exec', '--json', '--sandbox', 'read-only', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check', ...(model ? ['--model', model] : []), '-'];
+  return ['exec', '--json', '--sandbox', preview ? 'workspace-write' : 'read-only', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check', ...(model ? ['--model', model] : []), '-'];
 }

@@ -2,11 +2,11 @@ import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { getValues } from './settings';
 
-const excluded = /^(?:\.git|\.svn|\.hg|\.aihome|\.codex|\.claude|\.ssh|\.aws|\.next|\.venv|node_modules|vendor|target|dist|build|out|coverage|__pycache__|\.cache|\.turbo|\.env(?:\..*)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|id_(?:rsa|dsa|ecdsa|ed25519).*|.*\.(?:pem|key|pfx|p12|jks|kdbx|db|sqlite|sqlite3|enc)|(?:.*[._-])?(?:auth|credentials?|secrets?|tokens?|service.account)(?:[._-].*)?)$/i;
+const excluded = /^(?:\.git|\.gitmodules|\.svn|\.hg|\.aihome|\.vscode|\.idea|\.local|\.codex|\.claude|\.ssh|\.aws|\.next|\.venv|node_modules|vendor|target|dist|build|out|coverage|__pycache__|\.cache|\.turbo|\.env(?:\..*)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|id_(?:rsa|dsa|ecdsa|ed25519).*|.*\.(?:pem|key|pfx|p12|jks|kdbx|db|sqlite|sqlite3|enc)|(?:.*[._-])?(?:auth|credentials?|secrets?|tokens?|service.account)(?:[._-].*)?)$/i;
 
 export function excludedPath(relative: string) {
   return path.isAbsolute(relative) || relative.split(/[\\/]/).some(part =>
-    !part || part === '.' || part === '..' || /[:\0]|[. ]$/.test(part) || excluded.test(part));
+    !part || part === '.' || part === '..' || /^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(part) || /[:\0]|[. ]$/.test(part) || excluded.test(part));
 }
 
 export function textLimit() {

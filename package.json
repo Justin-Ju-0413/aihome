@@ -30,6 +30,7 @@
     "cross-spawn": "7.1.2",
     "dagre": "^0.8.5",
     "date-fns": "^4.4.0",
+    "diff": "9.0.0",
     "gray-matter": "^4.0.3",
     "lucide-react": "^1.66.0",
     "next": "16.4.6",

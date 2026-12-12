@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ensureFvInit } from '@/lib/fv/init';
 import { getConsoleProviderProfiles, launch } from '@/lib/fv/orchestrator';
 import { handleRouteError, jsonError, readJsonBody } from '@/lib/api-response';
+import { assertWritable } from '@/lib/readonly';
 import { requireConsoleOrigin } from '@/lib/fv/workspace';
 
 /** 一键匹配执行 */
@@ -19,12 +20,14 @@ export async function POST(request: NextRequest) {
     }
     if (provider && !Object.hasOwn(getConsoleProviderProfiles(), provider)) return jsonError('Unknown Console provider.', 400);
     const selected = provider || (process.platform === 'win32' ? 'codex' : undefined);
-    if (body.mode !== undefined && (body.mode !== 'read-only' || selected !== 'codex')) {
+    if (body.mode !== undefined && (!['read-only', 'preview'].includes(body.mode) || selected !== 'codex')) {
       return jsonError('Unsupported execution mode.', 400);
     }
     if (selected === 'codex' && model && !/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model)) return jsonError('Invalid model.', 400);
     const fallbackChain = selected ? [selected] : undefined;
-    const result = launch({ task, provider: selected, model, target, cwd, skill, fallbackChain });
+    const mode = body.mode === 'preview' ? 'preview' : undefined;
+    if (mode) await assertWritable();
+    const result = launch({ mode, task, provider: selected, model, target, cwd, skill, fallbackChain });
     return NextResponse.json(result);
   } catch (err) {
     return handleRouteError(err, 'Failed to run task');

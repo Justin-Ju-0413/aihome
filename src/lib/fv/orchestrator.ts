@@ -8,12 +8,14 @@ import { getValues } from './settings';
 import * as processRegistry from './process-registry';
 import type { RegistryEntry } from './process-registry';
 import { emitEvent, onEvent } from './events';
+import { previewTargets } from './preview';
 import { consolePath, consoleTargets } from './workspace';
 import { requireWorkBuddyAuthorization, runWorkBuddyMessage } from './workbuddy';
 
 /** 一键匹配编排（原 agent-orchestrator.js 移植，ws 广播改为事件总线 + 输出缓冲轮询） */
 
 export interface LaunchOptions {
+  mode?: 'preview';
   task: string;
   provider?: string;
   model?: string;
@@ -29,6 +31,7 @@ export interface LaunchOptions {
 }
 
 export interface LaunchResult {
+  mode?: 'preview' | 'read-only' | 'external';
   runId: string;
   task: string;
   provider: string;
@@ -151,7 +154,10 @@ export function launch(options: LaunchOptions): LaunchResult {
     }
   }
   const effectiveCwd = desktop ? '' : consolePath(options.cwd, { directory: true });
-  const effectiveTarget = desktop ? '' : consoleTargets(options.target || '', effectiveCwd).join(',');
+  const mode = resolvedProvider === 'codex' ? options.mode ?? 'read-only' : 'external';
+  const effectiveTarget = desktop ? '' : mode === 'preview'
+    ? previewTargets(effectiveCwd, options.target || '').join(',')
+    : consoleTargets(options.target || '', effectiveCwd).join(',');
   const converted = convert(options.task, resolvedProvider, {
     model: desktop ? undefined : options.model,
     target: effectiveTarget,
@@ -165,6 +171,7 @@ export function launch(options: LaunchOptions): LaunchResult {
   const runId = options.runId ?? randomUUID();
 
   const launchInfo: LaunchResult = {
+    mode,
     runId,
     task: options.task,
     provider: resolvedProvider,
@@ -220,7 +227,7 @@ function launchAgent(info: LaunchResult, opts: { steps?: string[]; name?: string
     pipelineId: opts.pipelineId || null,
   });
 
-  stmts.saveRun({ runId: info.runId, agentId, mode: info.provider === 'codex' ? 'read-only' : 'external', model: info.model });
+  stmts.saveRun({ runId: info.runId, agentId, mode: info.mode ?? 'external', model: info.model });
   agentToRun.set(agentId, info.runId);
 
   processRegistry.register(info.runId, {
@@ -243,7 +250,7 @@ function launchAgent(info: LaunchResult, opts: { steps?: string[]; name?: string
   if (info.provider === 'workbuddy') void launchWorkBuddy(agentId, info.task);
   else {
     try {
-      agentRunner.startAgent(agentId, { model: info.model });
+      agentRunner.startAgent(agentId, { model: info.model, previewRunId: info.mode === 'preview' ? info.runId : undefined });
     } catch (err) {
       const error = err instanceof Error ? err.message : 'Failed to start the task.';
       stmts.updateAgentStatus({ id: agentId, status: 'error', progress: 0, currentStep: 0, finishedAt: new Date().toISOString(), tokenUsage: 0 });

@@ -113,6 +113,19 @@ CREATE TABLE IF NOT EXISTS diffs (
   snapshot_id INTEGER REFERENCES snapshots(id),
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS preview_changes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_id TEXT NOT NULL REFERENCES console_runs(run_id),
+  relative_path TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  before_hash TEXT,
+  after_hash TEXT,
+  candidate TEXT,
+  patch TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL,
+  diff_id INTEGER REFERENCES diffs(id),
+  UNIQUE(run_id, relative_path)
+);
 CREATE TABLE IF NOT EXISTS file_versions (
   diff_id INTEGER PRIMARY KEY REFERENCES diffs(id),
   project TEXT NOT NULL,
