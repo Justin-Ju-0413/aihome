@@ -2,7 +2,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { createPreview, previewTargets } from '../preview';
+import { createPreview, previewTargets, contextSummary } from '../preview';
 import { applyChange, discardChanges, getChanges } from '../changes';
 import { rollbackFile } from '../agent-snapshots';
 import { resetDbForTests, stmts } from '../db';
@@ -58,6 +58,15 @@ function run(edit: (stage: string) => void, target = 'file.md') {
 }
 
 describe('isolated previews', () => {
+  it('preflights a large selection in reviewable batches without copying ignored files',()=>{
+    for(let i=0;i<20;i++)fs.writeFileSync(path.join(project,i+'.md'),'hello');
+    fs.writeFileSync(path.join(project,'.env'),'ignored');
+    const info=contextSummary(project,[project]);
+    expect(info.files).toBe(21);
+    expect(info.batches.map(batch=>batch.length)).toEqual([16,5]);
+    expect(info.batches.flat()).not.toContain('.env');
+  });
+
   it('keeps the original intact, applies exactly one change, discards the rest and restores exact bytes across restart', () => {
     const changes = run(dir => {
       expect(fs.readFileSync(path.join(dir, 'file.md'), 'utf8')).toBe(source);

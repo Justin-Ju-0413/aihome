@@ -161,3 +161,23 @@ test('selected-text previews expose the summary separately from the discardable 
   expect(await (await request.get(route + '/changes')).text()).not.toContain('structured candidate');
   expect(readFileSync(path.join(workspace, 'record.txt'), 'utf8')).toBe('Original project file\n');
 });
+
+test('selects a project file lazily and restores only the session draft', async ({page,request})=>{
+  const trees:string[]=[];
+  page.on('request',r=>{if(r.url().includes('/api/fv/tree'))trees.push(r.url())});
+  await page.goto('/console?tab=match');
+  await page.getByTestId('console-provider').selectOption('codex');
+  await page.getByTestId('select-context').click();
+  await page.getByRole('checkbox',{name:'record.txt'}).check();
+  await expect(page.getByTestId('task-target')).toHaveValue('record.txt');
+  await page.getByRole('button',{name:/Check size|检查大小/}).click();
+  await expect(page.locator('.task-options')).toContainText('KB');
+  await page.getByTestId('match-task').fill('design-only sample');
+  await page.getByRole('button',{name:/Save draft|保存草稿/}).click();
+  await page.getByTestId('match-task').clear();
+  await page.getByRole('button',{name:/Load draft|载入草稿/}).click();
+  await expect(page.getByTestId('match-task')).toHaveValue('design-only sample');
+  expect(trees).toEqual([]);
+  const wrong=await request.post('/api/fv/context',{data:{cwd:workspace,folder:'..'}});
+  expect(wrong.status()).toBe(403);
+});
