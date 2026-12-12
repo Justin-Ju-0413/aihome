@@ -144,6 +144,10 @@ export const codexAdapter: ToolAdapter = {
   },
 
   deactivate(data: VaultData): AdapterState {
+    if(data.lastWritten[this.id]){
+      const current=this.detect(data);
+      if(current.fileState==='conflict')return current;
+    }
     const file = this.configPath();
     if (!fs.existsSync(file)) return { fileState: 'missing', activeProviderId: null };
     let out = fs.readFileSync(file, 'utf8').split('\n');

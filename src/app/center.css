@@ -177,3 +177,45 @@ button:enabled,select:enabled{cursor:pointer}button:disabled{cursor:not-allowed}
 [data-testid=match-tab] :is(select,input){font-size:14px;padding:9px 10px}
 [data-testid=match-tab] .glass-panel{box-shadow:none}
 [data-testid=match-tab] :is(.text-xs,.text-\[10px\]){font-size:13px}
+
+.center-work:has(.subnav) .app-content>.h-full{height:calc(100dvh - var(--top) - 49px)}
+.app-content>div>header,.app-content>main>header{border-bottom:1px solid var(--hair)}
+.app-content header>.w-full.h-px,.app-content header>.w-16.h-px{display:none}
+.app-content header :is(input,select){max-width:100%}
+.app-content header .flex.items-center{flex-wrap:wrap}
+.app-content :is(h1,h2,h3){letter-spacing:-.018em}
+.app-content .glass-panel{border-color:var(--hair)}
+.app-content .glass-modal{max-height:90dvh;overflow-y:auto}
+.app-content button.bg-primary,.app-content a.bg-primary{background-color:var(--action)}
+.app-content .glass-nav{box-shadow:none;backdrop-filter:none;background:var(--paper)}
+.app-content button:disabled{opacity:.55}
+.app-content :where(.text-gray-500,.text-gray-400){color:var(--dim)}
+.center-page .tool-pane .info-line{line-height:1.4}
+.tool-columns .tool-list{align-self:start}
+[data-testid=tools-center] .page-line button{color:var(--ink);background:transparent;border-color:var(--edge)}
+[data-testid=tools-center] .page-line button:hover{background:var(--hover);border-color:var(--brand)}
+.app-content .tool-choice.chosen{font-weight:540}
+.app-content :where(.glass-modal,.glass-panel,.glass-input){overflow-wrap:anywhere}
+.app-content .center-row>svg{width:1em;height:1em}
+.overview-extra .todo-line{min-height:2.7em}
+.overview-extra h2.todo{padding-top:.78em}
+.overview-tasks .center-section{margin-bottom:.65em}
+@media(max-width:760px){
+ .app-content :is(header,main,.glass-panel).p-6,.app-content :is(header,main).px-6{padding-left:14px;padding-right:14px}
+ .app-content .glass-panel.p-6{padding:15px}
+ .app-content :is(.flex.items-center.justify-between,.flex.items-center.gap-3:not(.profile-row)){flex-wrap:wrap}
+ .app-content .max-w-4xl,.app-content .max-w-7xl{max-width:100%}
+ .app-content header .w-64{max-width:100%}
+ .app-content :is(.glass-panel,.glass-modal) .flex input{min-width:0}
+ .app-content .h-full>header{padding-top:14px;padding-bottom:12px}
+ .app-content .h-full>header h1{font-size:23px}
+ .app-content .h-full>header .mt-6{margin-top:12px}
+ .app-content .h-full>header .mx-2.h-4{display:none}
+ .overview-extra .todo-line{min-height:3em}
+}
+@media(max-width:500px){
+ .app-content [data-testid=match-tab] .glass-panel .text-\[10px\]{font-size:11px}
+ .app-content [data-testid=match-tab] .glass-panel{min-width:0}
+ .app-content [data-testid=match-tab] .flex.gap-2 .ml-auto{white-space:nowrap}
+ .app-content .page-line .center-button{font-size:13px}
+}

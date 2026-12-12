@@ -10,12 +10,13 @@ export function scanCodex(
 ): { events: ScannedEvent[]; checkpoint: Checkpoint } {
   const events: ScannedEvent[] = [];
   let maxMtime = cp.mtime;
+  const boundary = new Map<string,number>();
   const walk = (d: string) => {
     if (!fs.existsSync(d)) return;
     for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, entry.name);
       if (entry.isDirectory()) walk(p);
-      else if (entry.name.endsWith('.jsonl')) scanFile(p);
+      else if (entry.isFile() && entry.name.endsWith('.jsonl')) scanFile(p);
     }
   };
   const scanFile = (file: string) => {
@@ -25,8 +26,14 @@ export function scanCodex(
     } catch {
       return;
     }
-    if (stat.mtimeMs <= cp.mtime) return;
-    if (stat.mtimeMs > maxMtime) maxMtime = stat.mtimeMs;
+    if (stat.mtimeMs < cp.mtime) return;
+    const name=path.relative(dir,file);
+    // Distinct logs can share a filesystem timestamp. Only skip an entry
+    // known to have already been scanned at that exact boundary and size.
+    if(stat.mtimeMs===cp.mtime && cp.boundary?.[name]===stat.size){
+      if(maxMtime===cp.mtime)boundary.set(name,stat.size);
+      return;
+    }
     let currentModel = 'unknown';
     let sessionId: string | undefined;
     let project: string | undefined;
@@ -36,6 +43,11 @@ export function scanCodex(
     } catch {
       return;
     }
+    if (stat.mtimeMs > maxMtime) {
+      maxMtime = stat.mtimeMs;
+      boundary.clear();
+    }
+    if(stat.mtimeMs===maxMtime)boundary.set(name,stat.size);
     lines.forEach((line, idx) => {
       const trimmed = line.trim();
       if (!trimmed) return;
@@ -83,5 +95,5 @@ export function scanCodex(
     });
   };
   walk(dir);
-  return { events, checkpoint: { ts: cp.ts, mtime: maxMtime } };
+  return { events, checkpoint: { ts: cp.ts, mtime: maxMtime, boundary:Object.fromEntries(boundary) } };
 }

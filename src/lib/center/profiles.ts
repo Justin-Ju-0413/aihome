@@ -26,7 +26,9 @@ export function modelState():ModelState {
   const accounts:Account[]=[{id:'local',label:'',source:'local',provider:'',model:''}];
   const data=isUnlocked()?readVault():null;
   for(const p of data?.providers??[]) {
-    accounts.push({id:'vault:'+p.id,label:p.name,source:'vault',provider:new URL(p.baseUrl).hostname,model:p.model,checked:p.lastUsedAt});
+    let provider='custom';
+    try{provider=new URL(p.baseUrl).hostname}catch{ /* Keep older invalid entries editable. */ }
+    accounts.push({id:'vault:'+p.id,label:p.name,source:'vault',provider,model:p.model,checked:p.lastUsedAt});
   }
   try {
     withLocalDb(workbenchDbPath(), db=>{
@@ -157,4 +159,17 @@ export function restoreProfile(id:string) {
   replace(entry.path,current,entry.original);
   data.centerBackups=data.centerBackups?.filter(b=>b.id!==id);
   writeVault(data);
+}
+
+// Only a deliberate account action can fetch a catalog. Never forward a key
+// to redirects or to a user-supplied arbitrary endpoint.
+export async function loadModelCatalog(account:string){
+  const {url,key}=credentials(account);
+  const base=url.replace(/\/$/,'');
+  if(!Object.values(sources).includes(base))throw new HttpError(400,'Use manual entry for this provider.');
+  const response=await fetch(base+'/models',{headers:{Authorization:'Bearer '+key},redirect:'error',signal:AbortSignal.timeout(8000),cache:'no-store'});
+  if(!response.ok)throw new HttpError(400,'Model catalog not available ('+response.status+').');
+  const json=await response.json();
+  if(!Array.isArray(json?.data))throw new HttpError(400,'Unsupported provider response.');
+  return [...new Set<string>(json.data.map((item:{id?:string})=>item?.id).filter((value:unknown)=>typeof value==='string'&&modelTest.test(value)&&!/^sk-/i.test(value)))].sort().slice(0,500);
 }

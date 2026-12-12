@@ -1,9 +1,9 @@
-import { afterEach,beforeEach,describe,it,expect } from 'vitest';
+import { afterEach,beforeEach,describe,it,expect,vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {unlock,lock,readVault,writeVault} from '@/lib/vault/store';
-import {applyProfile,previewProfile,restoreProfile,saveProfile,modelState,taskCredentials} from '../profiles';
+import {loadModelCatalog,applyProfile,previewProfile,restoreProfile,saveProfile,modelState,taskCredentials} from '../profiles';
 
 const original={...process.env};
 let root:string;
@@ -58,6 +58,18 @@ describe('profiles',()=>{
     applyProfile(profile,previewProfile(profile).revision);
     expect(fs.readFileSync(f,'utf8')).toContain('// a note');
     expect(fs.readFileSync(f,'utf8')).toContain('"other": true');
+  });
+  it('only queries the selected known provider on demand and drops response metadata',async()=>{
+    unlock('sample-password');
+    const data=readVault()!;
+    data.providers.push({id:'modeltest',name:'Demo',baseUrl:'https://api.openai.com/v1',apiKey:'fixture-only-key',model:'test',createdAt:''});
+    writeVault(data);
+    const mock=vi.spyOn(globalThis,'fetch').mockResolvedValue(Response.json({data:[{id:'sample',owner:'private'},{id:'sample'}]}));
+    try {
+      modelState();expect(mock).not.toHaveBeenCalled();
+      expect(await loadModelCatalog('vault:modeltest')).toEqual(['sample']);
+      expect(mock).toHaveBeenCalledOnce();
+    }finally{mock.mockRestore()}
   });
   it('references a credential without copying it into profiles, UI or argv',()=>{
     unlock('sample-password');

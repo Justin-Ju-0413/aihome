@@ -70,7 +70,8 @@ function ToolDetail({tool,refresh}:{tool:Tool;refresh:()=>void}) {
     (a.source==='vault'||['openai','openrouter','deepseek'].includes(a.provider))));
   const selected=accounts.find(a=>a.id===account);
   const activeProvider=selected?.provider||tool.provider||(tool.id==='codex'?'OpenAI':l('本机默认','Local default'));
-  const models=[...new Set([tool.model, ...accounts.map(a=>a.model),...data?.profiles.filter(p=>p.tool===tool.id).map(p=>p.model)??[]].filter(Boolean))];
+  const [catalogs,setCatalogs]=useState<Record<string,string[]>>({});
+  const models=[...new Set([...(catalogs[account]??[]),tool.model, ...accounts.map(a=>a.model),...data?.profiles.filter(p=>p.tool===tool.id).map(p=>p.model)??[]].filter(Boolean))];
   const ready=!!selected && !!model.trim();
   const intent={tool:tool.id,account,model:model.trim()};
   const reset=()=>{setPreview(null);setModel(tool.model??'');setAccount('local');setLabel('')};
@@ -106,6 +107,16 @@ function ToolDetail({tool,refresh}:{tool:Tool;refresh:()=>void}) {
         <label>{l('账号','Account')}<select value={account} onChange={e=>{setAccount(e.target.value);setModel(accounts.find(a=>a.id===e.target.value)?.model||model);setPreview(null)}}>
           {!selected&&<option disabled value={account}>{l('账号不可用或保险库已锁定','Account unavailable or locked')}</option>}
           {accounts.filter(a=>a.source==='local'||!permanent).map(a=><option value={a.id} key={a.id}>{a.label||l('本机登录（未验证）','Local login (unverified)')}{a.source!=='local'?' · '+a.source:''}</option>)}</select></label>
+        {account!=='local'&&selected&&<div className="center-section text-sm">
+          <button className="text-link" disabled={busy} onClick={async()=>{
+            if(!confirm(l('向此供应商请求可用模型列表？','Fetch available models from this provider?')+' '+selected.provider))return;
+            setBusy(true);
+            try{const response=await request<{models:string[]}>('/api/profiles/models',{account});
+              setCatalogs(prev=>({...prev,[account]:response.models}));toast.success(String(response.models.length)+l(' 个模型',' models'));
+            }catch(e){toast.error((e as Error).message)}finally{setBusy(false)}
+          }}>{l('从供应商获取可用模型','Fetch available models')}</button>
+          <span>{l('按需联网','On demand')}</span>
+        </div>}
         <div className="info-line"><ShieldCheck/>{permanent?l('写入前预览，原文件备份在保险库。供应商绑定请通过保险库管理。','Preview first. Vault keeps backups and manages persistent provider bindings.'):l('只影响下一次任务，保留本机默认配置。','Only this task changes. Local defaults remain unchanged.')}</div>
         <div className="before-after">{tool.model||l('工具默认','Tool default')}　→　{model||'—'}</div>
         {permanent&&<Link className="text-link" href="/vault">{data?.locked?l('先解锁保险库','Unlock Vault first'):l('管理持久供应商绑定','Manage provider bindings')} →</Link>}
@@ -113,7 +124,7 @@ function ToolDetail({tool,refresh}:{tool:Tool;refresh:()=>void}) {
         {!permanent&&!tool.capabilities.run&&<p className="center-muted">{l('当前平台未检测到可用运行器，仍可保存方案或添加路径。','No compatible runner detected. Save a profile or set the executable path.')}</p>}
         <div className="form-actions"><button onClick={reset}>{l('重置','Reset')}</button>
           {permanent?<button disabled={!ready||busy||data?.locked||model===tool.model} className="center-button primary" onClick={()=>void perform(preview?'apply':'preview')}>{preview?l('确认写入','Confirm write'):l('预览修改','Preview settings')}</button>:
-          <button className="center-button primary" disabled={!tool.capabilities.run||!ready||busy} onClick={()=>router.push('/console?'+new URLSearchParams({tab:'match',...intent,tool:runnerName(tool.id)}))}>{l('使用此配置创建任务','Create task with this profile')}<ArrowRight/></button>}
+          <button className="center-button primary" disabled={!tool.capabilities.run||(!ready&&!(tool.id==='codex'&&account==='local'))||busy} onClick={()=>router.push('/console?'+new URLSearchParams({tab:'match',...intent,tool:runnerName(tool.id)}))}>{l('使用此配置创建任务','Create task with this profile')}<ArrowRight/></button>}
         </div>
         {!permanent&&<details><summary>{l('保存为配置方案','Save as a profile')}</summary><input value={label} onChange={e=>setLabel(e.target.value)} placeholder={l('方案别名','Profile name')}/><button className="center-button" disabled={!ready||busy} onClick={()=>void perform('save')}>{l('保存方案','Save profile')}</button></details>}
       </div>}

@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-改一份编程助手的指令前，先看看哪些技能依赖它。AIHome 在本机扫描项目里的 `AGENTS.md` 和 `SKILL.md`，把定义文件放到看板上，并把文件中声明的依赖画成关系图。
+AIHome 是本机个人 AI 管理中心。从总览检查工具、模型和用量，保存任务配置，管理助手和技能，审阅 Codex 在隔离副本中生成的修改。[v0.4 使用指南](docs/personal-center.md)
 
 <a name="getting-started--快速开始"></a>
 
@@ -18,15 +18,15 @@ node -e "console.log(require('node:path').resolve('data/sample-agents'))"
 npm run dev -- -p 3011
 ```
 
-1. 打开 [本机 AIHome](http://127.0.0.1:3011)。第一次启动会进入工作区向导。粘贴终端打印的示例目录绝对路径，点“下一步”，再点“预览扫描”。
+1. 打开 [本机 AIHome](http://127.0.0.1:3011)。首次打开进入总览。点击「添加项目目录」进入向导。粘贴终端打印的示例目录绝对路径，点“下一步”，再点“预览扫描”。
 2. 预览应列出两个助手 **Code Assistant**、**Commit Helper** 和两个技能 **doc-writer**、**test-runner**。点“保存工作区”，在看板上找到这四张卡片。
-3. 打开“关系图”，找到 **doc-writer** 与 **Code Assistant** 之间的连线。示例文件的 `depends-on` 列出了同一个名字。下次打开首页会直接进入看板。[查看 doc-writer 的定义](data/sample-agents/doc-writer/SKILL.md)
+3. 打开“关系图”，找到 **doc-writer** 与 **Code Assistant** 之间的连线。示例文件的 `depends-on` 列出了同一个名字。下次打开总览可从「助手与技能」返回看板。[查看 doc-writer 的定义](data/sample-agents/doc-writer/SKILL.md)
 
 <a name="screenshots--演示"></a>
 
-![示例看板的 Default 列显示 Code Assistant、Commit Helper、doc-writer 和 test-runner 四张卡片](docs/screenshots/board.png)
+![个人管理中心总览，浏览器运行截图，使用隔离示例数据](docs/screenshots/center-overview.png)
 
-*随仓示例的看板截图。可以先在这个副本中试用编辑、移动和删除，再添加自己的项目。* [更多界面截图](docs/screenshots)
+[查看深色主题和工具配置操作](docs/personal-center.md)
 
 <a name="features--功能"></a>
 
@@ -81,7 +81,7 @@ DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 使用本机浏览�
 | `npm run lint`、`npx tsc --noEmit`、`npm test` | 代码规范、类型检查与 Vitest 单元测试 |
 | `npx playwright install chromium`、`npm run test:e2e` | 安装测试浏览器，运行端到端测试。`npm run test:e2e:ui` 打开交互界面。 |
 
-首次启动测试覆盖选择目录、预览四条结果与保存。文件 API 测试检查允许的读取和越界请求。复核 Vault 时，用 `AIHOME_VAULT_*` 将测试密钥库、工具配置和备份指向临时目录。CI 在 Ubuntu 与 Node.js 22 上执行安装、lint、单测、生产构建和 Chromium 测试。[首次启动测试](e2e/tests/11-onboarding.spec.ts) · [文件 API 测试](e2e/tests/07-api-contract.spec.ts) · [测试环境](playwright.config.ts) · [CI 工作流](.github/workflows/ci.yml)
+首次启动测试覆盖选择目录、预览四条结果与保存。文件 API 测试检查允许的读取和越界请求。复核 Vault 时，用 `AIHOME_VAULT_*` 将测试密钥库、工具配置和备份指向临时目录。CI 在 Ubuntu、Windows 和 Node.js 22 上执行安装、lint、单测、生产构建和 Chromium 测试。[首次启动测试](e2e/tests/11-onboarding.spec.ts) · [文件 API 测试](e2e/tests/07-api-contract.spec.ts) · [测试环境](playwright.config.ts) · [CI 工作流](.github/workflows/ci.yml)
 
 <a name="tech-stack--技术栈"></a>
 <a name="project-structure--项目结构"></a>
@@ -108,4 +108,4 @@ DMG 位于 `src-tauri/target/release/bundle/dmg/`。Windows 使用本机浏览�
 
 ## 版本与许可
 
-`package.json` 记录的软件包版本为 0.3.0。`CHANGELOG.md` 分列版本变更与尚未发布的工作。历史路线图保留了开发安排，当前实现可从上面的源码和测试入口核对。[变更记录](CHANGELOG.md) · [v0.2 路线图](docs/v0.2-roadmap.md) · [v0.3 路线图](docs/v0.3-roadmap.md) · [MIT 许可证](LICENSE)
+`package.json` 记录的软件包版本为 0.4.0-rc.1，仍处于候选阶段。`CHANGELOG.md` 分列版本变更与尚未发布的工作。历史路线图保留了开发安排，当前实现可从上面的源码和测试入口核对。[变更记录](CHANGELOG.md) · [v0.2 路线图](docs/v0.2-roadmap.md) · [v0.3 路线图](docs/v0.3-roadmap.md) · [MIT 许可证](LICENSE)

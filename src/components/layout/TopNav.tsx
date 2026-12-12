@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Home, Layers, Box, CreditCard, Sparkles, SquareCheck, Settings, Search, Sun, Moon, Menu, Monitor, X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useOverview, useText, request } from '@/components/center/common';
-import { taskLink } from '@/lib/center/catalog';
+import { catalog,taskLink } from '@/lib/center/catalog';
 import useSWR from 'swr';
 
 const sections = [
@@ -32,7 +32,10 @@ function CommandMenu({dismiss}:{dismiss:()=>void}) {
   const items=[
     ...sections.map(([,url,z,e])=>({label:l(z,e),url})),
     ...groups.flatMap(group=>group.map(([url,z,e])=>({label:l(z,e),url:'/'+url}))),
-    ...(data?.tools??[]).map(t=>({label:[t.label,t.provider,t.model].filter(Boolean).join(' · '),url:'/tools?tool='+t.id})),
+    ...catalog.map(([id,label])=>{
+      const state=data?.tools.find(item=>item.id===id);
+      return {label:[label,state?.provider,state?.model].filter(Boolean).join(' · '),url:'/tools?tool='+id};
+    }),
     ...(data?.tasks??[]).map(t=>({label:t.title,url:taskLink(t)})),
     ...(data?.projects??[]).map(p=>({label:p,url:'/console?tab=files&project='+encodeURIComponent(p)})),
     ...(assets?.items??[])
@@ -40,7 +43,7 @@ function CommandMenu({dismiss}:{dismiss:()=>void}) {
   const go=(url:string)=>{dismiss();router.push(url);};
   return <dialog ref={dialog} className="commands" onCancel={dismiss} onClick={e=>{if(e.target===dialog.current)dismiss()}}>
     <div><label><Search/><input autoFocus placeholder={l('搜索工具、模型或任务','Search tools, models or tasks')} value={query} onChange={e=>{setQuery(e.target.value);setCursor(0)}} onKeyDown={e=>{
-      if(e.key==='Enter' && items[cursor])go(items[cursor].url);
+      if(e.key==='Enter' && !e.nativeEvent.isComposing && items[cursor])go(items[cursor].url);
       if(['ArrowDown','ArrowUp'].includes(e.key)&&items.length) {
         e.preventDefault(); const n=(cursor+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
         setCursor(n);dialog.current?.querySelectorAll('li')[n]?.scrollIntoView({block:'nearest'});

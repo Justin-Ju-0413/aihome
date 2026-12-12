@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import pkg from '../../../package.json';
+import { LocalDiagnostics } from '@/components/settings/LocalDiagnostics';
 import { Save, Plus, Trash2, FolderOpen, RefreshCw, Download, HeartPulse } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { toast } from 'sonner';
@@ -78,7 +80,7 @@ export default function SettingsPage() {
   const handleAddGroup = () => {
     if (!newGroupName.trim() || !config) return;
     const newGroup: AgentGroup = {
-      id: newGroupName.toLowerCase().replace(/\s+/g, '-'),
+      id: newGroupName.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,48) || 'group-'+crypto.randomUUID().slice(0,8),
       name: newGroupName.trim(),
       color: newGroupColor,
       description: ''
@@ -137,12 +139,12 @@ export default function SettingsPage() {
 
   return (
     <div className="h-full flex flex-col">
-      <header className="px-6 py-8 text-center">
+      <header className="px-6 py-6 text-left">
         <h1 className="font-heading text-3xl font-bold text-heading">{t('settings.page.title')}</h1>
-        <div className="w-16 h-px bg-divider mx-auto mt-3" />
+        <div className="w-full h-px bg-divider mt-3" />
         <p className="text-sm text-muted mt-2">{t('settings.page.subtitle')}</p>
 
-        <div className="flex items-center justify-center gap-3 mt-6">
+        <div className="flex flex-wrap items-center gap-3 mt-6">
           <Link
             href="/health"
             data-testid="settings-health-link"
@@ -176,7 +178,7 @@ export default function SettingsPage() {
         )}
       </header>
 
-      <div className="flex-1 overflow-auto p-6 space-y-6 max-w-4xl mx-auto w-full">
+      <div className="flex-1 overflow-auto p-4 sm:px-6 space-y-5 max-w-6xl w-full">
         {/* Workspace Info */}
         <section className="glass-panel rounded-lg border border-card-border p-6">
           <h2 className="font-heading text-lg font-semibold text-heading mb-4">{t('common.workspace')}</h2>
@@ -301,12 +303,13 @@ export default function SettingsPage() {
         {/* Workbench Balance */}
         <WorkbenchBalanceSection />
 
+        <LocalDiagnostics/>
         {/* About */}
         <section className="glass-panel rounded-lg border border-card-border p-6">
           <h2 className="font-heading text-lg font-semibold text-heading mb-4">{t('settings.page.about')}</h2>
           <div className="text-sm text-muted space-y-1">
             <p>{t('settings.page.aboutTagline')}</p>
-            <p>{t('settings.page.aboutVersion', { version: '1.0.0' })}</p>
+            <p>{t('settings.page.aboutVersion', { version: pkg.version })}</p>
             <p>{t('settings.page.aboutBuiltWith')}</p>
           </div>
         </section>

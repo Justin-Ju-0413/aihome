@@ -17,6 +17,7 @@ test('overview uses local data, supports shortcuts and persists the theme', asyn
   await page.keyboard.press('Control+k');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('dialog').getByRole('textbox').fill('OpenCode');
+  await expect(page.getByRole('dialog').locator('li button').first()).toContainText('OpenCode');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/tools\?tool=opencode/);
   await expect(page.locator('.tool-heading')).toContainText('OpenCode');

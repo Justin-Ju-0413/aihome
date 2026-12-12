@@ -13,6 +13,14 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### 0.4.0-rc.1 · Personal AI Center
+
+- Consolidate navigation into seven sections. Add local tool detection, light/dark themes, command search and a workspace-optional overview.
+- Add account references, per-task model selection, protected native defaults, installation matrix, sync previews and workspace snapshots.
+- Attribute session usage, distinguish recorded costs and estimates, support monthly budget alerts and select context in batches.
+- Preserve previous routes. The home URL now opens Overview. Sync writes and Vault bindings require a fresh preview or configuration revision.
+
+
 - 技能同步使用独立的隐藏暂存目录。目录短暂被占用时重试，替换失败时尝试还原旧目录，无法还原时保留备份。
 
 - 新增 Windows 双击启动入口和本地启动测试。可复用同一实例、避让已占用端口、重新打开页面，并在有运行任务时提示暂缓退出。
