@@ -1,4 +1,4 @@
-import { readdir, mkdir, writeFile, rename, access } from 'fs/promises';
+import { lstat, readdir, mkdir, writeFile, rename, access } from 'fs/promises';
 import * as path from 'path';
 import { commonDir, metadataFile, repoDir } from './paths';
 import { getEndpoints } from './config';
@@ -96,7 +96,10 @@ export async function collect(only?: string[], dryRun = false): Promise<CollectR
       }
       const destination=path.join(commonDir(),destName);
       if (await isSkillDir(destination)) {
-        if(await dirSha256(destination)!==sha)warnings.push('Preserved existing copy: '+destName);
+        const saved=await dirSha256(destination);
+        const versions=skills[name]?.conflicts;
+        if(versions)versions[endpoint]=saved;
+        if(saved!==sha)warnings.push('Preserved existing copy: '+destName);
         stats.skipped++;continue;
       }
       actions.push({ kind: 'collect', message: `collect ${endpoint}:${name} -> common/${destName}` });
@@ -166,7 +169,8 @@ export async function push(only?: string[], dryRun = false): Promise<PushResult>
           stats.skipped += 1;
           continue;
         }
-        if (name in remote) {
+        const occupied=await lstat(dst).catch(e=>{if(e.code!=='ENOENT')throw e;return null});
+        if (occupied || name in remote) {
           warnings.push(endpoint+':'+name+' · conflict, local copy preserved');
           stats.skipped++;
           actions.push({kind:'skip',message:'skip '+endpoint+':'+name});

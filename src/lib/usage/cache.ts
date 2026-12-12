@@ -47,12 +47,18 @@ export class UsageCache {
     db.exec('PRAGMA busy_timeout = 5000');
     db.exec(SCHEMA);
     const columns = new Set(db.prepare('PRAGMA table_info(events)').all().map(row=>row.name));
-    if(!columns.has('cost_kind')||!columns.has('project')){
+    const migrated=db.prepare("SELECT 1 FROM meta WHERE key='center_usage_v1'").get();
+    if(!migrated||!columns.has('cost_kind')||!columns.has('project')){
       db.exec('BEGIN IMMEDIATE');
       try{
         const existing=new Set(db.prepare('PRAGMA table_info(events)').all().map(row=>row.name));
         if(!existing.has('cost_kind'))db.exec('ALTER TABLE events ADD COLUMN cost_kind TEXT');
         if(!existing.has('project'))db.exec('ALTER TABLE events ADD COLUMN project TEXT');
+        if(!db.prepare("SELECT 1 FROM meta WHERE key='center_usage_v1'").get()){
+          // Old logs might no longer exist. Retain history while rescanning any
+          // remaining sources once to fill provenance and session identifiers.
+          db.exec("DELETE FROM checkpoints; DELETE FROM meta WHERE key='last_index_ms'; INSERT INTO meta(key,value) VALUES('center_usage_v1','1')");
+        }
         db.exec('COMMIT');
       }catch(error){db.exec('ROLLBACK');db.close();throw error;}
     }
@@ -67,6 +73,9 @@ export class UsageCache {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (source, raw_id) DO NOTHING`
     );
+    const fill=this.db.prepare('UPDATE events SET project=COALESCE(project,?),session_id=COALESCE(session_id,?),'+
+      'cost_usd=CASE WHEN cost_kind IS NULL AND ? IS NOT NULL THEN ? ELSE cost_usd END,cost_kind=COALESCE(cost_kind,?) '+
+      'WHERE source=? AND raw_id=? AND (cost_kind IS NULL OR project IS NULL OR session_id IS NULL)');
     let inserted = 0;
     this.db.exec('BEGIN');
     try {
@@ -79,6 +88,7 @@ export class UsageCache {
         const r = stmt.run(e.rawId, e.source, e.provider, e.model, e.inputTokens, e.outputTokens,
           e.cacheReadTokens, e.cacheWriteTokens, e.costUsd,
           e.latencyMs ?? null, e.sessionId ?? null, e.timestamp, e.costKind??null,e.project??null);
+        if(!r.changes&&(e.costKind||e.sessionId||e.project))fill.run(e.project??null,e.sessionId??null,e.costKind??null,e.costUsd,e.costKind??null,e.source,e.rawId);
         inserted += Number(r.changes);
       }
       this.db.exec('COMMIT');
