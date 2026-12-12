@@ -8,7 +8,8 @@ vi.mock('cross-spawn', () => ({ default: vi.fn() }));
 
 import spawn from 'cross-spawn';
 import { createAgent, startAgent, stopAgent } from '../agent-runner';
-import { resetDbForTests, stmts } from '../db';
+import { createPipeline, startPipeline } from '../agent-pipelines';
+import { getDb, resetDbForTests, stmts } from '../db';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-runner-test-'));
 
@@ -81,6 +82,36 @@ describe('stopAgent vs close race', () => {
       expect(proc.kill).toHaveBeenCalledTimes(1);
       proc.emit('close', 0);
       expect(stmts.runs('stalled')[0]).toMatchObject({ status: 'unconfirmed', reply: '测试' });
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('includes resolved targets on DSH stdin', () => {
+    const proc = fakeProc();
+    vi.mocked(spawn).mockReturnValue(proc as never);
+    const id = createAgent({ name: 'read', provider: 'dsh', target: 'sample-agents', prompt: 'review this' });
+    startAgent(id);
+    const target = fs.realpathSync(path.join(String(stmts.getAgent(id)?.cwd), 'sample-agents'));
+    expect(proc.stdin.end).toHaveBeenCalledWith('review this\nSelected project files:\n' + target, 'utf8');
+    proc.emit('close', 0);
+  });
+
+  it.each([0, 1])('finalizes the pipeline if workspace validation fails at step %i', index => {
+    vi.useFakeTimers();
+    try {
+      const proc = fakeProc();
+      vi.mocked(spawn).mockReturnValue(proc as never);
+      const pipeline = createPipeline({ name: 'check', agents: [{ provider: 'codex' }, { provider: 'codex' }] });
+      const steps = JSON.parse(String(stmts.getPipeline(pipeline)?.agent_ids)) as string[];
+      getDb().prepare('UPDATE agents SET cwd = ? WHERE id = ?').run(TMP, steps[index]);
+      if (index === 0) expect(() => startPipeline(pipeline)).toThrow();
+      else {
+        startPipeline(pipeline);
+        proc.emit('close', 0);
+        vi.advanceTimersByTime(1000);
+      }
+      expect(stmts.getAgent(steps[index])?.status).toBe('error');
+      expect(stmts.getPipeline(pipeline)).toMatchObject({ status: 'error', current_index: index, finished_at: expect.any(String) });
+      expect(spawn).toHaveBeenCalledTimes(index);
     } finally { vi.useRealTimers(); }
   });
 

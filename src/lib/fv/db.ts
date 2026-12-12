@@ -268,6 +268,13 @@ export const stmts = {
     getDb().prepare(`INSERT INTO history (type, title, description, agent_id, file_path) VALUES (?, ?, ?, ?, ?)`)
       .run(p.type, p.title, p.description, p.agentId, p.filePath);
   },
+  // Hermes runs have no agent row. Keep their launch records in mixed task lists.
+  hermesLaunches: (limit: number): Row[] => getDb().prepare(
+    "SELECT h.*, 'hermes' AS provider FROM history h WHERE h.type = 'agent' " +
+    "AND (h.title LIKE '%: hermes' OR h.title LIKE '%: hermes/%') " +
+    "AND NOT EXISTS (SELECT 1 FROM console_runs r WHERE r.run_id = h.agent_id) " +
+    "ORDER BY h.created_at DESC, h.id DESC LIMIT ?"
+  ).all(limit) as Row[],
   listHistory: (limit: number): Row[] =>
     getDb().prepare(`SELECT * FROM history ORDER BY created_at DESC LIMIT ?`).all(limit) as Row[],
   listHistoryByType: (type: string, limit: number): Row[] =>
