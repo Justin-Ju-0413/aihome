@@ -25,7 +25,7 @@ test.describe('Onboarding', () => {
     await page.goto('/');
     await page.getByTestId('setup-project').click();
     await expect(page).toHaveURL(/\/onboarding/);
-    await expect(page.getByText('欢迎使用 AIHome')).toBeVisible();
+    await expect(page.getByRole('heading', {name:'欢迎使用 AIHome'})).toBeVisible();
   });
 
   test('wizard: choose dir → preview scan → save', async ({ page }) => {
