@@ -17,6 +17,8 @@ export interface UsageEvent {
   costUsd: number;
   latencyMs?: number;
   sessionId?: string;
+  project?: string;
+  costKind?: 'recorded' | 'estimated' | 'unknown';
   timestamp: number;
 }
 

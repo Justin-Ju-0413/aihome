@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { DatabaseSync } from 'node:sqlite';
 import { UsageCache } from '../cache';
 import type { ScannedEvent, Checkpoint } from '../types';
 
@@ -25,6 +26,21 @@ const ev = (rawId: string, ts: number): ScannedEvent => ({
 });
 
 describe('UsageCache', () => {
+  it('backfills old session metadata once without dropping unavailable history',()=>{
+    const file=path.join(dir,'legacy.db');
+    const first=UsageCache.open(file);
+    first.insertEvents([ev('kept',1000),ev('replay',2000)]);
+    first.setCheckpoint('cc-switch',{ts:50,mtime:60});first.close();
+    const raw=new DatabaseSync(file);
+    raw.exec("DELETE FROM meta WHERE key='center_usage_v1'; ALTER TABLE events DROP COLUMN project; ALTER TABLE events DROP COLUMN cost_kind");
+    raw.close();
+    const upgraded=UsageCache.open(file);
+    expect(upgraded.getCheckpoint('cc-switch').ts).toBe(0);
+    expect(upgraded.insertEvents([{...ev('replay',2000),project:'demo',costKind:'recorded'}])).toBe(0);
+    expect(upgraded.queryEvents(['cc-switch'],0)).toMatchObject([{rawId:'kept'},{rawId:'replay',project:'demo',costKind:'recorded'}]);
+    upgraded.setCheckpoint('cc-switch',{ts:70,mtime:80});upgraded.close();
+    const again=UsageCache.open(file);expect(again.getCheckpoint('cc-switch').ts).toBe(70);again.close();
+  });
   it('inserts events and dedupes by (source, raw_id)', () => {
     cache.insertEvents([ev('a', 1000), ev('b', 2000), ev('a', 3000)]);
     expect(cache.countEvents('cc-switch')).toBe(2);

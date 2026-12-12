@@ -1,6 +1,11 @@
 import path from 'node:path';
 import { getWorkspaceConfig, workspaceConfigExists } from '@/lib/workspace-config';
 import { usageCachePath } from '@/lib/usage/paths';
+import { totalTokens } from '@/lib/usage/aggregate';
+import { UsageCache } from '@/lib/usage/cache';
+import { ACTIVE_SOURCES } from '@/lib/usage/types';
+import { preference } from './state';
+import { receipts,reconcile,monthlyBudget } from '@/lib/usage/report';
 import { indexIfStale } from '@/lib/usage/indexer';
 import { fvDbPath } from '@/lib/fv/paths';
 import { discover, withLocalDb } from './tools';
@@ -21,19 +26,20 @@ export function today(now = Date.now()): UsageSummary {
   const midnight = new Date(now);
   midnight.setHours(0,0,0,0);
   const series = Array.from({length: new Date(now).getHours()+1}, () => 0);
-  return withLocalDb(usageCachePath(), db => {
-    const rows = db.prepare(`SELECT strftime('%H',ts / 1000, 'unixepoch','localtime') AS hour,
-      SUM(input_tokens+output_tokens+CASE WHEN source IN ('claude','dsh','cc-switch') THEN cache_read_tokens+cache_write_tokens ELSE 0 END) AS tokens,SUM(cost_usd) AS cost,
-      SUM(CASE WHEN cost_usd=0 AND input_tokens+output_tokens>0 THEN 1 ELSE 0 END) AS unknown
-      FROM events WHERE ts BETWEEN ? AND ? GROUP BY hour`).all(midnight.getTime(),now);
-    let cost=0, unknown=0, total=0;
-    for(const row of rows) {
-      series[Number(row.hour)] = Number(row.tokens);
-      cost += Number(row.cost); unknown += Number(row.unknown);
+  const cache=UsageCache.open(usageCachePath());
+  try {
+    const since=new Date(midnight);
+    if(preference('budget',0)>0)since.setDate(1);
+    const {events}=reconcile(cache.queryEvents(ACTIVE_SOURCES,since.getTime()),receipts(since.getTime()),now);
+    let cost=0,unknown=0,total=0;
+    for(const row of events) {
+      if(row.timestamp<midnight.getTime())continue;
+      series[new Date(row.timestamp).getHours()]+=totalTokens(row);
+      cost+=row.costUsd;
+      if(row.costKind==='unknown'||(!row.costKind&&!row.costUsd))unknown++;
     }
-    const updated = Number(db.prepare("SELECT value FROM meta WHERE key='last_index_ms'").get()?.value ?? 0);
-    return { series: [0,...series.map(n => total+=n)], total,cost,unknown,updated,stale };
-  }, {series:[],total:0,cost:0,unknown:0,updated:0,stale:true});
+    return {series:[0,...series.map(n=>total+=n)],total,cost,unknown,updated:Number(cache.getMeta('last_index_ms'))||0,stale,budget:monthlyBudget(events,now)};
+  }finally{cache.close();}
 }
 
 export async function overview(): Promise<Overview> {

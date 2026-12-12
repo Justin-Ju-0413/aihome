@@ -157,6 +157,7 @@ export function startAgent(agentId: string, options: { account?:string; model?: 
 
   let stepIndex = 0;
   let tokenCount = 0;
+  let metered = false;
   let finalized = false;
   let timedOut = false;
   let turnFailed = false;
@@ -174,6 +175,7 @@ export function startAgent(agentId: string, options: { account?:string; model?: 
     if (agent.provider==='opencode') {
       try {
         const event=JSON.parse(line);
+        if (typeof event.sessionID==='string')stmts.meter(agentId,event.sessionID,null);
         if (event.type==='text' && typeof event.part?.text==='string') stmts.setReply(agentId,event.part.text);
         if(event.type==='error')turnFailed=true;
       } catch { /* unstructured CLI message */ }
@@ -183,6 +185,14 @@ export function startAgent(agentId: string, options: { account?:string; model?: 
       if (agent.provider === 'codex') {
         let event;
         try { event = JSON.parse(line); } catch { /* keep plain text output */ }
+        const reported=event?.model??event?.turn?.model;
+        const actual=typeof reported==='string' && /^[\w.:/-]{1,128}$/.test(reported) ? reported : null;
+        if (event?.type==='thread.started' && typeof event.thread_id==='string')stmts.meter(agentId,event.thread_id,actual);
+        if(event?.type==='turn.completed' && Number.isFinite(event.usage?.input_tokens) && Number.isFinite(event.usage?.output_tokens)){
+          const u=event.usage;
+          stmts.meter(agentId,null,actual,{input:u.input_tokens,output:u.output_tokens,cached:u.cached_input_tokens??0});
+          metered=true;tokenCount=u.input_tokens+u.output_tokens;
+        }else if(actual)stmts.meter(agentId,null,actual);
         if (event?.type === 'item.completed' && event.item?.type === 'agent_message' && typeof event.item.text === 'string') {
           if (preview) previewReply = event.item.text;
           else stmts.setReply(agentId, event.item.text);
@@ -225,7 +235,7 @@ export function startAgent(agentId: string, options: { account?:string; model?: 
     if (!preview && !connection) stmts.insertLog({ agentId, type: 'stdout', content: text, structured: '{}' });
 
     structuredParser(text);
-    tokenCount += Math.ceil(text.length / 4);
+    if (!metered) tokenCount += Math.ceil(text.length / 4);
 
     const maxProgress = parseInt(vals['agent.max_running_progress'] || '95');
     const progress = Math.min(maxProgress, ((stepIndex + 0.5) / totalSteps) * 100);

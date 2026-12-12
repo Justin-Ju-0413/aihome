@@ -37,6 +37,8 @@ export const consoleEn = {
   'console.taskAccount': "Task account · clear",
   'console.bindPreview': "This changes the model, endpoint and credentials in the tool configuration. Apply?",
   'console.unbindPreview': "Remove the managed provider and restore defaults?",
+  'console.requested': "Requested",
+  'console.confirmed': "Confirmed",
   'console.title': 'Console',
   'console.subtitle': 'Browse project files, run tasks and review changes.',
   'console.agentsRunning': '{count} running',

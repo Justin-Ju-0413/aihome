@@ -58,7 +58,10 @@ export function runIndex(only?: ActiveUsageSource[]): IndexResult {
         // 收集五层定价 miss 的模型：显式检查（不依赖各源是否调用 pricing 回调，
         // 如 cc-switch 直接用日志 cost、从不触发 pricing）
         for (const e of events) {
-          if (getPricingWithStatus(e.model, ccPricing).source === 'unknown') unknownModels.add(e.model);
+          const priced = getPricingWithStatus(e.model,ccPricing).source !== 'unknown';
+          if (!priced) unknownModels.add(e.model);
+          if(!e.costKind)e.costKind=['cc-switch','opencode','openclaw'].includes(e.source)
+            ? (e.costUsd>0?'recorded':'unknown') : (priced?'estimated':'unknown');
         }
         // openclaw rollup 行会被源反复改写（updated_at 变化触发重扫），dedupe 会
         // 丢弃更新后的值 → 该源用全量替换语义；其余源保持增量 dedupe
