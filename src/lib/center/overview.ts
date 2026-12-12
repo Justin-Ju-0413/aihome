@@ -23,7 +23,7 @@ export function today(now = Date.now()): UsageSummary {
   const series = Array.from({length: new Date(now).getHours()+1}, () => 0);
   return withLocalDb(usageCachePath(), db => {
     const rows = db.prepare(`SELECT strftime('%H',ts / 1000, 'unixepoch','localtime') AS hour,
-      SUM(input_tokens+output_tokens) AS tokens,SUM(cost_usd) AS cost,
+      SUM(input_tokens+output_tokens+CASE WHEN source IN ('claude','dsh','cc-switch') THEN cache_read_tokens+cache_write_tokens ELSE 0 END) AS tokens,SUM(cost_usd) AS cost,
       SUM(CASE WHEN cost_usd=0 AND input_tokens+output_tokens>0 THEN 1 ELSE 0 END) AS unknown
       FROM events WHERE ts BETWEEN ? AND ? GROUP BY hour`).all(midnight.getTime(),now);
     let cost=0, unknown=0, total=0;
