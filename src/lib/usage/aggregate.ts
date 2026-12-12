@@ -28,7 +28,7 @@ export interface KlineBucket {
 // Codex and ZCode report cache hits inside the input count. Claude and
 // DSH report uncached input separately, as do the proxy request records.
 export function inputTotal(e:UsageEvent) {
-  return e.inputTokens+(['claude','dsh','cc-switch'].includes(e.source)?e.cacheReadTokens+e.cacheWriteTokens:0);
+  return e.inputTokens+(['claude','dsh','cc-switch','openclaw'].includes(e.source)?e.cacheReadTokens+e.cacheWriteTokens:0);
 }
 export function totalTokens(e:UsageEvent){return inputTotal(e)+e.outputTokens;}
 

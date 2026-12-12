@@ -53,6 +53,10 @@ export function reconcile(raw:ScannedEvent[], runs:ScannedEvent[], now=Date.now(
     if(i<0)return true;
     const [record]=list.splice(i,1);
     record.project??=e.project;
+    if(record.costKind!=='recorded' && record.costUsd===0 && e.costUsd>0){
+      record.costUsd=e.costUsd;
+      record.costKind=e.costKind??'estimated';
+    }
     duplicates++;
     return false;
   });
