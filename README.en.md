@@ -64,7 +64,7 @@ The Tauri desktop app runs the web workspace on `127.0.0.1:3010` and adds a tray
 bash scripts/smoke-desktop.sh
 ```
 
-The DMG is written to `src-tauri/target/release/bundle/dmg/`. On Windows, open Console → Tasks and choose Codex. Analyze the selected workspace in read-only mode or choose Preview changes to review an isolated copy. Check each diff before applying it. Restore a specific version from task history. If the local file has changed, AIHome preserves your edits and reports a conflict. Only UTF-8 additions and modifications can be applied. The Console guide covers Codex, DSH, and WorkBuddy desktop setup and rollback. [Windows Console guide](docs/windows-console.md) · [Desktop build script](scripts/smoke-desktop.sh) · [Platform notes](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
+The DMG is written to `src-tauri/target/release/bundle/dmg/`. On Windows, run `npm ci` and `npm run build` once, then double-click [AIHome.cmd](AIHome.cmd). A second launch reuses the current server. Enter `O` to reopen it or `Q` to quit once tasks finish. Choose Codex in Console → Tasks. Analyze the selected workspace in read-only mode or choose Preview changes to review an isolated copy. Check each diff before applying it. Restore a specific version from task history. If the local file has changed, AIHome preserves your edits and reports a conflict. Only UTF-8 additions and modifications can be applied. The Console guide covers Codex, DSH, and WorkBuddy desktop setup and rollback. [Windows Console guide](docs/windows-console.md) · [Desktop build script](scripts/smoke-desktop.sh) · [Platform notes](docs/superpowers/specs/2026-08-10-aihome-desktop-design.md)
 
 <a name="testing--测试"></a>
 <a name="verification--验证"></a>
@@ -76,6 +76,7 @@ The DMG is written to `src-tauri/target/release/bundle/dmg/`. On Windows, open C
 | --- | --- |
 | `npm run dev -- -p 3011` | Start the local development server |
 | `npm run build`, then `npm run start -- -p 3011` | Build and run the production web app |
+| `npm run local`, `npm run test:launcher` | Start a loopback-only browser session or verify launch, port fallback, reuse and shutdown after building |
 | `npm run build:standalone` | Build the standalone server and copy static assets |
 | `npm run lint`, `npx tsc --noEmit`, `npm test` | Run lint, TypeScript checks, and Vitest unit tests |
 | `npx playwright install chromium`, then `npm run test:e2e` | Install the test browser and run the end-to-end suite. Use `npm run test:e2e:ui` for interactive runs. |
