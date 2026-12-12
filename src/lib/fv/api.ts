@@ -55,6 +55,7 @@ const post = <T = unknown>(url: string, body?: unknown): Promise<T> =>
   });
 
 export const fvApi = {
+  projects: () => fvFetch<{roots:string[]}>('/api/fv/context'),
   tree: (dir?: string) =>
     fvFetch<{ root: string; roots: string[]; tree: FvFileNode[] }>(
       `/api/fv/tree${dir ? `?dir=${encodeURIComponent(dir)}` : ''}`

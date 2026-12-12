@@ -63,6 +63,7 @@ interface ConsoleState {
   setSelectedFile: (path: string | null) => void;
   setSelectedAgentDetail: (detail: FvAgentDetail | null) => void;
   loadAgents: () => Promise<void>;
+  selectProject: (dir?:string)=>Promise<void>;
   loadTree: (dir?: string) => Promise<void>;
   loadTemplates: () => Promise<void>;
   loadPipelines: () => Promise<void>;
@@ -112,6 +113,18 @@ export const useConsoleStore = create<ConsoleState>((set, get) => ({
     } catch {
       // 轮询失败静默，避免 toast 轰炸
     }
+  },
+
+  selectProject: async (dir) => {
+    const previous=get().treeRoot;
+    const {roots}=await fvApi.projects();
+    let saved='';
+    try{saved=localStorage.getItem('aihome.recent-root.v1')||''}catch{}
+    const choice=dir??(roots.includes(previous)?previous:roots.includes(saved)?saved:roots[0]);
+    if(dir&&!roots.includes(dir))throw new Error('Project no longer available.');
+    const next=choice??'';
+    if(next)try{localStorage.setItem('aihome.recent-root.v1',next)}catch{}
+    set({treeRoot:next,treeRoots:roots,treeError:null,...(next===previous?{}:{selectedFile:null,tree:null})});
   },
 
   loadTree: async (dir) => {
@@ -189,7 +202,7 @@ export const useConsoleStore = create<ConsoleState>((set, get) => ({
   loadMatch: async () => {
     try {
       const [matchHistory, runActive] = await Promise.all([
-        fvApi.runHistory(8).catch(() => []),
+        fvApi.runHistory(50).catch(() => []),
         fvApi.runActive().catch(() => []),
       ]);
       set({ matchHistory, runActive });

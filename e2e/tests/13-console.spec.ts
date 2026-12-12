@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chmodSync, mkdirSync, readFileSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, unlinkSync, mkdirSync, readFileSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const fixtureRoot = path.resolve('e2e/.e2e-sync');
@@ -146,6 +146,32 @@ test('isolated preview survives reload and applies, discards and restores select
   expect(errors).toEqual([]);
 });
 
+test('reusing a run restores removable relative targets and keeps its batch plan',async({page,request})=>{
+  const launch=await request.post('/api/fv/run',{data:{task:'structured-sample',provider:'codex',mode:'preview',cwd:workspace,target:'record.txt'}});
+  const {runId}=await launch.json();
+  await expect.poll(async()=> (await (await request.get('/api/fv/runs/'+runId+'/output')).json()).status).toBe('completed');
+  const extra=Array.from({length:18},(_,i)=>path.join(workspace,'extra-'+i+'.md'));
+  for(const file of extra)writeFileSync(file,'sample');
+  try{
+    await page.goto('/console?tab=match');
+    await page.getByRole('button',{name:/Reuse|复用/}).first().click();
+    await expect(page.getByTestId('task-target')).toHaveValue('record.txt');
+    await page.getByTestId('select-context').click();
+    const box=page.getByRole('checkbox',{name:'record.txt'});
+    await expect(box).toBeChecked();await box.uncheck();
+    await expect(page.getByTestId('task-target')).toHaveValue('');
+    await page.getByTestId('task-target').fill('record.txt, '+extra.map(f=>path.basename(f)).join(', '));
+    await page.getByRole('button',{name:/Check size|检查大小/}).click();
+    const chooser=page.getByRole('combobox',{name:/Choose batch|选择批次/});
+    await chooser.selectOption('0');
+    page.once('dialog',d=>void d.dismiss());
+    await page.getByTestId('generate-preview').click();
+    await expect(page.getByTestId('generate-preview')).toBeEnabled();
+    await chooser.selectOption('1');
+    await expect(page.getByTestId('task-target')).toHaveValue(/extra-17/);
+  }finally{for(const file of extra)unlinkSync(file);}
+});
+
 test('selected-text previews expose the summary separately from the discardable candidate', async ({ request }) => {
   const response = await request.post('/api/fv/run', { data: {
     provider: 'codex', mode: 'preview', cwd: workspace, task: 'structured-sample', target: 'record.txt',
@@ -160,4 +186,24 @@ test('selected-text previews expose the summary separately from the discardable 
   expect((await request.post(route + '/discard')).ok()).toBe(true);
   expect(await (await request.get(route + '/changes')).text()).not.toContain('structured candidate');
   expect(readFileSync(path.join(workspace, 'record.txt'), 'utf8')).toBe('Original project file\n');
+});
+
+test('selects a project file lazily and restores only the session draft', async ({page,request})=>{
+  const trees:string[]=[];
+  page.on('request',r=>{if(r.url().includes('/api/fv/tree'))trees.push(r.url())});
+  await page.goto('/console?tab=match');
+  await page.getByTestId('console-provider').selectOption('codex');
+  await page.getByTestId('select-context').click();
+  await page.getByRole('checkbox',{name:'record.txt'}).check();
+  await expect(page.getByTestId('task-target')).toHaveValue('record.txt');
+  await page.getByRole('button',{name:/Check size|检查大小/}).click();
+  await expect(page.locator('.task-options')).toContainText('KB');
+  await page.getByTestId('match-task').fill('design-only sample');
+  await page.getByRole('button',{name:/Save draft|保存草稿/}).click();
+  await page.getByTestId('match-task').clear();
+  await page.getByRole('button',{name:/Load draft|载入草稿/}).click();
+  await expect(page.getByTestId('match-task')).toHaveValue('design-only sample');
+  expect(trees).toEqual([]);
+  const wrong=await request.post('/api/fv/context',{data:{cwd:workspace,folder:'..'}});
+  expect(wrong.status()).toBe(403);
 });
