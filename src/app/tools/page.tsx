@@ -1,14 +1,15 @@
 'use client';
 import Link from 'next/link';
 import { Star } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Suspense } from 'react';
+import {useSearchParams} from 'next/navigation';
 import { CheckTools, Status, ToolIcon, useFavorites, useText, useTools } from '@/components/center/common';
 
-export default function ToolsPage() {
+export default function ToolsPage() {return <Suspense><ToolList/></Suspense>}
+function ToolList() {
   const {data,error,mutate}=useTools();
   const {stars,toggle}=useFavorites();
-  const [id,setId]=useState('');
-  useEffect(()=>{const load=()=>setId(new URLSearchParams(location.search).get('tool')||'codex');queueMicrotask(load);window.addEventListener('popstate',load);return()=>window.removeEventListener('popstate',load);},[]);
+  const id=useSearchParams().get('tool') || 'codex';
   const l=useText();
   const tool=data?.tools.find(t=>t.id===id)??data?.tools[0];
   return <div className="center-page" data-testid="tools-center">
@@ -17,7 +18,7 @@ export default function ToolsPage() {
     {tool&&<div className="tool-columns">
       <aside className="tool-list"><h2>{l('我的工具','My tools')}</h2>
         {data?.tools.map(item=><button key={item.id} className={'tool-choice '+(tool.id===item.id?'chosen':'')} onClick={()=>{
-          setId(item.id);history.pushState(null,'','/tools?tool='+item.id);
+          history.pushState(null,'','/tools?tool='+item.id);
         }}><ToolIcon id={item.id}/><span><b>{item.label}</b><small>{item.provider|| (item.id==='workbuddy'?l('桌面助理','Desktop assistant'):item.configured?l('本地配置','Local config'):item.executable?'CLI':l('未配置','Not configured'))}</small></span><Status tool={item} dotOnly/></button>)}
       </aside>
       <section className="tool-pane">
