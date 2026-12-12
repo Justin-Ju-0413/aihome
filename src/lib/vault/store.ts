@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { configDir } from '@/lib/sync/paths';
 import { decryptJson, encryptJson } from './crypto';
@@ -60,7 +61,7 @@ export function unlock(password: string): boolean {
   if (!vaultExists()) {
     sessionPassword = password;
     expiresAt = Date.now() + SESSION_TTL_MS;
-    writeVault(emptyVaultData());
+    try { writeVault(emptyVaultData()); } catch (error) { lock(); throw error; }
     return true;
   }
   try {
@@ -99,15 +100,31 @@ export function readVault(): VaultData | null {
   return data;
 }
 
+function protectVaultFile(file: string) {
+  if (process.platform !== 'win32') return fs.chmodSync(file, 0o600);
+  const bin = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32');
+  const user = execFileSync(path.join(bin, 'whoami.exe'), ['/user', '/fo', 'csv', '/nh'],
+    { encoding: 'utf8', windowsHide: true, timeout: 5000 });
+  const sid = user.match(/S-1-[0-9-]+/i)?.[0];
+  if (!sid) throw new Error('Could not identify the current Windows account');
+  execFileSync(path.join(bin, 'icacls.exe'), [file, '/inheritance:r', '/grant:r', '*' + sid + ':F'],
+    { windowsHide: true, timeout: 5000, stdio: 'pipe' });
+}
+
 export function writeVault(data: VaultData): void {
   requireUnlocked();
   const env = encryptJson(data, sessionPassword as string);
   const file = vaultFilePath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ version: 1, ...env }, null, 2));
-  fs.chmodSync(tmp, 0o600);
-  fs.renameSync(tmp, file);
+  const tmp = file + '.' + randomUUID() + '.tmp';
+  fs.writeFileSync(tmp, '', { flag: 'wx', mode: 0o600 });
+  try {
+    protectVaultFile(tmp);
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, ...env }, null, 2));
+    fs.renameSync(tmp, file);
+  } finally {
+    fs.rmSync(tmp, { force: true });
+  }
 }
 
 export function changePassword(oldPassword: string, newPassword: string): void {
@@ -116,8 +133,7 @@ export function changePassword(oldPassword: string, newPassword: string): void {
   const data = decryptJson<VaultData>(env, oldPassword); // throws on wrong old password
   const tmpKey = sessionPassword;
   sessionPassword = newPassword;
-  writeVault(data);
-  sessionPassword = tmpKey ?? newPassword;
+  try { writeVault(data); } finally { sessionPassword = tmpKey ?? newPassword; }
 }
 
 export function maskKey(key: string): string {

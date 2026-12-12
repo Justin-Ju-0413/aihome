@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -63,10 +64,18 @@ describe('vault store', () => {
     expect(reloaded.activated['claude-code']).toBe('p_1');
   });
 
-  it('sets 0600 permissions on the vault file', () => {
+  it('restricts the encrypted vault to its owner', () => {
     unlock('my-password-1');
-    const mode = fs.statSync(vaultFile).mode & 0o777;
-    expect(mode).toBe(0o600);
+    const text = fs.readFileSync(vaultFile, 'utf8');
+    expect(text).not.toContain('my-password-1');
+    expect(text).not.toContain('providers');
+    if (process.platform === 'win32') {
+      const acl = execFileSync('icacls.exe', [vaultFile], { encoding: 'utf8', windowsHide: true });
+      expect(acl).toContain('(F)');
+      expect(acl).not.toContain('(I)');
+    } else {
+      expect(fs.statSync(vaultFile).mode & 0o777).toBe(0o600);
+    }
   });
 
   it('changePassword re-encrypts: old fails, new works', () => {

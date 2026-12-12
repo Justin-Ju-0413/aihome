@@ -44,45 +44,17 @@ export function syncSkills(reg: Registry, opts: SyncOpts = {}): SyncResult[] {
       const target = path.join(platform.install_dir, skill.id);
       const exists = pathExists(target);
 
-      if (opts.dryRun) {
-        const state = reg.getSyncState(skill.id, platform.name);
-        if (state?.status === 'linked' && exists && isManagedLink(target, canonical)) {
-          results.push({ skillId: skill.id, platform: platform.name, status: 'skipped', detail: 'Already linked' });
-        } else {
-          results.push({ skillId: skill.id, platform: platform.name, status: 'synced', detail: '[dry-run] Would create link' });
-        }
-        continue;
-      }
-
       if (exists) {
-        if (isManagedLink(target, canonical)) {
-          reg.setSyncState(skill.id, platform.name, 'linked');
-          results.push({ skillId: skill.id, platform: platform.name, status: 'skipped', detail: 'Already linked' });
-        } else if (fs.lstatSync(target).isSymbolicLink()) {
-          // 指向别处的链接——移除后重建
-          try {
-            fs.unlinkSync(target);
-            fs.symlinkSync(canonical, target, 'dir');
-            reg.setSyncState(skill.id, platform.name, 'linked');
-            results.push({ skillId: skill.id, platform: platform.name, status: 'synced', detail: 'Relinked' });
-          } catch (e) {
-            reg.setSyncState(skill.id, platform.name, 'conflict', String(e));
-            results.push({ skillId: skill.id, platform: platform.name, status: 'conflict', detail: String(e) });
-          }
-        } else {
-          // 真实目录——冲突，绝不覆盖
-          reg.setSyncState(skill.id, platform.name, 'conflict', 'Real directory exists');
-          results.push({
-            skillId: skill.id,
-            platform: platform.name,
-            status: 'conflict',
-            detail: 'Real directory exists, not overwriting',
-          });
-        }
+        const linked = reg.getSyncState(skill.id, platform.name)?.status === 'linked' && isManagedLink(target, canonical);
+        const detail = linked ? 'Already linked' : 'Unmanaged file, directory or link. Resolve manually.';
+        if (!linked && !opts.dryRun) reg.setSyncState(skill.id, platform.name, 'conflict', detail);
+        results.push({ skillId: skill.id, platform: platform.name, status: linked ? 'skipped' : 'conflict', detail });
+      } else if (opts.dryRun) {
+        results.push({ skillId: skill.id, platform: platform.name, status: 'synced', detail: '[dry-run] Would create link' });
       } else {
         try {
           fs.mkdirSync(platform.install_dir, { recursive: true });
-          fs.symlinkSync(canonical, target, 'dir');
+          fs.symlinkSync(path.resolve(canonical), target, process.platform === 'win32' ? 'junction' : 'dir');
           reg.setSyncState(skill.id, platform.name, 'linked');
           results.push({ skillId: skill.id, platform: platform.name, status: 'synced', detail: `Linked -> ${canonical}` });
         } catch (e) {
@@ -107,6 +79,9 @@ export function removeSkillFromPlatform(reg: Registry, skillId: string, platform
     return { skillId, platform, status: 'failed', detail: 'Real directory — refusing to remove' };
   }
 
+  if (reg.getSyncState(skillId, platform)?.status !== 'linked' || !isManagedLink(target, path.join(getSkillsDir(), skillId))) {
+    return { skillId, platform, status: 'conflict', detail: 'Not a registry-owned link' };
+  }
   try {
     fs.unlinkSync(target);
     reg.setSyncState(skillId, platform, 'removed');
@@ -117,11 +92,27 @@ export function removeSkillFromPlatform(reg: Registry, skillId: string, platform
   }
 }
 
+// Windows Node 22 can terminate inside recursive cpSync across volumes.
+function copySkillTree(src: string, dest: string): void {
+  if (fs.lstatSync(dest).isSymbolicLink()) throw new Error('Unsafe registry destination');
+  for (const item of fs.readdirSync(src, { withFileTypes: true })) {
+    const from = path.join(src, item.name);
+    const to = path.join(dest, item.name);
+    if (item.isSymbolicLink()) continue;
+    const existing = fs.lstatSync(to, { throwIfNoEntry: false });
+    if (existing?.isSymbolicLink() || (existing?.isFile() && existing.nlink > 1)) throw new Error('Unsafe registry link');
+    if (item.isDirectory()) {
+      fs.mkdirSync(to, { recursive: true });
+      copySkillTree(from, to);
+    } else if (item.isFile()) fs.copyFileSync(from, to);
+  }
+}
+
 export function importSkill(reg: Registry, opts: { name: string; sourcePath: string }): { id: string } {
   // 路径收敛：源必须存在且是技能目录（含 SKILL.md），否则拒绝，避免任意路径导入
   const src = path.resolve(opts.sourcePath);
   if (!pathExists(src)) throw new Error('Source path does not exist: ' + src);
-  if (!pathExists(path.join(src, 'SKILL.md'))) {
+  if (!fs.lstatSync(src).isDirectory() || !fs.lstatSync(path.join(src, 'SKILL.md'), { throwIfNoEntry: false })?.isFile()) {
     throw new Error('Source is not a skill directory (missing SKILL.md): ' + src);
   }
   const base = slugify(opts.name) || 'skill';
@@ -136,9 +127,9 @@ export function importSkill(reg: Registry, opts: { name: string; sourcePath: str
   }
   const dest = path.join(getSkillsDir(), id);
   fs.mkdirSync(dest, { recursive: true });
-  // cpSync 默认 dereference:false：源内符号链接作为链接原样复制，不把链接目标
-  // 的内容拖进 canonical 目录（防止注册表外文件被解引用带入）
-  fs.cpSync(src, dest, { recursive: true });
+  const relative = path.relative(fs.realpathSync(src), fs.realpathSync(dest));
+  if (!relative || (!path.isAbsolute(relative) && relative.split(path.sep)[0] !== '..')) throw new Error('Registry nested inside source');
+  copySkillTree(src, dest);
   reg.addSkill({ name: opts.name, description: '', source_dir: dest });
   return { id };
 }

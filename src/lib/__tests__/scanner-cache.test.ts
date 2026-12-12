@@ -38,7 +38,7 @@ describe('scanDirectories with cache', () => {
     await scanDirectories([tmp]);
     await writeFile(path.join(tmp, 'a'), 'AGENTS.md', '# Two\n\n改过。\n');
     const after = await scanDirectories([tmp]);
-    const a = after.agents.find(x => x.filePath.endsWith('/a/AGENTS.md'));
+    const a = after.agents.find(x => x.filePath === path.join(tmp, 'a', 'AGENTS.md'));
     expect(a?.name).toBe('Two');
   });
 
