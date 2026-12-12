@@ -18,7 +18,14 @@ describe('attribution',()=>{
     const result=breakdown([{...e,source:'claude'},e]);
     expect(result.projects[0].tokens).toBe(325);
   });
- it('warns at the selected local thresholds',()=>{
+ it('keeps a native estimate when the matched proxy has no price',()=>{
+    const proxy={...e,source:'cc-switch' as const,costKind:'unknown' as const,costUsd:0};
+    const result=reconcile([proxy,{...e}],[],now);
+    expect(result.events).toHaveLength(1);
+    expect(breakdown(result.events).estimated).toBe(1);
+    expect(breakdown([{...e,source:'openclaw'}]).projects[0].tokens).toBe(175);
+  });
+  it('warns at the selected local thresholds',()=>{
    expect([budgetLevel(9,0),budgetLevel(8,10),budgetLevel(10,10)]).toEqual([0,80,100]);
  });
 });
