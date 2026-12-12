@@ -91,9 +91,10 @@ function DiffModal({ agentId, onClose }: { agentId: string; onClose: () => void 
     });
   }, [agentId, t]);
 
-  const rollback = async (filePath: string) => {
+  const rollback = async (filePath: string, diffId: number) => {
+    if (!window.confirm(t('console.confirmRestore'))) return;
     try {
-      const { ok } = await fvApi.rollback(filePath);
+      const { ok } = await fvApi.rollback(diffId);
       if (ok) {
         toast.success(t('console.rolledBack', { path: filePath }));
         void useConsoleStore.getState().loadAgents();
@@ -119,12 +120,12 @@ function DiffModal({ agentId, onClose }: { agentId: string; onClose: () => void 
             <div key={Number(d.id)} className="border border-card-border rounded-lg overflow-hidden">
               <div className="flex items-center justify-between px-3 py-1.5 bg-primary/5">
                 <span className="text-xs font-medium text-heading truncate">{String(d.file_path)}</span>
-                <button
-                  onClick={() => void rollback(String(d.file_path))}
+                {d.can_restore ? <button
+                  onClick={() => void rollback(String(d.file_path), Number(d.id))}
                   className="inline-flex items-center gap-1 text-xs text-primary hover:text-accent shrink-0"
                 >
                   <RotateCcw className="w-3 h-3" /> {t('console.rollback')}
-                </button>
+                </button> : <span className="text-xs text-muted">{t('console.cannotRestore')}</span>}
               </div>
               <pre className="text-xs p-3 overflow-auto max-h-64">
                 {String(d.diff_content).split('\n').map((line, i) => (

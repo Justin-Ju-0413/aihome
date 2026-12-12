@@ -61,6 +61,29 @@ describe('stopAgent vs close race', () => {
     expect(stmts.getAgent(id)?.status).toBe('stopped');
   });
 
+  it('uses read-only Codex and retains the answer on a stalled exit', () => {
+    vi.useFakeTimers();
+    try {
+      const proc = fakeProc();
+      vi.mocked(spawn).mockReturnValue(proc as never);
+      const id = createAgent({ name: 'review', provider: 'codex', prompt: 'hi' });
+      stmts.saveRun({ runId: 'stalled', agentId: id, mode: 'read-only', model: '' });
+      startAgent(id);
+      expect(vi.mocked(spawn).mock.calls[0][1]).toContain('read-only');
+      const message = Buffer.from(JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: '测试' } }) + '\n');
+      const n = message.indexOf('测') + 1;
+      proc.stdout.emit('data', message.subarray(0, n));
+      proc.stdout.emit('data', message.subarray(n));
+      vi.advanceTimersByTime(20_000);
+      expect(proc.kill).not.toHaveBeenCalled();
+      proc.stdout.emit('data', Buffer.from('{"type":"turn.completed"}\n'));
+      vi.advanceTimersByTime(15_000);
+      expect(proc.kill).toHaveBeenCalledTimes(1);
+      proc.emit('close', 0);
+      expect(stmts.runs('stalled')[0]).toMatchObject({ status: 'unconfirmed', reply: '测试' });
+    } finally { vi.useRealTimers(); }
+  });
+
   it('normal exit still marks completed when not stopped', () => {
     const proc = fakeProc();
     vi.mocked(spawn).mockReturnValue(proc as never);

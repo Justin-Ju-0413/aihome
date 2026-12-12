@@ -110,7 +110,13 @@ function appendOutput(runId: string, text: string): void {
 
 export function getRunOutput(runId: string, cursor: number): { lines: string[]; cursor: number; status?: string } {
   const entry = runOutputs.get(runId);
-  if (!entry) return { lines: [], cursor };
+  if (!entry) {
+    const saved = stmts.runs(runId)[0];
+    if (!saved) return { lines: [], cursor };
+    const lines = stmts.getLogs(String(saved.agent_id)).reverse().filter(log => log.type !== 'structured')
+      .map(log => String(log.content)).join('\n').split('\n');
+    return { lines: lines.slice(cursor), cursor: lines.length, status: String(saved.status) };
+  }
   return { lines: entry.lines.slice(Math.max(0, cursor - entry.first)), cursor: entry.first + entry.lines.length, status: entry.status };
 }
 
@@ -152,7 +158,7 @@ export function launch(options: LaunchOptions): LaunchResult {
     skill: desktop ? undefined : options.skill,
     cwd: effectiveCwd,
   });
-  const effectiveModel = desktop ? '' : options.model || selectModel(options.task, resolvedProvider);
+  const effectiveModel = desktop ? '' : options.model || (resolvedProvider === 'codex' ? '' : selectModel(options.task, resolvedProvider));
   // fallback 续跑时继承原链单向消费；首次启动按 provider 重建链
   const fallbackChain = options.fallbackChain ?? getFallbackChain(resolvedProvider);
   // fallback 续跑复用同一 runId：输出缓冲与前端轮询连续，不被回退打断
@@ -168,7 +174,7 @@ export function launch(options: LaunchOptions): LaunchResult {
     taskType: converted.taskType,
     taskLabel: converted.taskLabel,
     taskIcon: converted.taskIcon,
-    prompt: desktop ? options.task : converted.prompt,
+    prompt: desktop || resolvedProvider === 'codex' ? options.task : converted.prompt,
     target: effectiveTarget,
     cwd: effectiveCwd,
     skill: desktop ? '' : options.skill || '',
@@ -214,6 +220,7 @@ function launchAgent(info: LaunchResult, opts: { steps?: string[]; name?: string
     pipelineId: opts.pipelineId || null,
   });
 
+  stmts.saveRun({ runId: info.runId, agentId, mode: info.provider === 'codex' ? 'read-only' : 'external', model: info.model });
   agentToRun.set(agentId, info.runId);
 
   processRegistry.register(info.runId, {
@@ -236,7 +243,7 @@ function launchAgent(info: LaunchResult, opts: { steps?: string[]; name?: string
   if (info.provider === 'workbuddy') void launchWorkBuddy(agentId, info.task);
   else {
     try {
-      agentRunner.startAgent(agentId);
+      agentRunner.startAgent(agentId, { model: info.model });
     } catch (err) {
       const error = err instanceof Error ? err.message : 'Failed to start the task.';
       stmts.updateAgentStatus({ id: agentId, status: 'error', progress: 0, currentStep: 0, finishedAt: new Date().toISOString(), tokenUsage: 0 });

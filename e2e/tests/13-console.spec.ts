@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chmodSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const fixtureRoot = path.resolve('e2e/.e2e-sync');
@@ -11,9 +11,11 @@ const script = path.resolve('e2e/fixtures/console-runner.mjs');
 test.beforeAll(async ({ request }) => {
   mkdirSync(workspace, { recursive: true });
   writeFileSync(path.join(workspace, 'record.txt'), 'Original project file\n', 'utf8');
+  const configured = await (await request.get('/api/workspace')).json();
+  expect((await request.put('/api/workspace', { data: { ...configured, paths: [workspace] } })).ok()).toBe(true);
   writeFileSync(outside, 'Outside the Console workspace', 'utf8');
   if (process.platform === 'win32') {
-    writeFileSync(cli, `@echo off\r\n"${process.execPath}" "${script}" %*\r\n`, 'utf8');
+    writeFileSync(cli, `@echo off\r\nnode "%~dp0..\\fixtures\\console-runner.mjs" %*\r\n`, 'utf8');
   } else {
     writeFileSync(cli, `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`);
     chmodSync(cli, 0o755);
@@ -61,13 +63,28 @@ test('Console runs Codex and DSH, preserves diffs, and stops a running DSH task'
     await page.getByPlaceholder(/目标文件|target file/i).fill('record.txt');
     await page.getByTestId('match-execute').click();
     await expect(status).toHaveText(/Completed|已完成/);
-    await expect(page.getByText(new RegExp('CLI reply from ' + tool))).toBeVisible();
+    if (tool === 'codex') {
+      await expect(page.getByTestId('console-reply')).toContainText('CLI reply from codex');
+      expect(readFileSync(path.join(workspace, 'record.txt'), 'utf8')).toBe('Original project file\n');
+      await page.reload();
+      await expect(page.getByTestId('console-reply')).toContainText('CLI reply from codex');
+    } else await expect(page.getByText('CLI reply from dsh', { exact: false })).toBeVisible();
   }
   const diffs = await request.get('/api/fv/diffs/file', { params: { path: path.join(workspace, 'record.txt') } });
-  expect(await diffs.json()).toEqual(expect.arrayContaining([
+  const versions = await diffs.json();
+  expect(versions).toEqual(expect.arrayContaining([
     expect.objectContaining({ diff_content: expect.stringContaining('+Updated by dsh') }),
   ]));
 
+  const file = path.join(workspace, 'record.txt');
+  const restore = () => request.post('/api/fv/rollback', { data: { diffId: versions[0].id } });
+  writeFileSync(file, 'my edits');
+  expect((await restore()).status()).toBe(409);
+  expect(readFileSync(file, 'utf8')).toBe('my edits');
+  writeFileSync(file, 'Updated by dsh\n');
+  expect((await restore()).status()).toBe(200);
+  expect(readFileSync(file, 'utf8')).toBe('Original project file\n');
+  expect((await restore()).status()).toBe(409);
   await page.getByTestId('match-task').fill('console-fixture-wait');
   await page.getByTestId('match-execute').click();
   await expect(page.getByText(/fixture\.ready/)).toBeVisible();

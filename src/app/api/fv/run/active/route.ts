@@ -4,5 +4,5 @@ import { processRegistry } from '@/lib/fv/orchestrator';
 
 export async function GET() {
   ensureFvInit();
-  return NextResponse.json(processRegistry.listRunning());
+  return NextResponse.json(processRegistry.listRunning().map(entry => ({ ...entry, process: undefined, kill: undefined })));
 }

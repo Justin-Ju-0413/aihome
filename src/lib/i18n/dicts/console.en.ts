@@ -1,6 +1,12 @@
 /** console 模块文案（英文基准）— 由并行任务填充 */
 export const consoleEn = {
   // 顶栏
+  'console.inspect': "Analyze read-only",
+  'console.rawLog': "Run log",
+  'console.readOnlyHint': "Codex reads the project without editing files. Selected text files (up to 32 KB) are sent with the task. Leave the model blank for the CLI default.",
+  'console.externalHint': "External tools use their own permissions and may edit the project directly.",
+  'console.confirmRestore': "Restore the previous version? A file created by this change will be removed.",
+  'console.cannotRestore': "View only",
   'console.title': 'Console',
   'console.subtitle': 'FileVision runtime console: file visualization + Agent orchestration + one-click match',
   'console.agentsRunning': '{count} running',

@@ -12,7 +12,7 @@ export function updatePipelineProgress(pipelineId: string): void {
   const agentIds = JSON.parse(String(pipeline.agent_ids)) as string[];
   const agents = agentIds.map((id) => stmts.getAgent(id));
   const allCompleted = agents.every((a) => a?.status === 'completed');
-  const anyError = agents.some((a) => a?.status === 'error');
+  const anyError = agents.some((a) => ['error', 'stopped', 'unconfirmed'].includes(String(a?.status)));
   const currentIdx = agents.findIndex((a) => a?.status === 'running');
 
   if (allCompleted) {

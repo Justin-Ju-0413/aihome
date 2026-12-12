@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -12,6 +12,9 @@ import { POST as runExplainPOST } from '@/app/api/fv/run/explain/route';
 import { POST as runCompositePOST } from '@/app/api/fv/run/composite/route';
 import { PUT as settingsPUT, GET as settingsGET } from '@/app/api/fv/settings/[key]/route';
 
+vi.mock('@/lib/workspace-config', () => ({
+  getWorkspaceConfigSync: () => ({ paths: [TREE_DIR] }),
+}));
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-api-test-'));
 const DB_PATH = path.join(TMP, 'api.db');
 const TREE_DIR = path.join(TMP, 'tree');
@@ -62,7 +65,8 @@ describe('fv api routes', () => {
   });
 
   it('GET /api/fv/tree rejects directories outside the workspace', async () => {
-    const res = await treeGET(new NextRequest(`http://localhost/api/fv/tree?dir=${encodeURIComponent(TMP)}`));
+    stmts.upsertSetting({ key: 'workspace.default_dir', value: TMP, category: 'workspace' });
+    const res = await treeGET(new NextRequest('http://localhost/api/fv/tree?dir=' + encodeURIComponent(TMP)));
     expect(res.status).toBe(403);
     expect(await res.json()).toMatchObject({ code: 'OUTSIDE_WORKSPACE' });
   });

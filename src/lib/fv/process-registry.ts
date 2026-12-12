@@ -129,16 +129,16 @@ export function getStats(): Record<string, unknown> {
   };
 }
 
-/** 崩溃恢复：上次进程残留的 running/pending agent 全部置为 error */
+/** 崩溃恢复：仅回收中断的运行，保留未启动任务 */
 export function recoverStaleAgents(): number {
   try {
     const stale = stmts.listActiveAgents();
     let recovered = 0;
     for (const a of stale) {
-      if (!registry.has(String(a.id))) {
+      if (a.status === 'running' && !registry.has(String(a.id)) && !list().some(e => e.metadata.agentId === a.id)) {
         const desktop = a.provider === 'workbuddy';
         stmts.updateAgentStatus({
-          id: String(a.id), status: desktop ? 'unconfirmed' : 'error', progress: 0, currentStep: 0,
+          id: String(a.id), status: desktop || a.provider === 'codex' ? 'unconfirmed' : 'error', progress: 0, currentStep: 0,
           finishedAt: new Date().toISOString(), tokenUsage: 0,
         });
         if (desktop) stmts.insertLog({

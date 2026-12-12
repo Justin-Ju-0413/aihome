@@ -2,7 +2,13 @@
 
 > 跨会话开发检查点。每个会话结束更新「最近检查点」；遗留事项写入「已知遗留」。
 
-## 最近检查点（2026-08-14 · closeout 收尾）
+## 最近检查点（2026-12-12 · Windows Console）
+
+- PR #45 基于 9143a26 继续开发。Windows Node 22.22.2 生产构建、420 项单测和 131 项 Chromium 回归通过。普通账户可创建 Junction，受限应用沙箱可能拒绝此操作。
+- 真实 Codex 复测通过。第一次只让 CLI 在目录中自行读取未拿到校验码。第二次由 AIHome 读取明确选定的 README，Codex 从收到的内容中正确返回随机码，原文件、导入、服务重启和备份恢复均已核对。DSH 与 WorkBuddy 仅做模拟测试。
+- 见 [Windows 指南](../windows-console.md) 和 [接管清单](plans/2026-12-12-windows-daily.md)。继续开发前检查远端提交、两个平台 CI 和当前分支，保留旧库。
+
+## 历史检查点（2026-08-14 · closeout 收尾）
 
 - **v0.3.0 全部落地**：perfection 计划（2026-08-13）Phase 0–4 全勾选，PR #12 合并到 main；PR #11 合并后桌面壳/注册表/悬浮窗/workbench/console 全部在 main。
 - **closeout（P3）完成**：GitHub 归档 `Justin-Ju-0413/skillhub` + `Justin-Ju-0413/ccswitch-usage-widget`（`gh repo archive --yes`，2026-08-14）；两个仓库本地 README 加归档标注并 commit（本地领先 commit 未 push——仓库已只读冻结）。

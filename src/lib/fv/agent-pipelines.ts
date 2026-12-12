@@ -18,7 +18,7 @@ export function createPipeline(input: { name: string; description?: string; agen
     };
     const aid = createAgent({
       name: cfg.name || `step-${i + 1}`,
-      provider: cfg.provider || 'claude',
+      provider: cfg.provider || (process.platform === 'win32' ? 'codex' : 'claude'),
       description: cfg.description,
       target: cfg.target,
       cwd: cfg.cwd,

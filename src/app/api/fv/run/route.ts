@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     requireConsoleOrigin(request);
     ensureFvInit();
     const body = await readJsonBody<{
-      task?: string; provider?: string; model?: string; target?: string; cwd?: string; skill?: string;
+      mode?: string; task?: string; provider?: string; model?: string; target?: string; cwd?: string; skill?: string;
     }>(request);
     const { task, provider, model, target, cwd, skill } = body;
     if (typeof task !== 'string' || !task.trim()) return jsonError('task required', 400);
@@ -19,7 +19,11 @@ export async function POST(request: NextRequest) {
     }
     if (provider && !Object.hasOwn(getConsoleProviderProfiles(), provider)) return jsonError('Unknown Console provider.', 400);
     const selected = provider || (process.platform === 'win32' ? 'codex' : undefined);
-    const fallbackChain = selected && process.platform === 'win32' ? [selected] : undefined;
+    if (body.mode !== undefined && (body.mode !== 'read-only' || selected !== 'codex')) {
+      return jsonError('Unsupported execution mode.', 400);
+    }
+    if (selected === 'codex' && model && !/^[a-zA-Z0-9_.:/-]{1,128}$/.test(model)) return jsonError('Invalid model.', 400);
+    const fallbackChain = selected ? [selected] : undefined;
     const result = launch({ task, provider: selected, model, target, cwd, skill, fallbackChain });
     return NextResponse.json(result);
   } catch (err) {

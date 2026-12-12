@@ -3,6 +3,12 @@ import type { consoleEn } from './console.en';
 /** console 模块文案（中文）— 键必须与英文基准完全一致（tsc 强制） */
 export const consoleZh: Record<keyof typeof consoleEn, string> = {
   // 顶栏
+  'console.inspect': "只读分析",
+  'console.rawLog': "运行日志",
+  'console.readOnlyHint': "Codex 只读分析 · 保留项目文件。明确选择的文本文件（合计最多 32 KB）会随任务发送。模型留空时使用 CLI 默认设置。",
+  'console.externalHint': "外部工具使用自身的权限，可能直接修改项目。",
+  'console.confirmRestore': "确认恢复本次修改前的文件？本次新建的文件会被移除。",
+  'console.cannotRestore': "仅可查看",
   'console.title': '控制台',
   'console.subtitle': 'FileVision 运行时控制台：文件可视化 + Agent 编排 + 一键匹配',
   'console.agentsRunning': '{count} 运行中',

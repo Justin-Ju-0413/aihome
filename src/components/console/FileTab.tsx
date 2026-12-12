@@ -90,8 +90,9 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
   );
 
   const handleRollback = async (diff: Record<string, unknown>) => {
+    if (!window.confirm(t('console.confirmRestore'))) return;
     try {
-      const { ok } = await fvApi.rollback(String(diff.file_path));
+      const { ok } = await fvApi.rollback(Number(diff.id));
       if (ok) {
         toast.success(t('console.rolledBack', { path: String(diff.file_path) }));
         void useConsoleStore.getState().loadTree();
@@ -141,12 +142,12 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
                 <div key={Number(d.id)} className="border border-card-border rounded-lg overflow-hidden">
                   <div className="flex items-center justify-between px-2 py-1 bg-primary/5 text-[10px] text-muted">
                     <span>#{Number(d.id)}</span>
-                    <button
+                    {d.can_restore ? <button
                       onClick={() => void handleRollback(d)}
                       className="inline-flex items-center gap-1 text-primary hover:text-accent"
                     >
                       <RotateCcw className="w-3 h-3" /> {t('console.rollback')}
-                    </button>
+                    </button> : <span className="text-xs text-muted">{t('console.cannotRestore')}</span>}
                   </div>
                   <pre className="text-[10px] p-2 overflow-auto max-h-40">
                     {String(d.diff_content).split('\n').map((line, i) => (

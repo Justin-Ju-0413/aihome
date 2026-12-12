@@ -8,8 +8,8 @@ import { getValues } from './settings';
 export function getConsoleRoots(): string[] {
   const { paths } = getWorkspaceConfigSync();
   const preferred = getValues()['workspace.default_dir'];
-  const roots = [preferred, ...(Array.isArray(paths) ? paths : [])];
-  return [...new Set(roots.flatMap((root) => {
+  const configured = Array.isArray(paths) ? paths : [];
+  const roots = [...new Set(configured.flatMap((root) => {
     if (typeof root !== 'string' || !root.trim()) return [];
     try {
       const physical = realpathSync(root);
@@ -18,6 +18,13 @@ export function getConsoleRoots(): string[] {
       return [];
     }
   }))];
+  if (preferred) {
+    try {
+      const physical = realpathSync(preferred);
+      if (roots.includes(physical)) return [physical, ...roots.filter(r => r !== physical)];
+    } catch { /* Ignore a stale preference. It never grants workspace access. */ }
+  }
+  return roots;
 }
 
 export function consolePath(
@@ -75,6 +82,9 @@ export function requireConsoleOrigin(request: Request): void {
 }
 
 export function consoleTargets(target: string, cwd: string): string[] {
-  return target.split(',').map((file) => file.trim()).filter(Boolean)
-    .map((file) => consolePath(file, { cwd, allowMissing: true }));
+  return target.split(',').map((file) => file.trim()).filter(Boolean).map((file) => {
+    const physical = consolePath(file, { cwd, allowMissing: true });
+    if (!isPathWithinWorkspace(physical, [cwd])) throw outsideWorkspace();
+    return physical;
+  });
 }

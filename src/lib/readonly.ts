@@ -1,3 +1,4 @@
+import { HttpError } from './api-response';
 import { getWorkspaceConfig } from './workspace-config';
 
 /**
@@ -8,8 +9,6 @@ export async function assertWritable(): Promise<void> {
   const readOnly =
     process.env.AIHOME_READONLY === '1' || (await getWorkspaceConfig()).readonly === true;
   if (readOnly) {
-    const e = new Error('Read-only mode: workspace writes are disabled');
-    (e as { status?: number }).status = 403;
-    throw e;
+    throw new HttpError(403, 'Read-only mode: workspace writes are disabled', 'READ_ONLY');
   }
 }
