@@ -141,7 +141,7 @@ test.describe('Agent Detail Page', () => {
     await expect(page).toHaveURL(/\/agents\//);
 
     // Click back button (ArrowLeft icon button)
-    await page.locator('header button').first().click();
+    await page.locator('main header button').first().click();
     await expect(page).toHaveURL(/\/agents\/?$/);
   });
 

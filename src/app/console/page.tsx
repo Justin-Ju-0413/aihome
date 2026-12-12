@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import {useSearchParams} from 'next/navigation';
+import { Suspense, useEffect, useRef } from 'react';
 import { Settings, RefreshCw, Plus, FolderTree, Bot, GitBranch, LayoutDashboard, Sparkles, Wand2, History } from 'lucide-react';
 import { toast } from 'sonner';
 import { useConsoleStore } from '@/stores/console-store';
@@ -29,7 +30,11 @@ const TABS: Array<{ id: ConsoleTab; labelKey: DictKey; icon: typeof Bot }> = [
   { id: 'history', labelKey: 'tab.history', icon: History },
 ];
 
-export default function ConsolePage() {
+export default function ConsolePage(){return <Suspense><ConsoleContent/></Suspense>}
+function ConsoleContent() {
+  const params=useSearchParams();
+  const project=params.get('project');
+  const requested=params.get('tab');
   const store = useConsoleStore();
   const cursorRef = useRef(0);
   const { t } = useI18n();
@@ -39,11 +44,15 @@ export default function ConsolePage() {
   // [store] 永远变化会让 effect 无限重跑，造成 /console 秒级几十个请求风暴。
   useEffect(() => {
     const s = useConsoleStore.getState();
-    if (new URL(window.location.href).searchParams.get('tab') === 'match') s.setActiveTab('match');
+    if(requested==='match')s.setActiveTab('match');
+    else if(project||requested==='files')s.setActiveTab('files');
+    void s.loadTree(project||undefined);
+  },[project,requested]);
+  useEffect(()=>{
+    const s = useConsoleStore.getState();
     void s.loadAgents();
     void s.loadTemplates();
     void s.loadPipelines();
-    void s.loadTree();
     void s.loadSettings();
   }, []);
 
@@ -85,7 +94,7 @@ export default function ConsolePage() {
     }
     const s = useConsoleStore.getState();
     const tab = s.activeTab;
-    if (tab === 'files') void s.loadTree();
+    if (tab === 'files' && !project) void s.loadTree();
     if (tab === 'agents') void s.loadAgents();
     if (tab === 'pipelines') {
       void s.loadPipelines();
@@ -98,7 +107,7 @@ export default function ConsolePage() {
     if (tab === 'hermes') void s.loadHermes();
     if (tab === 'match') void s.loadMatch();
     if (tab === 'history') void s.loadHistory();
-  }, [store.activeTab]);
+  }, [store.activeTab,project]);
 
   const runningCount = store.agents.filter((a) => a.status === 'running').length;
   const pendingCount = store.agents.filter((a) => a.status === 'pending').length;
