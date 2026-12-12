@@ -41,6 +41,21 @@ export async function inventory():Promise<Matrix>{
   if(await workspaceConfigExists()){
     const config=await getWorkspaceConfig();
     const scan=await scanDirectories(config.paths);
+    for(const root of config.paths){
+      const base=await fs.realpath(root).catch(()=>null);
+      if(!base)continue;
+      // The general scanner intentionally omits dot folders. Only include
+      // known project skill locations here and reject linked parents.
+      for(const folder of ['.agents','.claude','.codex','.opencode','.workbuddy','.hermes','.cursor']){
+        const parent=path.join(base,folder);
+        const skillRoot=path.join(parent,'skills');
+        if(!(await fs.lstat(parent).catch(()=>null))?.isDirectory()||
+           !(await fs.lstat(skillRoot).catch(()=>null))?.isDirectory())continue;
+        for(const item of await fs.readdir(skillRoot,{withFileTypes:true}).catch(()=>[])){
+          if(item.isDirectory()&&!item.name.startsWith('.'))await add(path.join(skillRoot,item.name),path.basename(root)+' / '+folder,'project');
+        }
+      }
+    }
     for(const a of scan.agents.filter(a=>a.type==='skill')) await add(a.dirPath,path.basename(config.paths.find(p=>a.dirPath.startsWith(p))||a.dirPath),'project',a.id);
   }
   const platforms=[...new Set([...roots.values()].filter(r=>r.scope==='global').map(p=>p.name))];
