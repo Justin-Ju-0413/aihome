@@ -93,13 +93,13 @@ test('local launcher binds only loopback, reuses its own server and releases the
     method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(10_000),
   });
-  await t.test('chooses another port and opens onboarding for a new user', async () => {
+  await t.test('chooses another port and opens the overview for a new user', async () => {
     assert.notEqual(start.port, String(first));
     assert.equal(start.pathname, '/');
     const health = await api('/api/health');
     assert.equal((await health.json()).ok, true);
     assert.match(health.headers.get('x-aihome-instance'), /^[a-f0-9-]{36}$/);
-    assert.equal(new URL((await api('/')).url).pathname, '/onboarding');
+    assert.equal(new URL((await api('/')).url).pathname, '/');
     assert.equal(await (await fetch('http://' + host + ':' + first)).text(), 'unrelated');
   });
 
@@ -145,7 +145,7 @@ test('local launcher binds only loopback, reuses its own server and releases the
   await t.test('restarts on the released port with the same configured project', async () => {
     const restarted = run({ ...env, AIHOME_PORT: start.port });
     const [, address] = await restarted.until(/AIHome READY (\S+)/);
-    assert.equal(address, start.origin + '/console?tab=match');
+    assert.equal(address, start.origin + '/');
     assert.equal((await api('/console?tab=match')).status, 200);
     restarted.send('q');
     await restarted.until(/AIHome STOPPED/);

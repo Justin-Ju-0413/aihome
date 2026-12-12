@@ -21,8 +21,9 @@ test.describe('Onboarding', () => {
     fs.rmSync(CONFIG_PATH, { force: true });
   });
 
-  test('first launch without config redirects to onboarding wizard', async ({ page }) => {
+  test('first launch offers onboarding from the overview', async ({ page }) => {
     await page.goto('/');
+    await page.getByTestId('setup-project').click();
     await expect(page).toHaveURL(/\/onboarding/);
     await expect(page.getByText('欢迎使用 AIHome')).toBeVisible();
   });
