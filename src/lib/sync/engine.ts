@@ -1,4 +1,4 @@
-import { readdir, mkdir, writeFile, rename, access } from 'fs/promises';
+import { lstat, readdir, mkdir, writeFile, rename, access } from 'fs/promises';
 import * as path from 'path';
 import { commonDir, metadataFile, repoDir } from './paths';
 import { getEndpoints } from './config';
@@ -39,6 +39,7 @@ export async function collect(only?: string[], dryRun = false): Promise<CollectR
   const endpoints = await resolveEndpoints(only);
   const meta = await loadMetadata(metadataFile());
   const skills = meta.skills;
+  const planned=new Map<string,string>();
   const stats: CollectStats = { new: 0, conflict: 0, skipped: 0 };
   const actions: SyncAction[] = [];
   const warnings: string[] = [];
@@ -66,8 +67,9 @@ export async function collect(only?: string[], dryRun = false): Promise<CollectR
       const src = path.join(endpointPath, name);
       const existing = path.join(commonDir(), name);
       let destName: string;
-      if (await isSkillDir(existing)) {
-        if ((await dirSha256(existing)) === sha) {
+      const known=planned.get(name)??(await isSkillDir(existing)?await dirSha256(existing):null);
+      if (known!==null) {
+        if (known === sha) {
           stats.skipped += 1;
           const entry = skills[name] ?? { sha256: sha, sources: [], updated_at: nowIso() };
           entry.sha256 = sha;
@@ -83,6 +85,7 @@ export async function collect(only?: string[], dryRun = false): Promise<CollectR
         stats.conflict += 1;
         destName = `${name}@${endpoint}`;
       } else {
+        planned.set(name,sha);
         stats.new += 1;
         destName = name;
         const entry = skills[name] ?? { sha256: sha, sources: [], updated_at: nowIso() };
@@ -91,9 +94,17 @@ export async function collect(only?: string[], dryRun = false): Promise<CollectR
         if (!entry.sources.includes(endpoint)) entry.sources.push(endpoint);
         skills[name] = entry;
       }
+      const destination=path.join(commonDir(),destName);
+      if (await isSkillDir(destination)) {
+        const saved=await dirSha256(destination);
+        const versions=skills[name]?.conflicts;
+        if(versions)versions[endpoint]=saved;
+        if(saved!==sha)warnings.push('Preserved existing copy: '+destName);
+        stats.skipped++;continue;
+      }
       actions.push({ kind: 'collect', message: `collect ${endpoint}:${name} -> common/${destName}` });
       if (!dryRun) {
-        await atomicCopy(src, path.join(commonDir(), destName));
+        await atomicCopy(src, destination, sha);
       }
     }
   }
@@ -158,11 +169,15 @@ export async function push(only?: string[], dryRun = false): Promise<PushResult>
           stats.skipped += 1;
           continue;
         }
-        if (name in remote) {
-          warnings.push(`${endpoint}:${name} 将被 common/ 版本覆盖（端上版本不同）`);
+        const occupied=await lstat(dst).catch(e=>{if(e.code!=='ENOENT')throw e;return null});
+        if (occupied || name in remote) {
+          warnings.push(endpoint+':'+name+' · conflict, local copy preserved');
+          stats.skipped++;
+          actions.push({kind:'skip',message:'skip '+endpoint+':'+name});
+          continue;
         }
         actions.push({ kind: 'push', message: `push ${name} -> ${endpoint}/` });
-        if (!dryRun) await atomicCopy(src, dst);
+        if (!dryRun) await atomicCopy(src, dst, await dirSha256(src));
         stats.updated += 1;
       }
     } catch (err) {
