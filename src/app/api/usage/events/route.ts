@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { usageCachePath } from '@/lib/usage/paths';
+import { receipts,reconcile,breakdown,monthlyBudget } from '@/lib/usage/report';
 import { UsageCache } from '@/lib/usage/cache';
 import { ACTIVE_SOURCES, type ActiveUsageSource, type SourceInfo } from '@/lib/usage/types';
 import { indexIfStale, SOURCE_LABELS, checkSourceAvailability } from '@/lib/usage/indexer';
 import {
-  buildKline, bucketMsForRange, rangeMs, totalsFor, groupBySource, groupByModel,
+  totalTokens, buildKline, bucketMsForRange, rangeMs, totalsFor, groupBySource, groupByModel,
   byDay, buildTable, USAGE_RANGES,
   type UsageRange, type UsageDimension,
 } from '@/lib/usage/aggregate';
@@ -49,8 +50,11 @@ export async function GET(request: NextRequest) {
       monthStart.setHours(0, 0, 0, 0);
       const klineSince = now - Math.max(rangeMs(range), 30 * 24 * 3600_000);
       const totalsSince = Math.min(klineSince, monthStart.getTime());
-      const events = cache.queryEvents(sources, klineSince);
-      const totalsEvents = cache.queryEvents(ACTIVE_SOURCES, totalsSince);
+      const raw=cache.queryEvents(ACTIVE_SOURCES,totalsSince);
+      const consoleEvents=receipts(totalsSince);
+      const {events:totalsEvents,duplicates}=reconcile(raw,consoleEvents,now);
+      const events=sourceParam==='all'||sources.length>1 ? totalsEvents :
+        reconcile(raw.filter(e=>sources.includes(e.source)),consoleEvents.filter(e=>sources.includes(e.source)),now).events;
       const bucketMs = bucketMsForRange(range);
       const windowStart = now - rangeMs(range);
       const windowEvents = events.filter((e) => e.timestamp >= windowStart);
@@ -83,10 +87,12 @@ export async function GET(request: NextRequest) {
           bySource: groupBySource(windowEvents),
           topModels: groupByModel(windowEvents),
         },
-        table: buildTable(cache.queryEvents(sources, totalsSince), now),
+        table: buildTable(events, now),
+        analysis: {...breakdown(windowEvents),duplicates,budget:monthlyBudget(totalsEvents,now),updated:lastRun},
+        todayTokens: totalsEvents.filter(e=>e.timestamp>=new Date(now).setHours(0,0,0,0)).reduce((sum,e)=>sum+totalTokens(e),0),
         sourceStatus,
         // 五层定价均 miss 的模型（UI 显示"未知定价"提示）；meta 损坏时兜底空数组
-        unknownPricingModels: safeJsonParseArray(cache.getMeta('unknown_pricing_models')),
+        unknownPricingModels: [...new Set([...safeJsonParseArray(cache.getMeta('unknown_pricing_models')), ...events.filter(e=>e.costKind==='unknown').map(e=>e.model)])],
       });
       // 后台正在刷新时标记 stale，前端可据此提示
       res.headers.set('x-stale', stale ? 'true' : 'false');

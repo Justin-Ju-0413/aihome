@@ -26,6 +26,13 @@ CREATE TABLE IF NOT EXISTS agents (
   finished_at TEXT,
   created_at TEXT DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS run_meter (
+  agent_id TEXT PRIMARY KEY,
+  session_id TEXT,
+  confirmed_model TEXT,
+  input_tokens INTEGER, output_tokens INTEGER, cached_tokens INTEGER,
+  ts INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS console_runs (
   run_id TEXT PRIMARY KEY,
   agent_id TEXT NOT NULL,
@@ -198,6 +205,13 @@ export const stmts = {
     'INSERT INTO workbuddy_auth (id, client_id, refresh_encrypted) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET client_id = excluded.client_id, refresh_encrypted = excluded.refresh_encrypted',
   ).run(clientId, value),
   deleteWorkBuddyAuth: () => getDb().prepare('DELETE FROM workbuddy_auth WHERE id = 1').run(),
+  meter(agentId:string, session:string|null, model:string|null, usage?:{input:number;output:number;cached:number}) {
+    getDb().prepare('INSERT INTO run_meter VALUES (?,?,?,?,?,?,?) ON CONFLICT(agent_id) DO UPDATE SET '+
+      'session_id=COALESCE(excluded.session_id,session_id),confirmed_model=COALESCE(excluded.confirmed_model,confirmed_model),'+
+      'input_tokens=COALESCE(excluded.input_tokens,input_tokens),output_tokens=COALESCE(excluded.output_tokens,output_tokens),'+
+      'cached_tokens=COALESCE(excluded.cached_tokens,cached_tokens),ts=excluded.ts')
+      .run(agentId,session,model,usage?.input??null,usage?.output??null,usage?.cached??null,Date.now());
+  },
   saveRun(run: { runId: string; agentId: string; mode: string; model: string }) {
     getDb().prepare('INSERT OR REPLACE INTO console_runs (run_id,agent_id,mode,model) VALUES (?,?,?,?)')
       .run(run.runId, run.agentId, run.mode, run.model);
@@ -206,7 +220,7 @@ export const stmts = {
     getDb().prepare('UPDATE console_runs SET reply=? WHERE agent_id=?').run(text, agentId);
   },
   runs(id?: string): Row[] {
-    const sql = 'SELECT r.*, a.provider, a.cwd, a.status, a.description, a.created_at FROM console_runs r JOIN agents a ON r.agent_id=a.id';
+    const sql = 'SELECT r.*, a.provider, a.cwd, a.status, a.description, a.created_at, m.confirmed_model, m.input_tokens, m.output_tokens FROM console_runs r JOIN agents a ON r.agent_id=a.id LEFT JOIN run_meter m ON m.agent_id=a.id';
     return (id === undefined
       ? getDb().prepare(sql + ' ORDER BY r.rowid DESC LIMIT 50').all()
       : getDb().prepare(sql + ' WHERE r.run_id=?').all(id)) as Row[];

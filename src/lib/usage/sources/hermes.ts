@@ -32,7 +32,8 @@ export function scanHermes(
         outputTokens: Number(r.output_tokens) || 0,
         cacheReadTokens: Number(r.cache_read_tokens) || 0,
         cacheWriteTokens: Number(r.cache_write_tokens) || 0,
-        costUsd: estimated > 0 ? estimated : actual > 0 ? actual : 0,
+        costUsd: actual > 0 ? actual : Math.max(0,estimated || 0),
+        costKind: actual > 0 ? 'recorded' : estimated > 0 ? 'estimated':'unknown',
         sessionId: String(r.id),
         timestamp: Math.floor(started * 1000),
       });

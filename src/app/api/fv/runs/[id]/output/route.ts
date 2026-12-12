@@ -9,5 +9,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params;
   const { searchParams } = new URL(request.url);
   const cursor = parseInt(searchParams.get('cursor') || '0') || 0;
-  return NextResponse.json({ ...getRunOutput(id, cursor), reply: stmts.runs(id)[0]?.reply ?? '' });
+  const row=stmts.runs(id)[0];
+  return NextResponse.json({ ...getRunOutput(id, cursor), reply: row?.reply??'', requested:row?.model, confirmed:row?.confirmed_model,
+    tokens:row?.input_tokens==null ? null : Number(row.input_tokens)+Number(row.output_tokens) });
 }

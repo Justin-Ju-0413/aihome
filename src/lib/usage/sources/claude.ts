@@ -88,7 +88,8 @@ export function scanClaude(
         outputTokens: output,
         cacheReadTokens: cacheRead,
         cacheWriteTokens: cacheWrite,
-        costUsd: pricing ? calculateCost({ input, output, cacheRead, cacheWrite }, pricing) : 0,
+        costUsd: pricing ? calculateCost({ input:input+cacheRead+cacheWrite, output, cacheRead, cacheWrite }, pricing) : 0,
+        ...(typeof d.cwd==='string'?{project:d.cwd}:{}),
         sessionId: d.sessionId == null ? undefined : String(d.sessionId),
         timestamp,
       });

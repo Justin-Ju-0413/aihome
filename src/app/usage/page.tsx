@@ -1,5 +1,7 @@
 'use client';
 
+import useSWR from 'swr';
+import { UsageInsights,type Insights } from '@/components/usage/Insights';
 import { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/i18n';
@@ -11,6 +13,8 @@ import { UsageTable } from '@/components/usage/UsageTable';
 import type { Totals, UsageRange, KlineBucket, TableRow } from '@/lib/usage/aggregate';
 
 interface EventsResponse {
+  analysis: Insights;
+  stale?:boolean;
   totals: Totals;
   kline: KlineBucket[];
   stats: { byDay: Array<{ day: string; cost: number; tokens: number; count: number }>; bySource: Array<{ source: string; cost: number; tokens: number; count: number }>; topModels: Array<{ model: string; cost: number; tokens: number; count: number }> };
@@ -23,7 +27,7 @@ async function fetchEvents(source: string, range: UsageRange, dimension: string,
   const res = await fetch(`/api/usage/events?source=${source}&range=${range}&dimension=${dimension}`);
   const json = await res.json();
   if (!res.ok) throw new Error(json.error ?? loadFailedMsg);
-  return json;
+  return {...json,stale:res.headers.get('x-stale')==='true'};
 }
 
 export default function UsagePage() {
@@ -31,28 +35,14 @@ export default function UsagePage() {
   const [source, setSource] = useState('all');
   const [range, setRange] = useState<UsageRange>('24h');
   const [dimension, setDimension] = useState<'cost' | 'tokens'>('cost');
-  const [data, setData] = useState<EventsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [rescanning, setRescanning] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const json = await fetchEvents(source, range, dimension, t('usage.loadFailed'));
-      setData(json);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('usage.loadFailed'));
-    } finally {
-      setLoading(false);
-    }
-  }, [source, range, dimension, t]);
-
-  useEffect(() => {
-    fetchEvents(source, range, dimension, t('usage.loadFailed'))
-      .then(setData)
-      .catch((err) => toast.error(err instanceof Error ? err.message : t('usage.loadFailed')))
-      .finally(() => setLoading(false));
-  }, [source, range, dimension, t]);
-
+  const [rescanning,setRescanning]=useState(false);
+  const {data,error,isLoading:loading,mutate:load}=useSWR(['usage-events',source,range,dimension],
+    ()=>fetchEvents(source,range,dimension,t('usage.loadFailed')),
+    {refreshInterval:latest=>latest?.stale?2500:60000,keepPreviousData:true,errorRetryCount:2});
+  useEffect(()=>{
+    const selected=new URLSearchParams(location.search).get('source');
+    if(selected)queueMicrotask(()=>setSource(selected));
+  },[]);
   const rescan = useCallback(async () => {
     setRescanning(true);
     try {
@@ -78,7 +68,8 @@ export default function UsagePage() {
         onRescan={rescan}
         rescanning={rescanning}
       />
-      {loading ? (
+      {error&&<button className="center-button" onClick={()=>void load()}>{t('usage.loadFailed')} ↻</button>}
+      {loading && !data ? (
         <p className="text-sm text-secondary">{t('usage.loading')}</p>
       ) : data ? (
         <>
@@ -101,6 +92,7 @@ export default function UsagePage() {
             ))}
           </div>
           <OverviewCards totals={data.totals} />
+          {data.analysis&&<UsageInsights info={data.analysis} reload={()=>void load()}/>}
           <div data-testid="usage-kline" className="glass-panel rounded-lg border border-divider p-4 mb-6">
             <div className="flex items-center justify-between mb-2">
               <h2 className="font-heading text-lg font-bold text-primary">{t('usage.kline')}</h2>

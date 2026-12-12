@@ -81,7 +81,7 @@ export function scanDsh(
       outputTokens: output,
       cacheReadTokens: cacheRead,
       cacheWriteTokens: cacheWrite,
-      costUsd: pricing ? calculateCost({ input, output, cacheRead, cacheWrite }, pricing) : 0,
+      costUsd: pricing ? calculateCost({ input:input+cacheRead+cacheWrite, output, cacheRead, cacheWrite }, pricing) : 0,
       sessionId: sid,
       timestamp: createdAt,
     });

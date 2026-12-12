@@ -27,7 +27,7 @@ export type Tool = {
 export interface RecentTask {
   id: string; title: string; project: string; status: string; provider: string; created: number; pending: number;
 }
-export type UsageSummary = { total: number; cost: number; unknown: number; series: number[]; stale: boolean; updated: number };
+export type UsageSummary = { total: number; cost: number; unknown: number; series: number[]; stale: boolean; updated: number; budget: {limit:number;spent:number;level:number} };
 export type Overview = {
   tools: Tool[]; checked: number; tasks: RecentTask[]; usage: UsageSummary | null;
   configured: boolean; projects: string[]; issues: string[];
