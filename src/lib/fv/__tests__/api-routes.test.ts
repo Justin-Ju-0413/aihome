@@ -4,6 +4,8 @@ import * as os from 'os';
 import * as path from 'path';
 import { NextRequest } from 'next/server';
 import { resetDbForTests, stmts } from '../db';
+import { GET as runHistory } from '@/app/api/fv/run/history/route';
+import { createAgent } from '../agent-runner';
 import { GET as eventsGET } from '@/app/api/fv/events/route';
 import { GET as treeGET } from '@/app/api/fv/tree/route';
 import { GET as statsGET } from '@/app/api/fv/stats/route';
@@ -139,6 +141,17 @@ describe('fv api routes', () => {
     expect(body.composite).toBe(true);
     expect(body.parts).toHaveLength(2);
     expect(body.parts[0].provider).toBeTruthy();
+  });
+
+  it('keeps Hermes launch records alongside persisted CLI tasks', async () => {
+    const agentId = createAgent({ name: 'mixed', provider: 'codex', description: 'CLI task' });
+    stmts.saveRun({ runId: 'mixed-run', agentId, mode: 'read-only', model: '' });
+    stmts.insertHistory({ type: 'agent', title: 'Review: hermes', description: 'read docs', agentId: 'hermes-id', filePath: '' });
+    const response = await runHistory(new NextRequest('http://localhost/api/fv/run/history'));
+    expect(await response.json()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ provider: 'hermes', title: 'Review: hermes' }),
+      expect.objectContaining({ provider: 'codex', title: 'CLI task' }),
+    ]));
   });
 
   it('PUT /api/fv/settings/:key validates and persists', async () => {
