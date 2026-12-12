@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
+import Link from 'next/link';
+import { ContextPicker, inspectTargets } from './ContextPicker';
+import { useDrafts } from '@/stores/task-drafts';
+import { useText } from '@/components/center/common';
 import { ChangeReview } from './ChangeReview';
 import { Wand2, Play, Square, Loader2, Files } from 'lucide-react';
 import { toast } from 'sonner';
@@ -63,6 +67,8 @@ function RunOutputPanel({ runId, status, desktop, onStatus, onAbort }: {
     let disposed = false;
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
+      if(disposed)return;
+      if(document.hidden){timer=setTimeout(poll,3000);return;}
       try {
         const { lines: newLines, cursor, status, reply, stopping, requested, confirmed, tokens } = await fvApi.runOutput(runId, cursorRef.current);
         if (disposed) return;
@@ -121,7 +127,13 @@ export function MatchTab() {
   const treeRoot = useConsoleStore((s) => s.treeRoot);
   const selectedFile = useConsoleStore(s => s.selectedFile);
   const roots = useConsoleStore(s => s.treeRoots);
-  const loadTree = useConsoleStore(s => s.loadTree);
+  const selectProject = useConsoleStore(s => s.selectProject);
+  const l=useText();
+  const [picker,showPicker]=useState(false);
+  const [historyQuery,searchHistory]=useState('');
+  const [groups,group]=useState<{root:string;files:string[][]}|null>(null);
+  const [contextInfo,setContextInfo]=useState('');
+  const drafts=useDrafts();
   const treeError = useConsoleStore(s => s.treeError);
   const [task, setTask] = useState('');
   const [provider, setProvider] = useState<string | null>(null);
@@ -130,6 +142,30 @@ export function MatchTab() {
   const [target, setTarget] = useState('');
   const [skill, setSkill] = useState('');
   const cwd = treeRoot;
+  const draft=drafts.drafts[cwd];
+  const reuse=async (agentId:string)=>{
+    try{
+      const a=await fvApi.agentDetail(agentId);
+      if(a.cwd)await selectProject(a.cwd);
+      const root=a.cwd.replaceAll('\\','/').replace(/\/$/,'');
+      const relative=a.target.split(',').map(raw=>{
+        const file=raw.trim().replaceAll('\\','/');
+        if(!root)return file;
+        return file===root?'.':file.startsWith(root+'/')?file.slice(root.length+1):file;
+      }).filter(Boolean);
+      setTask(a.description||a.prompt);setTarget([...new Set(relative)].join(', '));setProvider(a.provider);
+      group(null);setContextInfo('');
+      setAccount('local');setModel(String(matchHistory.find(h=>h.agentId===a.id)?.model??''));
+      toast.info(l('已填入任务，请核对参数后执行','Task filled. Review settings before running.'));
+    }catch(e){toast.error((e as Error).message)}
+  };
+  const inspect=async(replaceBatches=true)=>{
+    const info=await inspectTargets(cwd,target);
+    const result=info.files+l(' 个文件',' files')+' · '+(info.bytes/1024).toFixed(1)+' KB · '+info.blocked+l(' 个跳过',' skipped')+' · '+
+      (info.direct?l('选定文本','Selected text'):l('目录副本','Directory copy'));
+    if(replaceBatches)group({root:cwd,files:info.batches});
+    setContextInfo(result);return result;
+  };
   const [capabilities, setCapabilities] = useState<Record<string, Record<string, unknown>> | null>(null);
   const [explain, setExplain] = useState<ExplainResult | null>(null);
   const [composite, setComposite] = useState<CompositeResult | null>(null);
@@ -193,9 +229,13 @@ export function MatchTab() {
   const execute = async (preview = false) => {
     if (!task.trim()) return toast.error(t('console.enterTaskDesc'));
     if (preview && !target.trim()) return toast.error(t('console.previewScope'));
-    if (preview && !window.confirm(t('console.previewSafety', { path: cwd + ' · ' + target.trim() }))) return;
+
     setSubmitting(true);
     try {
+      if(preview) {
+        const summary=await inspect(false);
+        if(!window.confirm(t('console.previewSafety',{path:cwd+' · '+target.trim()})+'\n'+summary))return;
+      }
       const result = await fvApi.run(desktop ? { task, provider: selected } : {
         task,
         provider: selected || undefined,
@@ -255,10 +295,11 @@ export function MatchTab() {
         ))}
       </div>
 
+      {!desktop&&!cwd&&<Link href="/onboarding" className="text-link">{l('添加项目目录','Add a project')} →</Link>}
       {!desktop && <div className="space-y-2">
         <label className="block text-xs font-medium text-text-body">{t('console.chooseWorkspace')}
           <select className="glass-input mt-1 block w-full rounded-md border border-card-border p-2 text-sm text-heading"
-            value={cwd} onChange={e => { setTarget(''); void loadTree(e.target.value); }} data-testid="task-workspace">
+            value={cwd} onChange={e => { setTarget('');setContextInfo(''); void selectProject(e.target.value).catch(err=>toast.error(err.message)); }} data-testid="task-workspace">
             {roots.map(path => <option value={path} key={path}>{path}</option>)}
           </select>
         </label>
@@ -280,11 +321,28 @@ export function MatchTab() {
           {providerEntries.map(([id, profile]) => <option value={id} key={id}>{String(profile.name)}{id === 'workbuddy' ? ' ' + t('console.workBuddyDesktop') : ''}</option>)}
         </select>
         {!desktop && <><input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('console.modelPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
-        <input data-testid="task-target" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={t(selected === 'codex' ? 'console.scopePlaceholder' : 'console.matchTargetPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
+        <input data-testid="task-target" value={target} onChange={(e) => {setTarget(e.target.value);setContextInfo('')}} placeholder={t(selected === 'codex' ? 'console.scopePlaceholder' : 'console.matchTargetPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
         {selected === 'hermes' && <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t('console.skillHermes')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
         }</>}
       </div>
 
+      {!desktop&&cwd&&<div className="task-options">
+        <button data-testid="select-context" onClick={()=>showPicker(!picker)}>{l('选择上下文','Choose context')}</button>
+        <button disabled={!target.trim()} onClick={()=>void inspect().catch(e=>toast.error(e.message))}>{l('检查大小','Check size')}</button>
+        <button disabled={!task.trim()} onClick={()=>{drafts.save(cwd,{task,model,target,skill,provider:selected});toast.success(l('草稿保存在当前会话','Draft saved for this session'))}}>{l('保存草稿','Save draft')}</button>
+        {draft&&<><button onClick={()=>{setTask(draft.task);setModel(draft.model);setTarget(draft.target);setSkill(draft.skill);setProvider(draft.provider);setAccount('local')}}>{l('载入草稿','Load draft')}</button>
+        <button onClick={()=>drafts.remove(cwd)}>{l('丢弃草稿','Remove draft')}</button></>}
+        {contextInfo&&<span role="status">{contextInfo}</span>}
+        {groups && groups.root===cwd && groups.files.length>1 &&
+          <select className="input-center" aria-label={l('选择批次','Choose batch')} value="" onChange={e=>{
+            if(e.target.value==='')return;
+            setTarget(groups.files[Number(e.target.value)].join(', '));setContextInfo('');
+          }}>
+            <option value="">{l('按批次选择，分别审阅','Select one batch for review')}</option>
+            {groups.files.map((batch,i)=><option key={i} value={i}>{i+1} · {batch.length} {l('个文件','files')} · {batch[0]}</option>)}
+          </select>}
+      </div>}
+      {picker&&cwd&&!desktop&&<ContextPicker key={cwd} cwd={cwd} value={target} onChange={value=>{setTarget(value);setContextInfo('')}}/>}
       {selected === 'codex' && <div className="space-y-1 text-xs leading-5 text-text-body">
         <p>{t('console.previewScope')} {selectedFile && <button type="button" className="font-medium text-primary underline"
           onClick={() => setTarget(selectedFile.slice(cwd.length + 1))}>{t('console.targetSelected')}</button>}</p>
@@ -399,14 +457,18 @@ export function MatchTab() {
         </div>
         <div>
           <h4 className="text-xs font-medium text-text-body mb-2">{t('console.matchHistory')}</h4>
-          <div className="space-y-1.5">
-            {matchHistory.slice(0, 8).map((h) => (
+          <input type="search" className="input-center mb-2 text-sm" placeholder={l('查找最近 50 项任务','Search 50 recent tasks')} value={historyQuery} onChange={e=>searchHistory(e.target.value)}/>
+          <div className="space-y-1.5 max-h-80 overflow-auto">
+            {matchHistory.filter(h=>[h.title,h.cwd,h.provider,h.status].join(' ').toLowerCase().includes(historyQuery.toLowerCase())).map((h) => (
+              <div key={String(h.id)} className="flex items-center gap-2">
               <button type="button" key={String(h.id)} disabled={!h.agentId || h.id === run?.id} onClick={() => openRun(String(h.id), h.provider === 'workbuddy')}
                 className="flex w-full items-center gap-2 text-xs text-text-body glass-panel border border-card-border rounded px-2 py-1.5 hover:border-primary text-left">
                 {h.provider ? <b>{h.mode === 'preview' ? t('console.previewMode') : String(h.provider)}</b> : null}
                 <span className="truncate">{String(h.title)}</span>
                 <span className="text-text-body text-[10px] ml-auto shrink-0">{String(h.created_at)}</span>
               </button>
+              {!!h.agentId&&<button className="text-xs shrink-0 text-primary" onClick={()=>void reuse(String(h.agentId))}>{l('复用','Reuse')}</button>}
+              </div>
             ))}
             {matchHistory.length === 0 && <p className="text-xs text-text-body">{t('console.noMatchHistory')}</p>}
           </div>

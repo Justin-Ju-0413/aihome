@@ -162,3 +162,18 @@ button:enabled,select:enabled{cursor:pointer}button:disabled{cursor:not-allowed}
 }
 @media(min-width:741px) and (max-height:930px){.center-page{font-size:clamp(15px,1.89vh,18px)}}
 @media(max-width:740px){.tool-list{flex-wrap:wrap}.tool-choice{font-size:13px}.tool-list .add-tool{margin:.35em}}
+
+.task-options,.context-panel .center-section{display:flex;flex-wrap:wrap;align-items:center;gap:12px;font-size:14px}
+.task-options button,.context-panel button{color:var(--brand);font-weight:550}
+.task-options button:disabled,.context-panel button:disabled{color:var(--dim);opacity:.6}
+.context-panel{display:grid;gap:14px;background:var(--field);padding:16px;border:1px solid var(--hair);border-radius:10px}
+.context-panel .center-section .input-center{max-width:240px;background:var(--paper)}
+.context-files{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));max-height:240px;overflow:auto;gap:4px 20px;font-size:14px}
+.context-files button{padding:5px 0;color:var(--text)}
+.context-files input{accent-color:var(--action)}
+.task-options span{color:var(--dim)}
+.center-work{min-width:0}
+[data-testid=match-tab] textarea{min-height:120px;font-size:16px;line-height:1.6}
+[data-testid=match-tab] :is(select,input){font-size:14px;padding:9px 10px}
+[data-testid=match-tab] .glass-panel{box-shadow:none}
+[data-testid=match-tab] :is(.text-xs,.text-\[10px\]){font-size:13px}

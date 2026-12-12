@@ -4,6 +4,7 @@ import {useSearchParams} from 'next/navigation';
 import { Suspense, useEffect, useRef } from 'react';
 import { Settings, RefreshCw, Plus, FolderTree, Bot, GitBranch, LayoutDashboard, Sparkles, Wand2, History } from 'lucide-react';
 import { toast } from 'sonner';
+import dynamic from 'next/dynamic';
 import { useConsoleStore } from '@/stores/console-store';
 import { fvApi } from '@/lib/fv/api';
 import { cn } from '@/lib/utils';
@@ -12,13 +13,13 @@ import type { DictKey } from '@/lib/i18n';
 import type { ConsoleTab } from '@/lib/fv/types';
 import { FileTab } from '@/components/console/FileTab';
 import { AgentTab } from '@/components/console/AgentTab';
-import { PipelinesTab } from '@/components/console/PipelinesTab';
-import { DashboardTab } from '@/components/console/DashboardTab';
-import { HermesTab } from '@/components/console/HermesTab';
+const PipelinesTab=dynamic(()=>import('@/components/console/PipelinesTab').then(m=>m.PipelinesTab));
+const DashboardTab=dynamic(()=>import('@/components/console/DashboardTab').then(m=>m.DashboardTab));
+const HermesTab=dynamic(()=>import('@/components/console/HermesTab').then(m=>m.HermesTab));
 import { MatchTab } from '@/components/console/MatchTab';
-import { HistoryTab } from '@/components/console/HistoryTab';
-import { SettingsDrawer } from '@/components/console/SettingsDrawer';
-import { CreateAgentModal } from '@/components/console/CreateAgentModal';
+const HistoryTab=dynamic(()=>import('@/components/console/HistoryTab').then(m=>m.HistoryTab));
+const SettingsDrawer=dynamic(()=>import('@/components/console/SettingsDrawer').then(m=>m.SettingsDrawer));
+const CreateAgentModal=dynamic(()=>import('@/components/console/CreateAgentModal').then(m=>m.CreateAgentModal));
 
 const TABS: Array<{ id: ConsoleTab; labelKey: DictKey; icon: typeof Bot }> = [
   { id: 'files', labelKey: 'tab.files', icon: FolderTree },
@@ -36,29 +37,27 @@ function ConsoleContent() {
   const project=params.get('project');
   const requested=params.get('tab');
   const store = useConsoleStore();
+  const running=store.runActive.length>0 || store.agents.some(a=>a.status==='running');
   const cursorRef = useRef(0);
   const { t } = useI18n();
 
-  // 首次挂载：全量拉数据。
-  // 注意：不能用 [store] 作依赖——zustand 每次 set() 产生新 state 引用，
-  // [store] 永远变化会让 effect 无限重跑，造成 /console 秒级几十个请求风暴。
-  useEffect(() => {
-    const s = useConsoleStore.getState();
-    if(requested==='match')s.setActiveTab('match');
-    else if(project||requested==='files')s.setActiveTab('files');
-    void s.loadTree(project||undefined);
-  },[project,requested]);
   useEffect(()=>{
-    const s = useConsoleStore.getState();
+    const s=useConsoleStore.getState();
+    const tab=TABS.find(t=>t.id===requested)?.id??'files';
+    s.setActiveTab(tab);
+    if(tab==='files')void s.loadTree(project||undefined);
+    else void s.selectProject(project||undefined).catch(err=>toast.error(err.message));
+    void s.loadRunActive();
     void s.loadAgents();
-    void s.loadTemplates();
-    void s.loadPipelines();
-    void s.loadSettings();
-  }, []);
+    if(tab==='match')void s.loadMatch();
+  },[project,requested]);
 
   // 事件轮询：驱动增量刷新（替代原 WS 推送）
   useEffect(() => {
+    let loading=false;
     const timer = setInterval(async () => {
+      if(document.hidden||loading)return;
+      loading=true;
       try {
         const { events, cursor, gap } = await fvApi.events(cursorRef.current);
         if (gap) {
@@ -74,16 +73,23 @@ function ConsoleContent() {
         }
       } catch {
         // 服务不可用时静默
-      }
-    }, 2500);
+      } finally { loading=false; }
+    }, running?1500:15000);
     return () => clearInterval(timer);
-  }, []);
+  }, [running]);
 
   // Agent 状态轮询（FileVision 原本就有 5s 轮询兜底）
   useEffect(() => {
-    const timer = setInterval(() => void useConsoleStore.getState().loadAgents(), 5000);
-    return () => clearInterval(timer);
-  }, []);
+    const refresh=()=>{
+      if(document.hidden)return;
+      const s=useConsoleStore.getState();
+      void s.loadAgents();void s.loadRunActive();
+      if(s.activeTab==='match')void s.loadMatch();
+    };
+    document.addEventListener('visibilitychange',refresh);
+    const timer=running?setInterval(refresh,8000):undefined;
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
+  },[running]);
 
   // tab 激活时按需刷新（跳过首次渲染——mount 已全量拉取，避免双份请求）
   const firstRenderRef = useRef(true);
@@ -152,7 +158,7 @@ function ConsoleContent() {
             <RefreshCw className="w-5 h-5" />
           </button>
           <button
-            onClick={() => store.setCreateModalOpen(true)}
+            onClick={() => { void store.loadTemplates();store.setCreateModalOpen(true); }}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90"
             data-testid="console-create-agent"
           >
@@ -176,7 +182,12 @@ function ConsoleContent() {
         {TABS.map(({ id, labelKey, icon: Icon }) => (
           <button
             key={id}
-            onClick={() => store.setActiveTab(id)}
+            onClick={() => {
+              store.setActiveTab(id);
+              const url=new URL(location.href);url.searchParams.set('tab',id);
+              if(id!=='files')url.searchParams.delete('project');
+              history.replaceState(null,'',url);
+            }}
             className={cn(
               'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
               store.activeTab === id
@@ -197,7 +208,7 @@ function ConsoleContent() {
         {store.activeTab === 'pipelines' && <PipelinesTab />}
         {store.activeTab === 'dashboard' && <DashboardTab />}
         {store.activeTab === 'hermes' && <HermesTab />}
-        {store.activeTab === 'match' && <MatchTab />}
+        {store.activeTab === 'match' && <MatchTab key={[params.get('tool'),params.get('model'),params.get('account')].join('|')}/>}
         {store.activeTab === 'history' && <HistoryTab />}
       </div>
 

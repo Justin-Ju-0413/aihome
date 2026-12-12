@@ -56,6 +56,25 @@ export function previewTargets(cwd: string, input: string): string[] {
   });
 }
 
+export function contextSummary(cwd:string, targets:string[]) {
+  const selection=inventory();
+  const limit=textLimit();
+  for(const file of targets)scan(cwd, portable(path.relative(cwd,file)),selection,limit);
+  if(!selection.files.size)fail('No supported UTF-8 files in this selection.');
+  const direct=targets.every(f=>fs.lstatSync(f).isFile())&&selection.total<=32*1024&&selection.files.size<=16;
+  const batches:string[][]=[];
+  let used=0;
+  for(const [file,text] of selection.files){
+    if(file.includes(','))continue;
+    const size=Buffer.byteLength(text);
+    if(!batches.length || used+size>32*1024 || batches[batches.length-1].length>=16){
+      batches.push([]);used=0;
+    }
+    batches[batches.length-1].push(file);used+=size;
+  }
+  return {files:selection.files.size,bytes:selection.total,blocked:selection.blocked.size,direct,batches};
+}
+
 export function createPreview(cwd: string, targets: string[]) {
   const before = inventory();
   const limit = textLimit();
