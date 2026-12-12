@@ -20,9 +20,10 @@ export function CreateAgentModal() {
   const [templateId, setTemplateId] = useState('');
   const [variables, setVariables] = useState<Record<string, string>>({});
   const [name, setName] = useState('');
-  const [provider, setProvider] = useState('claude');
+  const [provider, setProvider] = useState('codex');
   const [prompt, setPrompt] = useState('');
-  const [cwd, setCwd] = useState(process.cwd());
+  const cwd = useConsoleStore(s => s.treeRoot);
+  const roots = useConsoleStore(s => s.treeRoots);
   const [target, setTarget] = useState('');
   const [steps, setSteps] = useState('');
   const [saving, setSaving] = useState(false);
@@ -51,6 +52,7 @@ export function CreateAgentModal() {
   };
 
   const create = async () => {
+    if (!cwd) return toast.error(t('console.chooseWorkspace'));
     if (!name.trim()) return toast.error(t('console.nameRequired'));
     if (!prompt.trim()) return toast.error(t('console.promptRequired'));
     setSaving(true);
@@ -64,7 +66,7 @@ export function CreateAgentModal() {
       }
       const { id } = await fvApi.createAgent({
         name, provider, description: prompt.slice(0, 200),
-        target: target.trim(), cwd: cwd.trim() || process.cwd(), prompt: finalPrompt,
+        target: target.trim(), cwd, prompt: finalPrompt,
         steps: steps.split('\n').map((s) => s.trim()).filter(Boolean),
       });
       toast.success(t('console.agentCreated', { name }));
@@ -168,7 +170,10 @@ export function CreateAgentModal() {
 
           <div>
             <label className="text-xs text-muted mb-1 block">{t('console.workdir')}</label>
-            <input value={cwd} onChange={(e) => setCwd(e.target.value)} className={inputCls} />
+            <select value={cwd} onChange={e => void useConsoleStore.getState().loadTree(e.target.value)} className={inputCls}>
+              {roots.map(root => <option key={root} value={root}>{root}</option>)}
+            </select>
+            <p className="mt-2 text-xs text-muted">{t(provider === 'codex' ? 'console.readOnlyHint' : 'console.externalHint')}</p>
           </div>
 
           <div>

@@ -8,7 +8,7 @@ export interface RegistryEntry {
   provider: string;
   pid: number | null;
   process: unknown;
-  kill: (() => void) | null;
+  kill: (() => boolean | void) | null;
   status: string;
   task: string;
   taskType: string;
@@ -93,9 +93,9 @@ export function kill(id: string): boolean {
   const entry = registry.get(id);
   if (!entry || !entry.kill) return false;
   try {
-    entry.kill();
+    if (entry.kill() === false) return false;
   } catch {
-    // 进程可能已退出
+    return false;
   }
   updateStatus(id, 'stopped');
   return true;
@@ -104,15 +104,7 @@ export function kill(id: string): boolean {
 export function killAll(): number {
   let count = 0;
   for (const [id, entry] of registry) {
-    if (entry.status === 'running' && entry.kill) {
-      try {
-        entry.kill();
-      } catch {
-        // 忽略
-      }
-      updateStatus(id, 'stopped');
-      count++;
-    }
+    if (entry.status === 'running' && kill(id)) count++;
   }
   return count;
 }
@@ -137,16 +129,21 @@ export function getStats(): Record<string, unknown> {
   };
 }
 
-/** 崩溃恢复：上次进程残留的 running/pending agent 全部置为 error */
+/** 崩溃恢复：仅回收中断的运行，保留未启动任务 */
 export function recoverStaleAgents(): number {
   try {
     const stale = stmts.listActiveAgents();
     let recovered = 0;
     for (const a of stale) {
-      if (!registry.has(String(a.id))) {
+      if (a.status === 'running' && !registry.has(String(a.id)) && !list().some(e => e.metadata.agentId === a.id)) {
+        const desktop = a.provider === 'workbuddy';
         stmts.updateAgentStatus({
-          id: String(a.id), status: 'error', progress: 0, currentStep: 0,
+          id: String(a.id), status: desktop || a.provider === 'codex' ? 'unconfirmed' : 'error', progress: 0, currentStep: 0,
           finishedAt: new Date().toISOString(), tokenUsage: 0,
+        });
+        if (desktop) stmts.insertLog({
+          agentId: String(a.id), type: 'status', structured: '{}',
+          content: 'AIHome restarted. Check the WorkBuddy desktop assistant before sending again.',
         });
         recovered++;
       }

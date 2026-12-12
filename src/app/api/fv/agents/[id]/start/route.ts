@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import { ensureFvInit } from '@/lib/fv/init';
 import * as agentRunner from '@/lib/fv/agent-runner';
 import { jsonError, handleRouteError } from '@/lib/api-response';
+import { requireConsoleOrigin } from '@/lib/fv/workspace';
 
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  ensureFvInit();
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
+    requireConsoleOrigin(request);
+    ensureFvInit();
     const pid = agentRunner.startAgent(id);
     return NextResponse.json({ pid });
   } catch (err) {

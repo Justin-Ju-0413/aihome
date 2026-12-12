@@ -48,6 +48,7 @@ export function ensureWatcher(dir: string): void {
     ignored: ignorePatterns,
     persistent: true,
     ignoreInitial: true,
+    followSymlinks: false,
     awaitWriteFinish: { stabilityThreshold, pollInterval },
   });
 

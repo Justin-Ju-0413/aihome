@@ -31,7 +31,7 @@ describe('isManagedLink', () => {
     mkdirSync(canonical);
     mkdirSync(platform);
     const link = path.join(platform, 'skill-a');
-    symlinkSync(canonical, link, 'dir');
+    symlinkSync(canonical, link, process.platform === 'win32' ? 'junction' : 'dir');
     expect(isManagedLink(link, canonical)).toBe(true);
   });
 
@@ -51,7 +51,7 @@ describe('isManagedLink', () => {
     mkdirSync(other);
     mkdirSync(platform);
     const link = path.join(platform, 'skill-c');
-    symlinkSync(other, link, 'dir');
+    symlinkSync(other, link, process.platform === 'win32' ? 'junction' : 'dir');
     expect(isManagedLink(link, canonical)).toBe(false);
   });
 

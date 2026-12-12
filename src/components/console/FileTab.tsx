@@ -90,8 +90,9 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
   );
 
   const handleRollback = async (diff: Record<string, unknown>) => {
+    if (!window.confirm(t('console.confirmRestore'))) return;
     try {
-      const { ok } = await fvApi.rollback(String(diff.file_path));
+      const { ok } = await fvApi.rollback(Number(diff.id));
       if (ok) {
         toast.success(t('console.rolledBack', { path: String(diff.file_path) }));
         void useConsoleStore.getState().loadTree();
@@ -141,12 +142,12 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
                 <div key={Number(d.id)} className="border border-card-border rounded-lg overflow-hidden">
                   <div className="flex items-center justify-between px-2 py-1 bg-primary/5 text-[10px] text-muted">
                     <span>#{Number(d.id)}</span>
-                    <button
+                    {d.can_restore ? <button
                       onClick={() => void handleRollback(d)}
                       className="inline-flex items-center gap-1 text-primary hover:text-accent"
                     >
                       <RotateCcw className="w-3 h-3" /> {t('console.rollback')}
-                    </button>
+                    </button> : <span className="text-xs text-muted">{t('console.cannotRestore')}</span>}
                   </div>
                   <pre className="text-[10px] p-2 overflow-auto max-h-40">
                     {String(d.diff_content).split('\n').map((line, i) => (
@@ -168,6 +169,9 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
 export function FileTab() {
   const tree = useConsoleStore((s) => s.tree);
   const treeRoot = useConsoleStore((s) => s.treeRoot);
+  const treeRoots = useConsoleStore((s) => s.treeRoots);
+  const treeError = useConsoleStore((s) => s.treeError);
+  const loadTree = useConsoleStore((s) => s.loadTree);
   const selectedFile = useConsoleStore((s) => s.selectedFile);
   const setSelectedFile = useConsoleStore((s) => s.setSelectedFile);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -202,11 +206,16 @@ export function FileTab() {
             {t('console.collapseAll')}
           </button>
         </div>
-        <p className="px-2 pb-1 text-[10px] text-muted truncate" title={treeRoot}>{treeRoot}</p>
+        {treeRoots.length > 1 ? (
+          <select aria-label={t('console.chooseWorkspace')} className="glass-input mx-2 mb-2 w-[calc(100%-1rem)] rounded p-1 text-xs"
+            value={treeRoot} onChange={(event) => void loadTree(event.target.value)}>
+            {treeRoots.map((root) => <option key={root} value={root}>{root}</option>)}
+          </select>
+        ) : <p className="px-2 pb-1 text-[10px] text-muted truncate" title={treeRoot}>{treeRoot}</p>}
         {tree?.map((n) => (
           <TreeItem key={n.path} node={n} depth={0} expanded={expanded} toggle={toggle} onSelect={setSelectedFile} />
         ))}
-        {!tree && <p className="text-xs text-muted p-2">{t('common.loading')}</p>}
+        {!tree && <p className="text-xs text-muted p-2">{treeError ?? t('common.loading')}</p>}
       </aside>
 
       {/* 文件网格 */}

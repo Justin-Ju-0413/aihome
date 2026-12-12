@@ -3,7 +3,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 // CONFIG_DIR 在模块加载时求值，须在 import 前设置 env（hoisted 回调只允许全局操作）
 vi.hoisted(() => {
-  process.env.AIHOME_CONFIG_DIR = `/tmp/ws-config-test-${process.pid}-${Math.random().toString(36).slice(2)}`;
+  const temp = process.env.TEMP ?? process.env.TMPDIR ?? '/tmp';
+  process.env.AIHOME_CONFIG_DIR = `${temp}/ws-config-test-${process.pid}-${Math.random().toString(36).slice(2)}`;
 });
 import {
   getWorkspaceConfig, saveWorkspaceConfig, validateWorkspaceConfig,

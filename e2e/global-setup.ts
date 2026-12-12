@@ -46,6 +46,15 @@ export default function globalSetup(): void {
   );
   fs.mkdirSync(repo, { recursive: true });
 
+  const legacyConsole = new DatabaseSync(path.join(syncRoot, 'legacy-console.db'));
+  legacyConsole.exec(`CREATE TABLE history (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, title TEXT NOT NULL,
+    description TEXT DEFAULT '', agent_id TEXT, file_path TEXT DEFAULT '',
+    created_at TEXT DEFAULT (datetime('now'))
+  )`);
+  legacyConsole.prepare('INSERT INTO history (type, title) VALUES (?, ?)').run('agent', 'Imported FileVision run');
+  legacyConsole.close();
+
   fs.rmSync(path.join(root, 'e2e', '.e2e-workbench'), { recursive: true, force: true });
 
   const usageRoot = path.join(root, 'e2e', '.e2e-usage');

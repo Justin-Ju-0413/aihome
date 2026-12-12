@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getWorkspaceConfig, saveWorkspaceConfig, validateWorkspaceConfig } from '@/lib/workspace-config';
 import { assertWritable } from '@/lib/readonly';
+import { requireConsoleOrigin } from '@/lib/fv/workspace';
 
 export async function GET() {
   try {
@@ -17,6 +18,7 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   try {
+    requireConsoleOrigin(request);
     await assertWritable();
     const body = await request.json();
     const config = await getWorkspaceConfig();
