@@ -325,6 +325,7 @@ async function countAssociatedFiles(
   if (!cache) return fresh();
 
   const key = await dirFingerprint(dirPath);
+  if (key === null) return fresh();
   const hit = cache.getDir(dirPath, key);
   if (hit) return { ...hit.count };
   const count = await fresh();
@@ -334,13 +335,17 @@ async function countAssociatedFiles(
 
 // 目录统计的失效键：组合 4 个统计子目录各自的 mtime。
 // 不能只用 dirPath 的 mtime——子目录内文件变化不会更新父目录 mtime。
-async function dirFingerprint(dirPath: string): Promise<number> {
+async function dirFingerprint(dirPath: string): Promise<number | null> {
+  // Directories changed within the filesystem timestamp granularity can have
+  // identical mtimes before and after a write. Cache only settled counts.
+  const settledBefore = Date.now() - 2000;
   const subs = ['scripts', 'references', 'assets', 'rules'];
   let fp = 0;
   for (const sub of subs) {
     let m = 0;
     try {
       m = Math.trunc((await stat(join(dirPath, sub))).mtimeMs);
+      if (m >= settledBefore) return null;
     } catch {
       m = 0;
     }
