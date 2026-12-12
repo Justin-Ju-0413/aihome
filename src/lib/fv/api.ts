@@ -13,6 +13,19 @@ import type {
   FvTemplate,
 } from '@/lib/fv/types';
 
+export type PreviewChange = {
+  id: number;
+  path: string;
+  kind: 'added' | 'modified' | 'deleted' | 'renamed' | 'unsupported';
+  state: 'pending' | 'applied' | 'discarded' | 'restored' | 'blocked';
+  diffId: number | null;
+  patch: string;
+};
+
+export class ConsoleError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
 /** /api/fv/* 的 fetch 封装（客户端） */
 
 export interface FvLaunchResult {
@@ -29,7 +42,7 @@ async function fvFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error((body as { error?: string }).error || `HTTP ${res.status}`);
+    throw new ConsoleError(res.status, (body as { error?: string }).error || `HTTP ${res.status}`);
   }
   return res.json();
 }
@@ -101,6 +114,9 @@ export const fvApi = {
   hermesAbort: (runId: string) => post<{ ok: boolean }>(`/api/fv/hermes/abort/${runId}`),
 
   run: (body: Record<string, unknown>) => post<FvLaunchResult>('/api/fv/run', body),
+  changes: (id: string) => fvFetch<{ mode: string; root: string; changes: PreviewChange[] }>('/api/fv/runs/' + id + '/changes'),
+  applyChange: (id: string, change: number) => post<{ ok: boolean; diffId: number }>('/api/fv/runs/' + id + '/changes/' + change + '/apply'),
+  discard: (id: string) => post<{ ok: boolean }>('/api/fv/runs/' + id + '/discard'),
   runExplain: (body: Record<string, unknown>) => post<Record<string, unknown>>('/api/fv/run/explain', body),
   runComposite: (body: Record<string, unknown>) => post<Record<string, unknown>>('/api/fv/run/composite', body),
   runCapabilities: () => fvFetch<Record<string, Record<string, unknown>>>('/api/fv/run/capabilities'),

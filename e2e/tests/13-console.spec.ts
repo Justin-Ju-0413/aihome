@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { chmodSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, existsSync, realpathSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const fixtureRoot = path.resolve('e2e/.e2e-sync');
@@ -99,4 +99,65 @@ test('Console presents the WorkBuddy desktop configuration state', async ({ page
   await page.getByTestId('console-provider').selectOption('workbuddy');
   await expect(page.getByTestId('workbuddy-connection')).toContainText(/local configuration|配置 WorkBuddy/);
   await expect(page.getByTestId('match-execute')).toBeDisabled();
+});
+
+test('isolated preview survives reload and applies, discards and restores selected files', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', err => errors.push(err.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+  page.on('dialog', dialog => { void dialog.accept(); });
+  await page.addInitScript(() => localStorage.setItem('aihome.lang', 'zh'));
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto('/console?tab=match');
+  await expect(page).toHaveTitle(/AIHome/);
+  await page.getByTestId('console-provider').selectOption('codex');
+  await page.getByTestId('match-task').fill('更新项目记录，并新增一份说明文件。');
+  await page.getByTestId('task-target').fill('record.txt');
+  await page.getByTestId('generate-preview').click();
+  const changes = page.getByTestId('change-item');
+  await expect(changes).toHaveCount(2);
+  await expect(page.getByTestId('console-run-status')).toHaveText('已完成');
+  const file = path.join(workspace, 'record.txt');
+  const added = path.join(workspace, 'new.txt');
+  expect(readFileSync(file, 'utf8')).toBe('Original project file\n');
+  expect(existsSync(added)).toBe(false);
+  await page.reload();
+  await expect(changes.first()).toContainText('+Reviewed change');
+  await expect(page.locator('nextjs-portal')).toHaveCount(0);
+  for (const [width, height] of [[1440, 1050], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.getByTestId('change-review').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByTestId('apply-file').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    if (process.env.AIHOME_QA_IMAGES) {
+      await page.screenshot({ path: path.join(process.env.AIHOME_QA_IMAGES, 'review-' + width + '.png'), animations: 'disabled' });
+    }
+  }
+  await page.getByTestId('apply-file').first().click();
+  await expect(page.getByTestId('restore-file')).toBeVisible();
+  expect(readFileSync(file, 'utf8')).toBe('Reviewed change\n');
+  await page.getByTestId('discard-changes').click();
+  await expect(changes.last()).toContainText('已放弃');
+  expect(existsSync(added)).toBe(false);
+  await page.getByTestId('restore-file').click();
+  await expect(changes.first()).toContainText('已恢复');
+  expect(readFileSync(file, 'utf8')).toBe('Original project file\n');
+  expect(errors).toEqual([]);
+});
+
+test('selected-text previews expose the summary separately from the discardable candidate', async ({ request }) => {
+  const response = await request.post('/api/fv/run', { data: {
+    provider: 'codex', mode: 'preview', cwd: workspace, task: 'structured-sample', target: 'record.txt',
+  } });
+  const route = '/api/fv/runs/' + (await response.json()).runId;
+  await expect.poll(async () => (await (await request.get(route + '/output')).json()).status).toBe('completed');
+  const output = await (await request.get(route + '/output')).json();
+  expect(output.reply).toBe('A structured response');
+  expect(JSON.stringify(output.lines)).not.toContain('structured candidate');
+  const changes = await (await request.get(route + '/changes')).json();
+  expect(changes.changes[0].patch).toContain('+structured candidate');
+  expect((await request.post(route + '/discard')).ok()).toBe(true);
+  expect(await (await request.get(route + '/changes')).text()).not.toContain('structured candidate');
+  expect(readFileSync(path.join(workspace, 'record.txt'), 'utf8')).toBe('Original project file\n');
 });

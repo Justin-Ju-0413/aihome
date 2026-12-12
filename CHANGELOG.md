@@ -13,6 +13,8 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+- Codex 修改预览在独立副本中生成，支持逐文件审阅、应用、放弃和恢复。写回时复核工作区、路径与内容指纹。
+
 - Windows Console 增加 Codex 只读任务、DSH 与 WorkBuddy 接入、工作区选择、持久化结果及按差异恢复。普通 Windows 账户使用目录联接，遇到非托管链接时提示冲突。
 - 新增 Windows CI、Vault 文件访问权限检查和独立的真实 Codex 验收脚本。
 

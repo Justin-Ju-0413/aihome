@@ -24,16 +24,16 @@ export function TopNav() {
   const { t, lang, setLang } = useI18n();
 
   return (
-    <nav className="sticky top-0 z-40 glass-nav border-b border-divider px-6 py-3">
-      <div className="flex items-center justify-between max-w-7xl mx-auto">
+    <nav className="sticky top-0 z-40 glass-nav border-b border-divider px-3 sm:px-6 py-3">
+      <div className="flex min-w-0 items-center justify-between gap-3 max-w-7xl mx-auto">
         {/* Logo - Left */}
         <Link href="/" className="flex items-center gap-2">
           <span className="font-heading text-2xl font-bold text-primary tracking-tight">AIHome</span>
         </Link>
 
         {/* Navigation + language switch - Right */}
-        <div className="flex items-center gap-6">
-          <ul className="flex items-center gap-8">
+        <div className="flex min-w-0 items-center gap-3 lg:gap-6">
+          <ul className="flex min-w-0 items-center gap-4 xl:gap-8 overflow-x-auto whitespace-nowrap py-1.5">
             {navItems.map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
 
@@ -58,7 +58,7 @@ export function TopNav() {
 
           {/* 中 / EN 语言切换 */}
           <div
-            className="flex items-center gap-1 text-xs rounded-md border border-card-border px-1.5 py-1"
+            className="flex shrink-0 items-center gap-1 text-xs rounded-md border border-card-border px-1.5 py-1"
             data-testid="lang-switch"
           >
             <button
