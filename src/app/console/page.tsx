@@ -16,8 +16,10 @@ import { DashboardTab } from '@/components/console/DashboardTab';
 import { HermesTab } from '@/components/console/HermesTab';
 import { MatchTab } from '@/components/console/MatchTab';
 import { HistoryTab } from '@/components/console/HistoryTab';
+import { IntegrationsTab } from '@/components/console/IntegrationsTab';
 import { SettingsDrawer } from '@/components/console/SettingsDrawer';
 import { CreateAgentModal } from '@/components/console/CreateAgentModal';
+import { Network } from 'lucide-react';
 
 const TABS: Array<{ id: ConsoleTab; labelKey: DictKey; icon: typeof Bot }> = [
   { id: 'files', labelKey: 'tab.files', icon: FolderTree },
@@ -27,6 +29,7 @@ const TABS: Array<{ id: ConsoleTab; labelKey: DictKey; icon: typeof Bot }> = [
   { id: 'hermes', labelKey: 'console.hermes', icon: Sparkles },
   { id: 'match', labelKey: 'tab.match', icon: Wand2 },
   { id: 'history', labelKey: 'tab.history', icon: History },
+  { id: 'integrations', labelKey: 'tab.integrations', icon: Network },
 ];
 
 export default function ConsolePage() {
@@ -189,6 +192,7 @@ export default function ConsolePage() {
         {store.activeTab === 'hermes' && <HermesTab />}
         {store.activeTab === 'match' && <MatchTab />}
         {store.activeTab === 'history' && <HistoryTab />}
+        {store.activeTab === 'integrations' && <IntegrationsTab />}
       </div>
 
       {store.settingsOpen && <SettingsDrawer />}

@@ -134,4 +134,4 @@ export interface FvEvent {
   [key: string]: unknown;
 }
 
-export type ConsoleTab = 'files' | 'agents' | 'pipelines' | 'dashboard' | 'hermes' | 'match' | 'history';
+export type ConsoleTab = 'files' | 'agents' | 'pipelines' | 'dashboard' | 'hermes' | 'match' | 'history' | 'integrations';
