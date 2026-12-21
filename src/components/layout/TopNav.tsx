@@ -10,6 +10,7 @@ const navItems: Array<{ href: string; labelKey: DictKey; testId: string }> = [
   { href: '/board', labelKey: 'nav.board', testId: 'nav-board' },
   { href: '/graph', labelKey: 'nav.graph', testId: 'nav-graph' },
   { href: '/agents', labelKey: 'nav.agents', testId: 'nav-agents' },
+  { href: '/marketplace', labelKey: 'nav.marketplace', testId: 'nav-marketplace' },
   { href: '/usage', labelKey: 'nav.usage', testId: 'nav-usage' },
   { href: '/workbench', labelKey: 'nav.workbench', testId: 'nav-workbench' },
   { href: '/sync', labelKey: 'nav.sync', testId: 'nav-sync' },

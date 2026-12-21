@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { readFile, writeFile, stat } from 'fs/promises';
+import { readFile, writeFile, stat, mkdir } from 'fs/promises';
+import { dirname } from 'path';
 import { getWorkspaceConfig } from '@/lib/workspace-config';
 import { isExistingPathWithinWorkspace, isWritablePathWithinWorkspace } from '@/lib/path-security';
 import { readJsonBody, jsonError, handleRouteError } from '@/lib/api-response';
@@ -55,7 +56,9 @@ export async function PUT(request: NextRequest) {
         return jsonError('Path is a directory', 400, 'IS_DIRECTORY');
       }
     } catch {
-      // 目标不存在：允许新文件
+      // 目标不存在：允许新文件，确保目录存在
+      const dir = dirname(path);
+      await mkdir(dir, { recursive: true });
     }
 
     await writeFile(path, content, 'utf-8');

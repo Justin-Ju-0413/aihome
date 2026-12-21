@@ -107,6 +107,7 @@ export const commonEn = {
   'nav.board': 'BOARD',
   'nav.graph': 'GRAPH',
   'nav.agents': 'AGENTS',
+  'nav.marketplace': 'MARKETPLACE',
   'nav.usage': 'USAGE',
   'nav.workbench': 'WORKBENCH',
   'nav.sync': 'SYNC',
