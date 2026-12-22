@@ -67,7 +67,7 @@ import { getPlatformPaths, findFirstExisting, expandPath } from './path-utils';
  *
  * 10. ID Uniqueness
  *     - Input: Two files with same name in different directories
- *     - Expected: Different IDs generated (base64 encoding includes path context)
+ *     - Expected: Different IDs generated (full base64url encoding of the filename identity)
  *     - Verifies: No ID collisions
  */
 export class WindsurfScanner implements IDEScanner {
@@ -158,7 +158,7 @@ export class WindsurfScanner implements IDEScanner {
 
             if (config.name || config.cascade) {
               agents.push({
-                id: `windsurf-cascade-${Buffer.from(file).toString('base64').substring(0, 16)}`,
+                id: `windsurf-cascade-${Buffer.from(file).toString('base64url')}`,
                 name: config.name || config.cascade || file.replace(/\.(json|ya?ml)$/, ''),
                 description: config.description || `Windsurf cascade from ${file}`,
                 type: 'cascade',
@@ -195,7 +195,7 @@ export class WindsurfScanner implements IDEScanner {
             const config = JSON.parse(content);
 
             agents.push({
-              id: `windsurf-agent-${Buffer.from(file).toString('base64').substring(0, 16)}`,
+              id: `windsurf-agent-${Buffer.from(file).toString('base64url')}`,
               name: config.name || file.replace('.json', ''),
               description: config.description || config.prompt || 'Windsurf agent configuration',
               type: 'agent',
@@ -239,7 +239,7 @@ export class WindsurfScanner implements IDEScanner {
         for (const cascade of cascades) {
           if (cascade.enabled !== false) {
             agents.push({
-              id: `windsurf-settings-cascade-${Buffer.from(cascade.name).toString('base64').substring(0, 16)}`,
+              id: `windsurf-settings-cascade-${Buffer.from(cascade.name).toString('base64url')}`,
               name: cascade.name,
               description: cascade.description || `Cascade from settings: ${cascade.name}`,
               type: 'cascade',
@@ -260,7 +260,7 @@ export class WindsurfScanner implements IDEScanner {
 
         for (const agent of agentsConfig) {
           agents.push({
-            id: `windsurf-settings-agent-${Buffer.from(agent.name).toString('base64').substring(0, 16)}`,
+            id: `windsurf-settings-agent-${Buffer.from(agent.name).toString('base64url')}`,
             name: agent.name,
             description: agent.description || agent.instructions || 'Agent from settings',
             type: 'agent',

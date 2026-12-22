@@ -9,20 +9,22 @@ export function AnalyticsPanel() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadMetrics();
+    let cancelled = false;
+    fetch('/api/monitoring?action=metrics')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setMetrics(data.metrics || []);
+      })
+      .catch((error) => {
+        console.error('Failed to load metrics:', error);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  async function loadMetrics() {
-    try {
-      const res = await fetch('/api/monitoring?action=metrics');
-      const data = await res.json();
-      setMetrics(data.metrics || []);
-    } catch (error) {
-      console.error('Failed to load metrics:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   if (isLoading) {
     return (

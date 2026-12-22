@@ -1,4 +1,5 @@
 import type { RecommendationContext, AgentRecommendation, ScoringFactors } from './types';
+import type { AgentMetrics } from '../monitoring/types';
 import { MonitoringCollector } from '../monitoring/collector';
 
 /**
@@ -19,7 +20,7 @@ export class RecommendationEngine {
     const scored = metrics.map(metric => {
       const factors = this.calculateScoringFactors(metric, context);
       const score = this.calculateFinalScore(factors);
-      const reasons = this.generateReasons(factors, metric.agentName);
+      const reasons = this.generateReasons(factors);
 
       return {
         agentId: metric.agentId,
@@ -40,7 +41,7 @@ export class RecommendationEngine {
    * Calculate scoring factors for an agent
    */
   private static calculateScoringFactors(
-    metric: any,
+    metric: AgentMetrics,
     context: RecommendationContext
   ): ScoringFactors {
     // Context match: analyze agent name against context
@@ -173,7 +174,7 @@ export class RecommendationEngine {
   /**
    * Generate human-readable reasons for recommendation
    */
-  private static generateReasons(factors: ScoringFactors, agentName: string): string[] {
+  private static generateReasons(factors: ScoringFactors): string[] {
     const reasons: string[] = [];
 
     if (factors.contextMatch > 0.5) {

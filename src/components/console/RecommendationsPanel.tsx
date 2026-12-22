@@ -9,20 +9,22 @@ export function RecommendationsPanel() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadRecommendations();
+    let cancelled = false;
+    fetch('/api/recommendations')
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled) setRecommendations(data.recommendations || []);
+      })
+      .catch((error) => {
+        console.error('Failed to load recommendations:', error);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
-
-  async function loadRecommendations() {
-    try {
-      const res = await fetch('/api/recommendations');
-      const data = await res.json();
-      setRecommendations(data.recommendations || []);
-    } catch (error) {
-      console.error('Failed to load recommendations:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   if (isLoading) {
     return (

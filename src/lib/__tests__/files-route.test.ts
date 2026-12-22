@@ -96,6 +96,32 @@ describe('PUT /api/files', () => {
     await expect(res.json()).resolves.toMatchObject({ code: 'IS_DIRECTORY' });
   });
 
+  it('writes a nested new file and creates missing intermediate directories', async () => {
+    mockConfig([root]);
+    const target = path.join(root, 'marketplace-imports', 'tpl-1', 'AGENTS.md');
+    const res = await PUT(req('http://x/api/files', {
+      method: 'PUT',
+      body: JSON.stringify({ path: target, content: 'nested' }),
+      headers: { 'content-type': 'application/json' },
+    }));
+    expect(res.status).toBe(200);
+    expect(fs.readFileSync(target, 'utf-8')).toBe('nested');
+  });
+
+  it('returns 403 for a nested new path through an escaping symlink', async () => {
+    mockConfig([root]);
+    const link = path.join(root, 'escape-nested-link');
+    fs.symlinkSync(path.dirname(root), link, process.platform === 'win32' ? 'junction' : 'dir');
+    const target = path.join(link, 'escaped-import', 'AGENTS.md');
+    const res = await PUT(req('http://x/api/files', {
+      method: 'PUT',
+      body: JSON.stringify({ path: target, content: 'x' }),
+      headers: { 'content-type': 'application/json' },
+    }));
+    expect(res.status).toBe(403);
+    expect(fs.existsSync(path.join(path.dirname(root), 'escaped-import', 'AGENTS.md'))).toBe(false);
+  });
+
   it('returns 403 for writes outside workspace', async () => {
     mockConfig([root]);
     const res = await PUT(req('http://x/api/files', {

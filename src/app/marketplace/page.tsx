@@ -59,7 +59,10 @@ export default function MarketplacePage() {
       const { template: templateData } = await response.json();
 
       // Get workspace config to determine target path
-      const workspaceRes = await fetch('/api/workspace/config');
+      const workspaceRes = await fetch('/api/workspace');
+      if (!workspaceRes.ok) {
+        throw new Error('Failed to load workspace configuration');
+      }
       const { paths } = await workspaceRes.json();
 
       if (!paths || paths.length === 0) {

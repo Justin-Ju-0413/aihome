@@ -230,6 +230,59 @@ steps: build, test, deploy`;
     expect(result[0].id).not.toBe(result[1].id);
   });
 
+  it('should not collide when filenames share the same prefix', async () => {
+    const agentsDir = join(testDir, 'agents');
+    await mkdir(agentsDir, { recursive: true });
+
+    await writeFile(
+      join(agentsDir, 'code-review-frontend.json'),
+      JSON.stringify({ name: 'Frontend Reviewer', description: 'Reviews frontend' })
+    );
+    await writeFile(
+      join(agentsDir, 'code-review-backend.json'),
+      JSON.stringify({ name: 'Backend Reviewer', description: 'Reviews backend' })
+    );
+
+    const result = await scanner.scan();
+
+    expect(result).toHaveLength(2);
+    expect(new Set(result.map((a) => a.id)).size).toBe(2);
+  });
+
+  it('should not collide for cascades or settings entries with shared prefixes', async () => {
+    const cascadesDir = join(testDir, 'cascades');
+    const userDir = join(testDir, 'User');
+    await mkdir(cascadesDir, { recursive: true });
+    await mkdir(userDir, { recursive: true });
+
+    await writeFile(
+      join(cascadesDir, 'code-review-frontend.json'),
+      JSON.stringify({ name: 'Frontend Cascade', cascade: 'fe' })
+    );
+    await writeFile(
+      join(cascadesDir, 'code-review-backend.json'),
+      JSON.stringify({ name: 'Backend Cascade', cascade: 'be' })
+    );
+    await writeFile(
+      join(userDir, 'settings.json'),
+      JSON.stringify({
+        'windsurf.cascades': [
+          { name: 'settings-cascade-frontend', enabled: true },
+          { name: 'settings-cascade-backend', enabled: true },
+        ],
+        'windsurf.agents': [
+          { name: 'settings-agent-frontend' },
+          { name: 'settings-agent-backend' },
+        ],
+      })
+    );
+
+    const result = await scanner.scan();
+
+    expect(result).toHaveLength(6);
+    expect(new Set(result.map((a) => a.id)).size).toBe(6);
+  });
+
   it('should include source path for traceability', async () => {
     const cascadesDir = join(testDir, 'cascades');
     await mkdir(cascadesDir, { recursive: true });

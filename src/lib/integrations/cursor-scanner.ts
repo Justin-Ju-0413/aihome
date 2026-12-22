@@ -75,7 +75,7 @@ export class CursorScanner implements IDEScanner {
 
         for (const agent of customAgents) {
           agents.push({
-            id: `cursor-custom-${Buffer.from(agent.name).toString('base64').substring(0, 16)}`,
+            id: `cursor-custom-${Buffer.from(agent.name).toString('base64url')}`,
             name: agent.name,
             description: agent.description || 'Custom Cursor agent',
             type: 'agent',

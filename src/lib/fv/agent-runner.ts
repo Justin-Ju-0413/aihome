@@ -17,6 +17,7 @@ import { taskCredentials } from '@/lib/center/profiles';
 import { selectedContext } from './project-text';
 import { trackActivity } from './launcher-activity';
 import { HttpError } from '@/lib/api-response';
+import { MonitoringCollector } from '@/lib/monitoring/collector';
 
 /** 对外门面：进程生命周期 + 全量 re-export（API 面不变）。 */
 
@@ -33,6 +34,33 @@ export const activeProcesses = new Map<string, ChildProcess>();
 
 /** 用户主动停止的 agent：close 晚到时不得把 stopped 覆盖为 completed/error */
 const stopRequested = new Set<string>();
+
+/** agentId -> 正在进行的监控记录 id；启动时登记，完成/失败/停止时结案，保证每次执行只记一次 */
+const activeInvocations = new Map<string, string>();
+
+function beginInvocation(agent: AgentRow): void {
+  try {
+    const id = MonitoringCollector.startInvocation({
+      agentId: String(agent.id),
+      agentName: agent.name,
+      metadata: { provider: agent.provider },
+    });
+    activeInvocations.set(String(agent.id), id);
+  } catch (err) {
+    console.error('Failed to record monitoring invocation start:', err);
+  }
+}
+
+function finishInvocation(agentId: string, success: boolean, error?: string): void {
+  const id = activeInvocations.get(agentId);
+  if (!id) return;
+  activeInvocations.delete(agentId);
+  try {
+    MonitoringCollector.endInvocation(id, success, error);
+  } catch (err) {
+    console.error('Failed to record monitoring invocation end:', err);
+  }
+}
 
 export function createAgent(input: {
   name: string;
@@ -143,6 +171,7 @@ export function startAgent(agentId: string, options: { account?:string; model?: 
   delete env.AIHOME_TASK_TOKEN;
   if (connection) Object.assign(env, connection.env);
   const redact = (line:string) => connection ? line.split(connection.env.AIHOME_TASK_TOKEN).join('[redacted]') : line;
+  beginInvocation(agent);
   let proc: ReturnType<typeof spawn>;
   try {
     proc = spawn(cmd, args, { cwd: preview?.stage ?? cwd, env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
@@ -265,6 +294,7 @@ export function startAgent(agentId: string, options: { account?:string; model?: 
     // 用户主动停止：SIGTERM 已发、状态已置 stopped，close 晚到时保持 stopped
     if (stopRequested.has(agentId)) {
       stopRequested.delete(agentId);
+      finishInvocation(agentId, false, 'stopped');
       stmts.updateAgentStatus({ id: agentId, status: 'stopped', progress: 0, currentStep: 0,
         finishedAt: new Date().toISOString(), tokenUsage: 0 });
       preview?.clean();
@@ -301,6 +331,7 @@ export function startAgent(agentId: string, options: { account?:string; model?: 
       id: agentId, status: finalStatus, progress: 100,
       currentStep: allSteps.length, finishedAt: new Date().toISOString(), tokenUsage: tokenCount,
     });
+    finishInvocation(agentId, finalStatus === 'completed', finalStatus === 'completed' ? undefined : finalStatus);
 
     trackedFiles.forEach((fp) => generateDiff(agentId, fp));
 
@@ -357,6 +388,7 @@ function recordSpawnFailure(agent: AgentRow, err: unknown): void {
   const error = (err as NodeJS.ErrnoException).code === 'ENOENT'
     ? `${agent.provider} CLI was not found. Set its executable path in Console settings.`
     : `Could not start ${agent.provider}: ${err instanceof Error ? err.message : 'process error'}`;
+  finishInvocation(agentId, false, error);
   stmts.updateAgentStatus({
     id: agentId, status: 'error', progress: 0, currentStep: 0, finishedAt: new Date().toISOString(), tokenUsage: 0,
   });

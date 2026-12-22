@@ -3,14 +3,25 @@ import { homedir } from 'os';
 import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'fs';
 import type { AgentInvocation, AgentMetrics } from './types';
 
-// Monitoring data storage using JSON files
-const AIHOME_DIR = join(homedir(), '.aihome');
-const INVOCATIONS_FILE = join(AIHOME_DIR, 'invocations.json');
-const METRICS_FILE = join(AIHOME_DIR, 'metrics.json');
+// Monitoring data storage using JSON files.
+// AIHOME_MONITORING_DIR redirects tests/e2e to a temp directory (production default: ~/.aihome).
+function monitoringDir(): string {
+  return process.env.AIHOME_MONITORING_DIR ?? join(homedir(), '.aihome');
+}
 
-// Ensure directory exists
-if (!existsSync(AIHOME_DIR)) {
-  mkdirSync(AIHOME_DIR, { recursive: true });
+function invocationsFile(): string {
+  return join(monitoringDir(), 'invocations.json');
+}
+
+function metricsFile(): string {
+  return join(monitoringDir(), 'metrics.json');
+}
+
+function ensureDir(): void {
+  const dir = monitoringDir();
+  if (!existsSync(dir)) {
+    mkdirSync(dir, { recursive: true });
+  }
 }
 
 interface StorageData {
@@ -24,12 +35,14 @@ export function getMonitoringData(): StorageData {
   if (cache) return cache;
 
   try {
-    const invocations = existsSync(INVOCATIONS_FILE)
-      ? JSON.parse(readFileSync(INVOCATIONS_FILE, 'utf-8'))
+    const invocationsPath = invocationsFile();
+    const metricsPath = metricsFile();
+    const invocations = existsSync(invocationsPath)
+      ? JSON.parse(readFileSync(invocationsPath, 'utf-8'))
       : [];
 
-    const metrics = existsSync(METRICS_FILE)
-      ? JSON.parse(readFileSync(METRICS_FILE, 'utf-8'))
+    const metrics = existsSync(metricsPath)
+      ? JSON.parse(readFileSync(metricsPath, 'utf-8'))
       : {};
 
     cache = { invocations, metrics };
@@ -50,7 +63,8 @@ export function saveInvocation(invocation: AgentInvocation) {
     data.invocations = data.invocations.slice(-1000);
   }
 
-  writeFileSync(INVOCATIONS_FILE, JSON.stringify(data.invocations, null, 2));
+  ensureDir();
+  writeFileSync(invocationsFile(), JSON.stringify(data.invocations, null, 2));
   cache = data;
 }
 
@@ -60,7 +74,8 @@ export function updateInvocation(id: string, updates: Partial<AgentInvocation>) 
 
   if (invocation) {
     Object.assign(invocation, updates);
-    writeFileSync(INVOCATIONS_FILE, JSON.stringify(data.invocations, null, 2));
+    ensureDir();
+    writeFileSync(invocationsFile(), JSON.stringify(data.invocations, null, 2));
     cache = data;
   }
 }
@@ -69,7 +84,8 @@ export function saveMetrics(agentId: string, metrics: AgentMetrics) {
   const data = getMonitoringData();
   data.metrics[agentId] = metrics;
 
-  writeFileSync(METRICS_FILE, JSON.stringify(data.metrics, null, 2));
+  ensureDir();
+  writeFileSync(metricsFile(), JSON.stringify(data.metrics, null, 2));
   cache = data;
 }
 
@@ -101,7 +117,7 @@ export function clearOldData(daysOld: number = 30) {
     i => new Date(i.startTime).getTime() > cutoff
   );
 
-  writeFileSync(INVOCATIONS_FILE, JSON.stringify(data.invocations, null, 2));
+  ensureDir();
+  writeFileSync(invocationsFile(), JSON.stringify(data.invocations, null, 2));
   cache = data;
 }
-

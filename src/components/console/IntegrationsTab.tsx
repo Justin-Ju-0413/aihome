@@ -7,12 +7,12 @@ import type { IntegrationStatus, ScanResult, DiscoveredAgent } from '@/lib/integ
 export function IntegrationsTab() {
   const [status, setStatus] = useState<IntegrationStatus | null>(null);
   const [results, setResults] = useState<ScanResult[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   async function loadStatus() {
-    setIsLoading(true);
     try {
       const res = await fetch('/api/integrations?action=status');
+      if (!res.ok) throw new Error('Failed to load integration status');
       const data = await res.json();
       setStatus(data);
     } catch (error) {
@@ -23,8 +23,24 @@ export function IntegrationsTab() {
   }
 
   useEffect(() => {
-    void loadStatus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    fetch('/api/integrations?action=status')
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load integration status');
+        return res.json();
+      })
+      .then((data) => {
+        if (!cancelled) setStatus(data);
+      })
+      .catch((error) => {
+        console.error('Failed to load integration status:', error);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function scanAll() {
@@ -65,7 +81,8 @@ export function IntegrationsTab() {
   async function importAgent(agent: DiscoveredAgent) {
     try {
       // Import to workspace (similar to marketplace import)
-      const workspaceRes = await fetch('/api/workspace/config');
+      const workspaceRes = await fetch('/api/workspace');
+      if (!workspaceRes.ok) throw new Error('Failed to load workspace configuration');
       const { paths } = await workspaceRes.json();
 
       if (!paths || paths.length === 0) {
@@ -74,7 +91,10 @@ export function IntegrationsTab() {
       }
 
       const basePath = paths[0];
-      const targetPath = `${basePath}/imported-agents/${agent.source}/${agent.id}.md`;
+      // 每个导入使用独立目录 + 扫描器识别的文件名，重新扫描后才能被工作区发现
+      const safeId = String(agent.id).replace(/[^a-zA-Z0-9._-]/g, '_');
+      const fileName = agent.type === 'skill' ? 'SKILL.md' : 'AGENTS.md';
+      const targetPath = `${basePath}/imported-agents/${agent.source}/${safeId}/${fileName}`;
 
       // Create content from agent
       const content = `# ${agent.name}
@@ -87,11 +107,15 @@ Original Path: ${agent.sourcePath}
 ${agent.config ? JSON.stringify(agent.config, null, 2) : ''}
 `;
 
-      await fetch('/api/files', {
+      const writeRes = await fetch('/api/files', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ path: targetPath, content }),
       });
+      if (!writeRes.ok) {
+        const error = await writeRes.json().catch(() => ({}));
+        throw new Error(error.error || 'Failed to write file');
+      }
 
       alert(`成功导入 ${agent.name}！`);
 

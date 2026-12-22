@@ -9,22 +9,27 @@ export function HealthPanel() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let cancelled = false;
+    const loadHealth = () => {
+      fetch('/api/monitoring?action=health')
+        .then((res) => res.json())
+        .then((data) => {
+          if (!cancelled) setHealth(data);
+        })
+        .catch((error) => {
+          console.error('Failed to load health:', error);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoading(false);
+        });
+    };
     loadHealth();
     const interval = setInterval(loadHealth, 30000); // Refresh every 30s
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
-
-  async function loadHealth() {
-    try {
-      const res = await fetch('/api/monitoring?action=health');
-      const data = await res.json();
-      setHealth(data);
-    } catch (error) {
-      console.error('Failed to load health:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  }
 
   if (isLoading || !health) {
     return (

@@ -14,6 +14,8 @@ export default defineConfig({
       AIHOME_SCAN_CACHE_DIR: path.join(os.tmpdir(), `aihome-vitest-scan-cache-${process.pid}-${Date.now()}`),
       // 隔离工作区配置：避免本地 .aihome/config.json 影响依赖默认工作区（<repo>/data）的测试
       AIHOME_CONFIG_DIR: path.join(os.tmpdir(), `aihome-vitest-config-${process.pid}-${Date.now()}`),
+      // 隔离监控数据（invocations.json / metrics.json）：测试不写入真实 ~/.aihome
+      AIHOME_MONITORING_DIR: path.join(os.tmpdir(), `aihome-vitest-monitoring-${process.pid}-${Date.now()}`),
     },
   },
   resolve: {
