@@ -61,14 +61,14 @@ function RunOutputPanel({ runId, onAbort }: { runId: string; onAbort: () => void
   }, [lines]);
 
   return (
-    <div className="mt-4 border border-card-border rounded-lg overflow-hidden glass-panel">
-      <div className="flex items-center justify-between px-3 py-2 bg-primary/5 border-b border-card-border">
-        <span className="text-xs font-medium text-heading">{t('console.realTimeOutput', { id: runId.slice(0, 8) })}</span>
-        <button onClick={onAbort} className="inline-flex items-center gap-1 px-2 py-1 rounded bg-rose-50 text-rose-600 text-xs hover:bg-rose-100">
-          <Square className="w-3 h-3" /> {t('common.terminate')}
+    <div className="mt-4 panel overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 bg-primary/5 border-b border-divider">
+        <span className="data text-xs font-medium text-heading">{t('console.realTimeOutput', { id: runId.slice(0, 8) })}</span>
+        <button onClick={onAbort} className="btn btn-danger px-2 py-1 text-xs">
+          <Square className="h-3 w-3" /> {t('common.terminate')}
         </button>
       </div>
-      <pre className="text-xs p-3 overflow-auto max-h-96 whitespace-pre-wrap text-text-body font-mono">
+      <pre className="panel-inset border-0 rounded-none data text-xs p-3 overflow-auto max-h-96 whitespace-pre-wrap text-text-body leading-relaxed">
         {lines.length === 0 ? t('console.waitingOutput') : lines.join('\n')}
       </pre>
       <div ref={bottomRef} />
@@ -162,7 +162,7 @@ export function MatchTab() {
           <button
             key={q.labelKey}
             onClick={() => setTask(t(q.taskKey))}
-            className="px-3 py-1.5 rounded-full text-xs border border-card-border text-text-body hover:bg-primary/5 hover:text-primary"
+            className="px-3 py-1.5 rounded-full text-xs border border-card-border text-text-body hover:border-primary/40 hover:text-primary transition-colors"
           >
             {t(q.labelKey)}
           </button>
@@ -174,58 +174,58 @@ export function MatchTab() {
         onChange={(e) => setTask(e.target.value)}
         rows={4}
         placeholder={t('console.taskPlaceholder')}
-        className="w-full px-3 py-2 border border-card-border rounded-lg glass-input text-sm text-text-body focus:outline-none focus:ring-2 focus:ring-accent"
+        className="field w-full px-3 py-2 text-sm text-text-body placeholder:text-muted focus:outline-none"
         data-testid="match-task"
       />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
-        <select value={provider} onChange={(e) => setProvider(e.target.value)} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input">
+        <select value={provider} onChange={(e) => setProvider(e.target.value)} className="field px-2 py-1.5 text-xs text-text-body focus:outline-none">
           <option value="">{t('console.autoDispatch')}</option>
           <option value="claude">Claude</option>
           <option value="codex">Codex</option>
           <option value="hermes">Hermes</option>
         </select>
-        <input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('console.modelPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
-        <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder={t('console.matchTargetPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
-        <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t('console.skillHermes')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
-        <input value={cwd} onChange={(e) => setCwd(e.target.value)} placeholder={t('console.workdirPlaceholder')} className="px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
+        <input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('console.modelPlaceholder')} className="field px-2 py-1.5 text-xs text-text-body placeholder:text-muted focus:outline-none" />
+        <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder={t('console.matchTargetPlaceholder')} className="field px-2 py-1.5 text-xs text-text-body placeholder:text-muted focus:outline-none" />
+        <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t('console.skillHermes')} className="field px-2 py-1.5 text-xs text-text-body placeholder:text-muted focus:outline-none" />
+        <input value={cwd} onChange={(e) => setCwd(e.target.value)} placeholder={t('console.workdirPlaceholder')} className="field px-2 py-1.5 text-xs text-text-body placeholder:text-muted focus:outline-none" />
       </div>
 
       <div className="flex gap-2">
         <button
           onClick={() => void analyze()}
           disabled={explaining}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-card-border text-sm text-text-body hover:bg-primary/5 disabled:opacity-50"
+          className="btn btn-ghost"
           data-testid="match-analyze"
         >
-          {explaining ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />} {t('console.scheduleAnalyze')}
+          {explaining ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} {t('console.scheduleAnalyze')}
         </button>
         <button
           onClick={() => void execute()}
           disabled={running && !runId}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 disabled:opacity-50"
+          className="btn btn-primary"
           data-testid="match-execute"
         >
-          <Play className="w-4 h-4" /> {t('common.executing')}
+          <Play className="h-4 w-4" /> {t('common.executing')}
         </button>
       </div>
 
       {/* 调度分析结果 */}
       {explain && explainOpen && (
-        <div className="border border-card-border rounded-lg glass-panel p-4 space-y-3" data-testid="match-explain">
-          <div className="flex items-center gap-2">
+        <div className="panel p-4 space-y-3" data-testid="match-explain">
+          <div className="flex items-center gap-2 flex-wrap">
             <h4 className="font-heading font-semibold text-heading text-sm">{t('console.scheduleAnalyze')}</h4>
-            <span className="text-xs text-muted">{explain.taskType} · {explain.taskSize}</span>
-            <span className="ml-auto text-xs text-primary font-medium">{explain.selectedProviderName} / {explain.selectedModel || t('console.defaultModel')}</span>
+            <span className="data text-xs text-muted">{explain.taskType} · {explain.taskSize}</span>
+            <span className="data ml-auto text-xs text-primary font-medium">{explain.selectedProviderName} / {explain.selectedModel || t('console.defaultModel')}</span>
           </div>
           {composite?.composite && (
             <div className="space-y-1">
               <p className="text-xs text-muted">{t('console.compositeTask', { count: composite.parts.length })}</p>
               {composite.parts.map((p, i) => (
-                <div key={i} className="flex items-center gap-2 text-xs text-text-body glass-input border border-card-border rounded px-2 py-1">
+                <div key={i} className="panel-inset flex items-center gap-2 text-xs text-text-body px-2 py-1">
                   <span>{p.taskIcon}</span>
                   <span className="truncate">{p.task}</span>
-                  <span className="ml-auto text-primary shrink-0">{p.provider}{p.model ? '/' + p.model : ''}</span>
+                  <span className="data ml-auto text-primary shrink-0">{p.provider}{p.model ? '/' + p.model : ''}</span>
                 </div>
               ))}
             </div>
@@ -237,9 +237,9 @@ export function MatchTab() {
           </div>
           <div className="grid grid-cols-3 gap-2">
             {explain.allScores.map((s) => (
-              <div key={s.provider} className="border border-card-border rounded p-2 text-center glass-panel">
+              <div key={s.provider} className="panel-inset p-2 text-center">
                 <p className="text-xs font-medium text-heading">{s.name}</p>
-                <p className="text-[10px] text-muted">×{s.modifier}{s.historyBias ? t('console.historyBias', { percent: (s.historyBias * 100).toFixed(0) }) : ''}</p>
+                <p className="data text-[10px] text-muted">×{s.modifier}{s.historyBias ? t('console.historyBias', { percent: (s.historyBias * 100).toFixed(0) }) : ''}</p>
               </div>
             ))}
           </div>
@@ -255,12 +255,12 @@ export function MatchTab() {
           <h4 className="text-xs font-medium text-muted mb-2">{t('console.agentCapabilities')}</h4>
           <div className="space-y-2">
             {providerEntries.map(([p, prof]) => (
-              <div key={p} className={cn('border rounded-lg p-3 glass-panel', selProvider === p ? 'border-primary/40' : 'border-card-border')}>
+              <div key={p} className={cn('panel p-3', selProvider === p && 'border-primary')}>
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-heading">{String(prof.name)}</span>
-                  <span className="text-[10px] text-muted">v{String(prof.version)}</span>
+                  <span className="data text-[10px] text-muted">v{String(prof.version)}</span>
                 </div>
-                <div className="flex gap-2 mt-1 text-[10px] text-muted flex-wrap">
+                <div className="data flex gap-2 mt-1 text-[10px] text-muted flex-wrap">
                   <span>{t('console.context', { size: Number(prof.maxContext) / 1000 })}</span>
                   <span>{t('console.speed', { value: String(prof.avgSpeed) })}</span>
                   <span>{t('console.cost', { value: String(prof.costLevel) })}</span>
@@ -274,9 +274,9 @@ export function MatchTab() {
           <h4 className="text-xs font-medium text-muted mb-2">{t('console.matchHistory')}</h4>
           <div className="space-y-1.5">
             {matchHistory.slice(0, 8).map((h) => (
-              <div key={Number(h.id)} className="flex items-center gap-2 text-xs text-text-body glass-panel border border-card-border rounded px-2 py-1.5">
+              <div key={Number(h.id)} className="panel flex items-center gap-2 text-xs text-text-body px-2.5 py-1.5">
                 <span className="truncate">{String(h.title)}</span>
-                <span className="text-muted text-[10px] ml-auto shrink-0">{String(h.created_at)}</span>
+                <span className="data text-muted text-[10px] ml-auto shrink-0">{String(h.created_at)}</span>
               </div>
             ))}
             {matchHistory.length === 0 && <p className="text-xs text-muted">{t('console.noMatchHistory')}</p>}

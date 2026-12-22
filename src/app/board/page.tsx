@@ -60,58 +60,61 @@ export default function BoardPage() {
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <header className="px-6 py-8 text-center">
-        <h1 className="font-heading text-3xl font-bold text-heading">{t('board.page.title')}</h1>
-        <div className="w-16 h-px bg-divider mx-auto mt-3" />
-        <p className="text-sm text-muted mt-2">
-          {t('board.page.summary', { count: agents.length, groups: groups.length })}
-        </p>
-
-        {/* Controls */}
-        <div className="flex items-center justify-center gap-3 mt-6">
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
-            <input
-              type="text"
-              placeholder={t('board.search.placeholder')}
-              data-testid="board-search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-4 py-2 border border-card-border rounded-lg w-64 glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body placeholder:text-muted"
-            />
+      <header className="px-6 py-5 border-b border-divider">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('board.page.title')}</h1>
+            <p className="text-sm text-muted mt-1">
+              {t('board.page.summary', { count: agents.length, groups: groups.length })}
+            </p>
           </div>
 
-          {/* Filter */}
-          <select
-            data-testid="board-filter"
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value as 'all' | 'agent' | 'skill')}
-            className="px-3 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body"
-          >
-            <option value="all">{t('board.filter.allTypes')}</option>
-            <option value="agent">{t('board.filter.agents')}</option>
-            <option value="skill">{t('board.filter.skills')}</option>
-          </select>
+          {/* Controls */}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Search */}
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted pointer-events-none" />
+              <input
+                type="text"
+                placeholder={t('board.search.placeholder')}
+                data-testid="board-search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="field pl-8 pr-3 py-1.5 w-56 text-sm placeholder:text-muted"
+              />
+            </div>
 
-          {/* Actions */}
-          <button
-            onClick={handleRescan}
-            disabled={isScanning}
-            className="p-2 hover:bg-primary/10 rounded-lg disabled:opacity-50 text-text-body"
-            title={t('board.page.rescan')}
-          >
-            <RefreshCw className={`w-5 h-5 ${isScanning ? 'animate-spin' : ''}`} />
-          </button>
+            {/* Filter */}
+            <select
+              data-testid="board-filter"
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value as 'all' | 'agent' | 'skill')}
+              className="field px-2.5 py-1.5 text-sm"
+            >
+              <option value="all">{t('board.filter.allTypes')}</option>
+              <option value="agent">{t('board.filter.agents')}</option>
+              <option value="skill">{t('board.filter.skills')}</option>
+            </select>
 
-          <button
-            onClick={() => setShowCreateModal(true)}
-            data-testid="board-new-agent-btn"
-            className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" />
-            {t('board.page.newAgent')}
-          </button>
+            {/* Actions */}
+            <button
+              onClick={handleRescan}
+              disabled={isScanning}
+              className="btn btn-ghost px-2.5 py-1.5"
+              title={t('board.page.rescan')}
+            >
+              <RefreshCw className={`h-4 w-4 ${isScanning ? 'animate-spin' : ''}`} />
+            </button>
+
+            <button
+              onClick={() => setShowCreateModal(true)}
+              data-testid="board-new-agent-btn"
+              className="btn btn-primary"
+            >
+              <Plus className="h-4 w-4" />
+              {t('board.page.newAgent')}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -194,9 +197,9 @@ function CreateAgentModal({ onClose, onCreated }: { onClose: () => void; onCreat
 
   return (
     <div className="fixed inset-0 scrim flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="glass-panel rounded-xl border border-card-border shadow-xl max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+      <div className="panel rounded-2xl shadow-2xl max-w-md w-full" onClick={(e) => e.stopPropagation()}>
         <div className="p-6">
-          <h2 className="font-heading text-xl font-bold text-heading mb-4">{t('board.create.title')}</h2>
+          <h2 className="font-heading text-lg font-bold tracking-tight text-heading mb-4">{t('board.create.title')}</h2>
 
           <div className="space-y-4">
             {/* Type Selection */}
@@ -205,8 +208,8 @@ function CreateAgentModal({ onClose, onCreated }: { onClose: () => void; onCreat
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setType('agent')}
-                  className={`p-4 border-2 rounded-lg text-left transition-colors ${
-                    type === 'agent' ? 'border-primary bg-primary/10' : 'border-card-border hover:border-secondary'
+                  className={`p-4 border rounded-md text-left transition-colors ${
+                    type === 'agent' ? 'border-primary bg-primary/10' : 'border-card-border hover:border-primary/60'
                   }`}
                 >
                   <div className="font-medium text-heading">{t('board.create.agent')}</div>
@@ -214,8 +217,8 @@ function CreateAgentModal({ onClose, onCreated }: { onClose: () => void; onCreat
                 </button>
                 <button
                   onClick={() => setType('skill')}
-                  className={`p-4 border-2 rounded-lg text-left transition-colors ${
-                    type === 'skill' ? 'border-primary bg-primary/10' : 'border-card-border hover:border-secondary'
+                  className={`p-4 border rounded-md text-left transition-colors ${
+                    type === 'skill' ? 'border-primary bg-primary/10' : 'border-card-border hover:border-primary/60'
                   }`}
                 >
                   <div className="font-medium text-heading">{t('board.create.skill')}</div>
@@ -232,7 +235,7 @@ function CreateAgentModal({ onClose, onCreated }: { onClose: () => void; onCreat
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t('board.create.namePlaceholder')}
-                className="w-full px-4 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body placeholder:text-muted"
+                className="field w-full px-3 py-2 text-sm placeholder:text-muted"
               />
             </div>
 
@@ -244,23 +247,23 @@ function CreateAgentModal({ onClose, onCreated }: { onClose: () => void; onCreat
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={t('board.create.descPlaceholder')}
                 rows={3}
-                className="w-full px-4 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body placeholder:text-muted"
+                className="field w-full px-3 py-2 text-sm placeholder:text-muted"
               />
             </div>
           </div>
         </div>
 
-        <div className="p-6 border-t border-divider flex justify-end gap-3">
+        <div className="p-5 border-t border-divider flex justify-end gap-2">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-text-body hover:bg-primary/10 rounded-lg"
+            className="btn btn-ghost"
           >
             {t('common.cancel')}
           </button>
           <button
             onClick={handleCreate}
             disabled={isCreating || !name.trim()}
-            className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 disabled:opacity-50"
+            className="btn btn-primary"
           >
             {isCreating ? t('common.saving') : t('common.create')}
           </button>

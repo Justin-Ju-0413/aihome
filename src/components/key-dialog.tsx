@@ -42,28 +42,28 @@ export default function KeyDialog({ site, onClose }: { site: SiteView; onClose: 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center scrim p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md glass-modal rounded-xl p-5 shadow-xl"
+        className="panel w-full max-w-md rounded-[14px] p-5 shadow-[0_24px_64px_rgba(10,20,15,0.22)]"
         onClick={(e) => e.stopPropagation()}
         data-testid="key-dialog"
       >
-        <h2 className="mb-3 text-lg font-semibold">{t('key.title', { name: site.name })}</h2>
+        <h2 className="mb-4 font-heading text-lg font-semibold tracking-tight text-heading">{t('key.title', { name: site.name })}</h2>
 
         {keys.length > 0 && (
           <div className="mb-4 space-y-1.5">
             {keys.map((k) => (
-              <div key={k.id} className="flex items-center justify-between gap-2 rounded-md border border-card-border px-2 py-1.5">
+              <div key={k.id} className="panel-inset flex items-center justify-between gap-2 px-2.5 py-1.5">
                 <div className="min-w-0 text-xs">
-                  <span className="font-medium">{k.label}</span>{' '}
-                  <span className="text-body">{k.masked}</span>
-                  {k.isCurrent && <span className="ml-1 text-green-600">{t('common.current')}</span>}
+                  <span className="font-medium text-heading">{k.label}</span>{' '}
+                  <span className="data text-muted">{k.masked}</span>
+                  {k.isCurrent && <span className="ml-1 font-medium text-primary">{t('common.current')}</span>}
                 </div>
                 <div className="flex shrink-0 gap-1">
                   {!k.isCurrent && (
-                    <button onClick={() => void setCurrentKey(site.id, k.id)} className="rounded border border-card-border px-1.5 py-0.5 text-xs hover:bg-primary/5">
+                    <button onClick={() => void setCurrentKey(site.id, k.id)} className="btn btn-ghost px-1.5 py-0.5 text-xs">
                       {t('common.setCurrent')}
                     </button>
                   )}
-                  <button onClick={() => void deleteKey(k.id)} className="rounded border border-red-100 px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50">
+                  <button onClick={() => void deleteKey(k.id)} className="btn btn-danger px-1.5 py-0.5 text-xs">
                     {t('common.delete')}
                   </button>
                 </div>
@@ -73,38 +73,38 @@ export default function KeyDialog({ site, onClose }: { site: SiteView; onClose: 
         )}
 
         <form onSubmit={(e) => void handleSave(e)} className="space-y-3">
-          <label className="block text-sm">
+          <label className="block text-sm text-text-body">
             label
             <input
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder={t('key.defaultLabel')}
-              className="mt-1 w-full rounded-md border border-card-border px-2 py-1.5 text-sm"
+              className="field mt-1 w-full px-2.5 py-1.5 text-sm placeholder:text-muted"
             />
           </label>
-          <label className="block text-sm">
+          <label className="block text-sm text-text-body">
             provider
             <select
               value={provider}
               onChange={(e) => setProvider(e.target.value)}
-              className="mt-1 w-full rounded-md border border-card-border px-2 py-1.5 text-sm"
+              className="field mt-1 w-full px-2.5 py-1.5 text-sm"
             >
               {PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
           </label>
-          <label className="block text-sm">
+          <label className="block text-sm text-text-body">
             key
             <input
               value={key}
               onChange={(e) => setKey(e.target.value)}
               placeholder="sk-..."
-              className="mt-1 w-full rounded-md border border-card-border px-2 py-1.5 text-sm"
+              className="field data mt-1 w-full px-2.5 py-1.5 text-sm placeholder:text-muted"
             />
           </label>
-          {error && <p className="text-xs text-red-600">{error}</p>}
-          <div className="flex justify-end gap-2 pt-1">
-            <button type="button" onClick={onClose} className="rounded-md border border-card-border px-3 py-1.5 text-sm hover:bg-primary/5">{t('common.cancel')}</button>
-            <button type="submit" className="rounded-md bg-primary px-3 py-1.5 text-sm text-white hover:bg-primary/90">{t('common.save')}</button>
+          {error && <p className="text-xs text-accent">{error}</p>}
+          <div className="flex justify-end gap-2 border-t border-divider pt-3">
+            <button type="button" onClick={onClose} className="btn btn-ghost px-3 py-1.5 text-sm">{t('common.cancel')}</button>
+            <button type="submit" className="btn btn-primary px-3 py-1.5 text-sm">{t('common.save')}</button>
           </div>
         </form>
       </div>

@@ -105,8 +105,8 @@ ${agent.config ? JSON.stringify(agent.config, null, 2) : ''}
 
   if (!status) {
     return (
-      <div className="p-8 text-center text-gray-600 dark:text-gray-400">
-        <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-4" />
+      <div className="p-8 text-center text-muted">
+        <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4" />
         加载中...
       </div>
     );
@@ -115,127 +115,127 @@ ${agent.config ? JSON.stringify(agent.config, null, 2) : ''}
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="border-b dark:border-gray-700 p-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+      <div className="border-b border-divider px-6 py-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-heading text-xl font-bold tracking-tight text-heading">
             IDE 生态集成
           </h2>
           <button
             onClick={scanAll}
             disabled={isLoading}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
+            className="btn btn-primary"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
             {isLoading ? '扫描中...' : '扫描全部'}
           </button>
         </div>
       </div>
 
-      {/* IDE Status Cards */}
-      <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* IDE status cards */}
+      <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Claude Code */}
-        <div className="border dark:border-gray-700 rounded-lg p-4">
+        <div className="panel p-4">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="font-semibold text-gray-900 dark:text-white">Claude Code</h3>
+            <h3 className="font-heading font-semibold text-heading">Claude Code</h3>
             <span
-              className={`px-2 py-1 text-xs rounded ${
+              className={`px-2 py-0.5 text-xs rounded-full ${
                 status['claude-code'].available
-                  ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                  : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-muted/15 text-muted'
               }`}
             >
               {status['claude-code'].available ? '可用' : '不可用'}
             </span>
           </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          <div className="text-sm text-muted mb-3">
             发现 {status['claude-code'].agentCount} 个 agent
           </div>
           <button
             onClick={() => scanSource('claude-code')}
             disabled={isLoading}
-            className="w-full px-3 py-2 text-sm border dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700"
+            className="btn btn-ghost w-full px-3 py-2 text-sm"
           >
             扫描
           </button>
         </div>
 
         {/* Cursor */}
-        <div className="border dark:border-gray-700 rounded-lg p-4">
+        <div className="panel p-4">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="font-semibold text-gray-900 dark:text-white">Cursor</h3>
+            <h3 className="font-heading font-semibold text-heading">Cursor</h3>
             <span
-              className={`px-2 py-1 text-xs rounded ${
+              className={`px-2 py-0.5 text-xs rounded-full ${
                 status.cursor.available
-                  ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                  : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-muted/15 text-muted'
               }`}
             >
               {status.cursor.available ? '可用' : '不可用'}
             </span>
           </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          <div className="text-sm text-muted mb-3">
             发现 {status.cursor.agentCount} 个配置
           </div>
           <button
             onClick={() => scanSource('cursor')}
             disabled={isLoading}
-            className="w-full px-3 py-2 text-sm border dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700"
+            className="btn btn-ghost w-full px-3 py-2 text-sm"
           >
             扫描
           </button>
         </div>
 
         {/* Windsurf */}
-        <div className="border dark:border-gray-700 rounded-lg p-4">
+        <div className="panel p-4">
           <div className="flex items-center justify-between mb-2">
-            <h3 className="font-semibold text-gray-900 dark:text-white">Windsurf</h3>
+            <h3 className="font-heading font-semibold text-heading">Windsurf</h3>
             <span
-              className={`px-2 py-1 text-xs rounded ${
+              className={`px-2 py-0.5 text-xs rounded-full ${
                 status.windsurf.available
-                  ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
-                  : 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                  ? 'bg-primary/10 text-primary'
+                  : 'bg-muted/15 text-muted'
               }`}
             >
               {status.windsurf.available ? '可用' : '不可用'}
             </span>
           </div>
-          <div className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+          <div className="text-sm text-muted mb-3">
             发现 {status.windsurf.agentCount} 个配置
           </div>
           <button
             onClick={() => scanSource('windsurf')}
             disabled={isLoading}
-            className="w-full px-3 py-2 text-sm border dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700"
+            className="btn btn-ghost w-full px-3 py-2 text-sm"
           >
             扫描
           </button>
         </div>
       </div>
 
-      {/* Results List */}
+      {/* Results list */}
       {results.length > 0 && (
-        <div className="flex-1 overflow-auto p-4">
-          <h3 className="font-semibold text-gray-900 dark:text-white mb-4">扫描结果</h3>
+        <div className="flex-1 overflow-auto px-6 pb-6">
+          <h3 className="font-heading text-base font-semibold text-heading mb-4">扫描结果</h3>
           {results.map((result) => (
             <div key={result.source} className="mb-6">
               <div className="flex items-center gap-2 mb-3">
-                <h4 className="font-medium text-gray-900 dark:text-white">{result.source}</h4>
-                <span className="text-sm text-gray-600 dark:text-gray-400">
+                <h4 className="font-heading font-medium text-heading">{result.source}</h4>
+                <span className="data text-sm text-muted">
                   {result.agents.length} 个
                 </span>
-                <span className="text-xs text-gray-500 dark:text-gray-500">
+                <span className="data text-xs text-muted">
                   {new Date(result.scannedAt).toLocaleString()}
                 </span>
               </div>
 
               {result.error && (
-                <div className="p-3 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200 rounded mb-3 text-sm">
+                <div className="p-3 bg-accent/10 text-accent rounded-lg mb-3 text-sm">
                   {result.error}
                 </div>
               )}
 
               {result.agents.length === 0 && !result.error && (
-                <div className="p-3 bg-gray-50 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded text-sm">
+                <div className="panel-inset p-3 text-muted text-sm">
                   未发现配置
                 </div>
               )}
@@ -245,31 +245,31 @@ ${agent.config ? JSON.stringify(agent.config, null, 2) : ''}
                   {result.agents.map((agent) => (
                     <div
                       key={agent.id}
-                      className="border dark:border-gray-700 rounded p-3 hover:bg-gray-50 dark:hover:bg-gray-800"
+                      className="panel p-3 hover:border-primary/40 transition-colors"
                     >
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <h5 className="font-medium text-gray-900 dark:text-white">
+                            <h5 className="font-medium text-heading">
                               {agent.name}
                             </h5>
-                            <span className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">
                               {agent.type}
                             </span>
                           </div>
-                          <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                          <p className="text-sm text-muted mb-2">
                             {agent.description}
                           </p>
-                          <div className="text-xs text-gray-500 dark:text-gray-500 flex items-center gap-2">
-                            <ExternalLink className="w-3 h-3" />
+                          <div className="data text-xs text-muted flex items-center gap-2">
+                            <ExternalLink className="h-3 w-3 shrink-0" />
                             {agent.sourcePath}
                           </div>
                         </div>
                         <button
                           onClick={() => importAgent(agent)}
-                          className="ml-4 px-3 py-1 text-sm bg-blue-600 text-white rounded hover:bg-blue-700"
+                          className="btn btn-primary ml-4 p-2"
                         >
-                          <Download className="w-4 h-4" />
+                          <Download className="h-4 w-4" />
                         </button>
                       </div>
                     </div>

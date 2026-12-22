@@ -16,7 +16,7 @@ interface AgentCardProps {
 export function AgentCard({ agent, onSelect }: AgentCardProps) {
   const { t } = useI18n();
   const [showMenu, setShowMenu] = useState(false);
-  
+
   const {
     attributes,
     listeners,
@@ -31,10 +31,17 @@ export function AgentCard({ agent, onSelect }: AgentCardProps) {
     transition,
   };
 
-  const typeIcon = agent.type === 'skill' ? <Sparkles className="w-4 h-4" /> : <Bot className="w-4 h-4" />;
-  const typeColor = agent.type === 'skill' 
-    ? 'bg-secondary/20 text-primary' 
-    : 'bg-primary/10 text-primary';
+  const typeIcon = agent.type === 'skill'
+    ? <Sparkles className="h-3 w-3" />
+    : <Bot className="h-3 w-3" />;
+  const typeColor = agent.type === 'skill'
+    ? 'border-accent/30 bg-accent/5 text-accent'
+    : 'border-primary/30 bg-primary/10 text-primary';
+  const statusColor = agent.status === 'active'
+    ? 'bg-primary'
+    : agent.status === 'draft'
+      ? 'bg-accent'
+      : 'bg-muted';
 
   return (
     <div
@@ -43,9 +50,9 @@ export function AgentCard({ agent, onSelect }: AgentCardProps) {
       {...attributes}
       {...listeners}
       className={cn(
-        'glass-panel rounded-lg border border-card-border p-4 cursor-grab active:cursor-grabbing',
-        'hover:shadow-md transition-shadow',
-        isDragging && 'opacity-50 shadow-lg'
+        'panel p-3.5 cursor-grab active:cursor-grabbing transition-colors',
+        'hover:border-primary',
+        isDragging && 'opacity-50 border-primary'
       )}
       onClick={(e) => {
         if (!isDragging) {
@@ -55,26 +62,30 @@ export function AgentCard({ agent, onSelect }: AgentCardProps) {
       }}
     >
       {/* Header */}
-      <div className="flex items-start justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <span className={cn('px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1', typeColor)}>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className={cn('data inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] leading-none', typeColor)}>
             {typeIcon}
             {agent.type}
           </span>
+          <span
+            className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0', statusColor)}
+            title={agent.status}
+          />
         </div>
         <button
           onClick={(e) => {
             e.stopPropagation();
             setShowMenu(!showMenu);
           }}
-          className="p-1 hover:bg-primary/10 rounded"
+          className="p-1 rounded hover:bg-primary/10"
         >
-          <MoreVertical className="w-4 h-4 text-muted" />
+          <MoreVertical className="h-4 w-4 text-muted" />
         </button>
       </div>
 
       {/* Title */}
-      <h3 className="font-heading font-semibold text-heading mb-1 line-clamp-1">
+      <h3 className="font-heading text-sm font-semibold tracking-tight text-heading mb-1 line-clamp-1">
         {agent.name}
       </h3>
 
@@ -84,26 +95,17 @@ export function AgentCard({ agent, onSelect }: AgentCardProps) {
       </p>
 
       {/* Footer */}
-      <div className="flex items-center gap-3 text-xs text-muted">
+      <div className="flex items-center gap-3 text-xs text-muted pt-2 border-t border-divider">
         {agent.associatedFiles.total > 0 && (
-          <span className="flex items-center gap-1">
-            <FileText className="w-3 h-3" />
+          <span className="data flex items-center gap-1 flex-shrink-0">
+            <FileText className="h-3.5 w-3.5" />
             {t('board.agent.filesCount', { count: agent.associatedFiles.total })}
           </span>
         )}
-        <span className="flex items-center gap-1">
-          <FolderOpen className="w-3 h-3" />
-          {agent.dirPath.split('/').pop()}
+        <span className="data flex items-center gap-1 min-w-0">
+          <FolderOpen className="h-3.5 w-3.5 flex-shrink-0" />
+          <span className="truncate">{agent.dirPath.split('/').pop()}</span>
         </span>
-      </div>
-
-      {/* Status indicator */}
-      <div className="absolute top-2 right-2">
-        <div className={cn(
-          'w-2 h-2 rounded-full',
-          agent.status === 'active' ? 'bg-green-400' :
-          agent.status === 'draft' ? 'bg-yellow-400' : 'bg-gray-400'
-        )} />
       </div>
     </div>
   );

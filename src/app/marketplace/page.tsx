@@ -98,107 +98,103 @@ export default function MarketplacePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="mx-auto max-w-7xl px-6 py-8">
       {/* Header */}
-      <div className="bg-white dark:bg-gray-800 border-b dark:border-gray-700">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Agent 市场
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            发现并导入高质量的 AI Agent 模板到您的工作区
-          </p>
-
-          {/* Search Bar */}
-          <div className="mt-6">
-            <input
-              type="text"
-              placeholder="搜索 agent 模板..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2 border dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
-            />
+      <header className="mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">
+              Agent 市场
+            </h1>
+            <p className="mt-1 text-sm text-muted">
+              发现并导入高质量的 AI Agent 模板到您的工作区
+            </p>
           </div>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="flex gap-8">
-          {/* Sidebar - Categories */}
-          <aside className="w-64 flex-shrink-0">
-            <div className="bg-white dark:bg-gray-800 rounded-lg p-4 sticky top-4">
-              <h2 className="font-semibold text-gray-900 dark:text-white mb-4">分类</h2>
-              <nav className="space-y-2">
+        {/* Search Bar */}
+        <div className="mt-5">
+          <input
+            type="text"
+            placeholder="搜索 agent 模板..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="field w-full px-3 py-2 text-sm"
+          />
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-6 md:flex-row">
+        {/* Sidebar - Categories */}
+        <aside className="w-full shrink-0 md:w-56">
+          <div className="panel sticky top-4 p-4">
+            <h2 className="mb-3 font-heading text-sm font-semibold text-heading">分类</h2>
+            <nav className="space-y-1">
+              <button
+                onClick={() => setSelectedCategory(null)}
+                className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
+                  selectedCategory === null
+                    ? 'bg-primary/10 font-medium text-primary'
+                    : 'text-text-body hover:bg-primary/5 hover:text-primary'
+                }`}
+              >
+                <span>全部</span>
+                <span className="data text-xs text-muted">
+                  {templates.length}
+                </span>
+              </button>
+
+              {categories.map((category) => (
                 <button
-                  onClick={() => setSelectedCategory(null)}
-                  className={`w-full text-left px-3 py-2 rounded transition-colors ${
-                    selectedCategory === null
-                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                      : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                  key={category.id}
+                  onClick={() => setSelectedCategory(category.id)}
+                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-sm transition-colors ${
+                    selectedCategory === category.id
+                      ? 'bg-primary/10 font-medium text-primary'
+                      : 'text-text-body hover:bg-primary/5 hover:text-primary'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span>全部</span>
-                    <span className="text-sm text-gray-500 dark:text-gray-400">
-                      {templates.length}
-                    </span>
-                  </div>
+                  <span className="flex items-center gap-2">
+                    <span>{category.icon}</span>
+                    <span>{category.name}</span>
+                  </span>
+                  <span className="data text-xs text-muted">
+                    {category.count}
+                  </span>
                 </button>
+              ))}
+            </nav>
+          </div>
+        </aside>
 
-                {categories.map((category) => (
-                  <button
-                    key={category.id}
-                    onClick={() => setSelectedCategory(category.id)}
-                    className={`w-full text-left px-3 py-2 rounded transition-colors ${
-                      selectedCategory === category.id
-                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
-                        : 'hover:bg-gray-100 dark:hover:bg-gray-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2">
-                        <span>{category.icon}</span>
-                        <span>{category.name}</span>
-                      </span>
-                      <span className="text-sm text-gray-500 dark:text-gray-400">
-                        {category.count}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </nav>
+        {/* Main Content - Template Grid */}
+        <main className="min-w-0 flex-1">
+          {isLoading ? (
+            <div className="panel-inset px-4 py-12 text-center text-sm text-muted">
+              加载中...
             </div>
-          </aside>
-
-          {/* Main Content - Template Grid */}
-          <main className="flex-1">
-            {isLoading ? (
-              <div className="text-center py-12 text-gray-600 dark:text-gray-400">
-                加载中...
+          ) : templates.length === 0 ? (
+            <div className="panel-inset px-4 py-12 text-center text-sm text-muted">
+              未找到匹配的模板
+            </div>
+          ) : (
+            <>
+              <div className="data mb-3 text-xs text-muted">
+                找到 {templates.length} 个模板
               </div>
-            ) : templates.length === 0 ? (
-              <div className="text-center py-12 text-gray-600 dark:text-gray-400">
-                未找到匹配的模板
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {templates.map((template) => (
+                  <TemplateCard
+                    key={template.id}
+                    template={template}
+                    onImport={handleImport}
+                    onView={setSelectedTemplate}
+                  />
+                ))}
               </div>
-            ) : (
-              <>
-                <div className="mb-4 text-sm text-gray-600 dark:text-gray-400">
-                  找到 {templates.length} 个模板
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {templates.map((template) => (
-                    <TemplateCard
-                      key={template.id}
-                      template={template}
-                      onImport={handleImport}
-                      onView={setSelectedTemplate}
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </main>
-        </div>
+            </>
+          )}
+        </main>
       </div>
 
       {/* Template Detail Modal */}

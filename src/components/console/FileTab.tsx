@@ -11,9 +11,9 @@ import type { FvFileNode } from '@/lib/fv/types';
 
 function extClass(ext?: string): string {
   const map: Record<string, string> = {
-    tsx: 'text-sky-600', ts: 'text-sky-600', js: 'text-amber-600', json: 'text-emerald-600',
-    yaml: 'text-rose-600', md: 'text-indigo-500', css: 'text-purple-500', py: 'text-blue-600',
-    html: 'text-orange-600', sh: 'text-teal-600',
+    tsx: 'text-primary', ts: 'text-primary', js: 'text-primary', py: 'text-primary', sh: 'text-primary',
+    json: 'text-accent', yaml: 'text-accent',
+    md: 'text-secondary', css: 'text-secondary', html: 'text-secondary',
   };
   return map[ext || ''] || 'text-muted';
 }
@@ -42,18 +42,18 @@ function TreeItem({ node, depth, expanded, toggle, onSelect }: {
       >
         {isFolder ? (
           <>
-            {isExpanded ? <ChevronDown className="w-3.5 h-3.5 text-muted shrink-0" /> : <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />}
-            {isExpanded ? <FolderOpen className="w-4 h-4 text-primary/70 shrink-0" /> : <Folder className="w-4 h-4 text-primary/50 shrink-0" />}
+            {isExpanded ? <ChevronDown className="h-3.5 w-3.5 text-muted shrink-0" /> : <ChevronRight className="h-3.5 w-3.5 text-muted shrink-0" />}
+            {isExpanded ? <FolderOpen className="h-4 w-4 text-primary shrink-0" /> : <Folder className="h-4 w-4 text-primary/70 shrink-0" />}
           </>
         ) : (
           <>
             <span className="w-3.5 shrink-0" />
-            <FileCode className={cn('w-4 h-4 shrink-0', extClass(node.ext))} />
+            <FileCode className={cn('h-4 w-4 shrink-0', extClass(node.ext))} />
           </>
         )}
         <span className="truncate text-text-body">{node.name}</span>
         {!isFolder && node.opsCount ? (
-          <span className="ml-auto text-[10px] text-muted shrink-0">{t('console.opsCount', { count: node.opsCount })}</span>
+          <span className="data ml-auto text-[10px] text-muted shrink-0">{t('console.opsCount', { count: node.opsCount })}</span>
         ) : null}
       </button>
       {isFolder && isExpanded && node.children?.map((c) => (
@@ -102,22 +102,22 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
   };
 
   return (
-    <div className="border-l border-divider glass-panel flex flex-col min-h-0">
+    <div className="border-l border-divider bg-card flex flex-col min-h-0">
       <div className="flex items-center justify-between px-4 py-2 border-b border-divider">
         <span className="text-sm font-medium text-heading truncate" title={filePath}>
           {filePath.split('/').pop()}
         </span>
-        <button onClick={onClose} className="p-1 hover:bg-primary/10 rounded text-muted" aria-label={t('common.close')}>
-          <X className="w-4 h-4" />
+        <button onClick={onClose} className="p-1 rounded-md text-muted hover:bg-primary/10 hover:text-primary" aria-label={t('common.close')}>
+          <X className="h-4 w-4" />
         </button>
       </div>
       <div className="flex-1 overflow-auto p-4 space-y-4">
         <div>
           <h4 className="text-xs font-medium text-muted mb-1">{t('console.preview')}</h4>
-          <pre className="text-xs text-text-body glass-input border border-card-border rounded-lg p-3 overflow-auto max-h-64 whitespace-pre-wrap">
+          <pre className="panel-inset data text-xs text-text-body p-3 overflow-auto max-h-64 whitespace-pre-wrap leading-relaxed">
             {content?.content ? content.content.split('\n').slice(0, 25).join('\n') : (content?.error || t('common.loading'))}
           </pre>
-          <p className="text-[10px] text-muted mt-1">{filePath}</p>
+          <p className="data text-[10px] text-muted mt-1 truncate">{filePath}</p>
         </div>
         {relatedAgents.length > 0 && (
           <div>
@@ -125,9 +125,9 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
             <div className="space-y-1">
               {relatedAgents.map((a) => (
                 <div key={a.id} className="flex items-center gap-2 text-xs text-text-body">
-                  <span className={cn('w-1.5 h-1.5 rounded-full', a.status === 'running' ? 'bg-emerald-500' : a.status === 'completed' ? 'bg-primary' : 'bg-muted')} />
+                  <span className={cn('w-1.5 h-1.5 rounded-full', a.status === 'running' ? 'bg-primary' : a.status === 'completed' ? 'bg-primary' : 'bg-muted')} />
                   {a.name}
-                  <span className="text-muted ml-auto">{Math.round(a.progress)}%</span>
+                  <span className="data text-muted ml-auto">{Math.round(a.progress)}%</span>
                 </div>
               ))}
             </div>
@@ -138,19 +138,19 @@ function FileDetailPanel({ filePath, onClose }: { filePath: string; onClose: () 
             <h4 className="text-xs font-medium text-muted mb-1">{t('console.changeLog')}</h4>
             <div className="space-y-2">
               {diffs.slice(0, 3).map((d) => (
-                <div key={Number(d.id)} className="border border-card-border rounded-lg overflow-hidden">
-                  <div className="flex items-center justify-between px-2 py-1 bg-primary/5 text-[10px] text-muted">
+                <div key={Number(d.id)} className="panel-inset overflow-hidden">
+                  <div className="flex items-center justify-between px-2 py-1 border-b border-divider data text-[10px] text-muted">
                     <span>#{Number(d.id)}</span>
                     <button
                       onClick={() => void handleRollback(d)}
                       className="inline-flex items-center gap-1 text-primary hover:text-accent"
                     >
-                      <RotateCcw className="w-3 h-3" /> {t('console.rollback')}
+                      <RotateCcw className="h-3 w-3" /> {t('console.rollback')}
                     </button>
                   </div>
-                  <pre className="text-[10px] p-2 overflow-auto max-h-40">
+                  <pre className="data text-[10px] p-2 overflow-auto max-h-40 leading-relaxed">
                     {String(d.diff_content).split('\n').map((line, i) => (
-                      <div key={i} className={cn(line.startsWith('+') ? 'text-emerald-600' : line.startsWith('-') ? 'text-rose-500' : 'text-muted')}>
+                      <div key={i} className={cn(line.startsWith('+') ? 'text-primary' : line.startsWith('-') ? 'text-accent' : 'text-muted')}>
                         {line}
                       </div>
                     ))}
@@ -192,17 +192,17 @@ export function FileTab() {
   return (
     <div className="h-full grid grid-cols-[280px_1fr] lg:grid-cols-[280px_1fr_360px]" data-testid="file-tab">
       {/* 文件树 */}
-      <aside className="border-r border-divider glass-sidebar overflow-auto p-2">
+      <aside className="border-r border-divider bg-card overflow-auto p-2">
         <div className="flex items-center justify-between px-2 py-1 mb-1">
           <span className="text-xs font-medium text-muted">{t('console.fileTree')}</span>
           <button
             onClick={() => setExpanded(new Set())}
-            className="text-[10px] text-secondary hover:text-primary"
+            className="text-[10px] text-muted hover:text-primary"
           >
             {t('console.collapseAll')}
           </button>
         </div>
-        <p className="px-2 pb-1 text-[10px] text-muted truncate" title={treeRoot}>{treeRoot}</p>
+        <p className="data px-2 pb-1 text-[10px] text-muted truncate" title={treeRoot}>{treeRoot}</p>
         {tree?.map((n) => (
           <TreeItem key={n.path} node={n} depth={0} expanded={expanded} toggle={toggle} onSelect={setSelectedFile} />
         ))}
@@ -217,19 +217,19 @@ export function FileTab() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('console.searchFiles')}
-            className="pl-3 pr-3 py-1.5 border border-card-border rounded-lg w-64 glass-input focus:outline-none focus:ring-2 focus:ring-accent text-sm text-text-body placeholder:text-muted"
+            className="field pl-3 pr-3 py-1.5 w-64 text-sm text-text-body placeholder:text-muted focus:outline-none"
             data-testid="file-search"
           />
-          <span className="text-xs text-muted ml-auto">{t('console.fileCount', { count: filtered.length })}</span>
+          <span className="data text-xs text-muted ml-auto">{t('console.fileCount', { count: filtered.length })}</span>
         </div>
         <div className="flex-1 overflow-auto">
           <table className="w-full text-sm">
-            <thead className="bg-primary/5 border-b border-card-border sticky top-0">
+            <thead className="bg-card border-b border-card-border sticky top-0">
               <tr>
-                <th className="text-left px-4 py-2 text-xs font-medium text-muted">{t('common.name')}</th>
-                <th className="text-left px-4 py-2 text-xs font-medium text-muted w-20">{t('console.size')}</th>
-                <th className="text-left px-4 py-2 text-xs font-medium text-muted w-28">{t('console.modified')}</th>
-                <th className="text-left px-4 py-2 text-xs font-medium text-muted w-16">{t('console.actions')}</th>
+                <th className="kicker text-left px-4 py-2">{t('common.name')}</th>
+                <th className="kicker text-left px-4 py-2 w-20">{t('console.size')}</th>
+                <th className="kicker text-left px-4 py-2 w-28">{t('console.modified')}</th>
+                <th className="kicker text-left px-4 py-2 w-16">{t('console.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-divider">
@@ -244,13 +244,13 @@ export function FileTab() {
                   className={cn('cursor-pointer hover:bg-primary/5', selectedFile === f.path && 'bg-primary/10')}
                 >
                   <td className="px-4 py-1.5 flex items-center gap-2 text-text-body">
-                    <FileCode className={cn('w-4 h-4 shrink-0', extClass(f.ext))} />
+                    <FileCode className={cn('h-4 w-4 shrink-0', extClass(f.ext))} />
                     <span className="truncate">{f.name}</span>
-                    {!!f.opsCount && <span className="text-[10px] text-muted shrink-0">({f.opsCount})</span>}
+                    {!!f.opsCount && <span className="data text-[10px] text-muted shrink-0">({f.opsCount})</span>}
                   </td>
-                  <td className="px-4 py-1.5 text-muted text-xs">{f.size}</td>
-                  <td className="px-4 py-1.5 text-muted text-xs">{f.modified}</td>
-                  <td className="px-4 py-1.5 text-muted text-xs">{f.ext}</td>
+                  <td className="data px-4 py-1.5 text-muted text-xs">{f.size}</td>
+                  <td className="data px-4 py-1.5 text-muted text-xs">{f.modified}</td>
+                  <td className="data px-4 py-1.5 text-muted text-xs">{f.ext}</td>
                 </tr>
               ))}
               {filtered.length === 0 && (

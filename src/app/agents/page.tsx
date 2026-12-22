@@ -66,24 +66,25 @@ export default function AgentsPage() {
       );
 
   return (
-    <div className="h-full flex flex-col">
-      <header className="px-6 py-8 text-center">
-        <h1 className="font-heading text-3xl font-bold text-heading">{t('agents.page.title')}</h1>
-        <div className="w-16 h-px bg-divider mx-auto mt-3" />
-        <p className="text-sm text-muted mt-2">{t('agents.page.found', { count: agents.length })}</p>
+    <div className="flex h-full flex-col">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-divider bg-card px-6 py-5">
+        <div className="min-w-0">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('agents.page.title')}</h1>
+          <p className="mt-1 text-sm text-muted">{t('agents.page.found', { count: agents.length })}</p>
+        </div>
 
-        <div className="flex items-center justify-center gap-3 mt-6">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" />
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="text"
               placeholder={t('agents.page.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-10 pr-4 py-2 border border-card-border rounded-lg w-64 glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body placeholder:text-muted"
+              className="field w-56 py-1.5 pl-8 pr-3 text-sm placeholder:text-muted"
             />
           </div>
-          <label className="flex items-center gap-1.5 text-sm text-text-body cursor-pointer select-none">
+          <label className="flex h-8 cursor-pointer select-none items-center gap-1.5 rounded-[6px] border border-card-border px-2.5 text-sm text-text-body transition-colors hover:border-primary">
             <input
               type="checkbox"
               checked={fullText}
@@ -93,73 +94,82 @@ export default function AgentsPage() {
             />
             {t('agents.page.fullText')}
           </label>
-          <div className="flex border border-card-border rounded-lg glass-input" data-testid="agents-view-toggle">
+          <div className="flex h-8 items-center rounded-[6px] border border-card-border p-0.5" data-testid="agents-view-toggle">
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
-              className={cn('p-2', viewMode === 'grid' ? 'bg-primary/10 text-primary' : 'text-muted')}
+              className={cn(
+                'flex h-7 w-7 items-center justify-center rounded-[4px] transition-colors',
+                viewMode === 'grid' ? 'bg-primary/10 text-primary' : 'text-muted hover:text-text-body'
+              )}
             >
-              <Grid className="w-4 h-4" />
+              <Grid className="h-4 w-4" />
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('list')}
-              className={cn('p-2', viewMode === 'list' ? 'bg-primary/10 text-primary' : 'text-muted')}
+              className={cn(
+                'flex h-7 w-7 items-center justify-center rounded-[4px] transition-colors',
+                viewMode === 'list' ? 'bg-primary/10 text-primary' : 'text-muted hover:text-text-body'
+              )}
             >
-              <List className="w-4 h-4" />
+              <List className="h-4 w-4" />
             </button>
           </div>
           <button
+            type="button"
             onClick={loadAgents}
             disabled={isScanning}
-            className="p-2 hover:bg-primary/10 rounded-lg disabled:opacity-50 text-text-body"
+            className="btn btn-ghost h-8 w-8 p-0"
           >
-            <RefreshCw className={`w-5 h-5 ${isScanning ? 'animate-spin' : ''}`} />
+            <RefreshCw className={cn('h-4 w-4', isScanning && 'animate-spin')} />
           </button>
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto px-6 py-5">
         {viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredAgents.map(agent => (
               <Link
                 key={agent.id}
                 href={`/agents/${agent.id}`}
-                className="glass-panel rounded-lg border border-card-border p-5 hover:shadow-md transition-shadow"
+                className="panel group flex flex-col p-5 transition-colors hover:border-primary"
               >
-                <div className="flex items-center gap-2 mb-3">
+                <div className="mb-3 flex items-center gap-2">
                   <span className={cn(
-                    'px-2 py-0.5 rounded-full text-xs font-medium flex items-center gap-1',
-                    agent.type === 'skill' ? 'bg-secondary/20 text-primary' : 'bg-primary/10 text-primary'
+                    'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                    agent.type === 'skill' ? 'bg-secondary/15 text-primary' : 'bg-primary/10 text-primary'
                   )}>
-                    {agent.type === 'skill' ? <Sparkles className="w-3 h-3" /> : <Bot className="w-3 h-3" />}
+                    {agent.type === 'skill' ? <Sparkles className="h-3 w-3" /> : <Bot className="h-3 w-3" />}
                     {agent.type}
                   </span>
                   <span className="text-xs text-muted">•</span>
-                  <span className="text-xs text-muted">{agent.status}</span>
+                  <span className="data text-xs text-muted">{agent.status}</span>
                 </div>
-                <h3 className="font-heading font-semibold text-heading mb-1">{agent.name}</h3>
-                <p className="text-sm text-text-body line-clamp-2">{agent.description}</p>
-                <div className="mt-3 text-xs text-muted">
+                <h3 className="mb-1 font-heading font-semibold text-heading transition-colors group-hover:text-primary">{agent.name}</h3>
+                <p className="line-clamp-2 flex-1 text-sm text-text-body">{agent.description}</p>
+                <div className="mt-4 border-t border-divider pt-3 text-xs text-muted">
                   {t('agents.page.filesDir', { count: agent.associatedFiles.total, dir: agent.dirPath.split('/').pop() || '' })}
                 </div>
               </Link>
             ))}
           </div>
         ) : (
-          <div className="glass-panel rounded-lg border border-card-border overflow-hidden">
+          <div className="panel overflow-hidden">
             <table className="w-full">
-              <thead className="bg-primary/5 border-b border-card-border">
+              <thead className="border-b border-card-border bg-primary/5">
                 <tr>
-                  <th className="text-left px-4 py-3 text-sm font-medium text-muted">{t('common.name')}</th>
-                  <th className="text-left px-4 py-3 text-sm font-medium text-muted">{t('board.list.type')}</th>
-                  <th className="text-left px-4 py-3 text-sm font-medium text-muted">{t('common.description')}</th>
-                  <th className="text-left px-4 py-3 text-sm font-medium text-muted">{t('common.files')}</th>
-                  <th className="text-left px-4 py-3 text-sm font-medium text-muted">{t('common.actions')}</th>
+                  <th className="px-4 py-2.5 text-left text-xs font-medium text-muted">{t('common.name')}</th>
+                  <th className="px-4 py-2.5 text-left text-xs font-medium text-muted">{t('board.list.type')}</th>
+                  <th className="px-4 py-2.5 text-left text-xs font-medium text-muted">{t('common.description')}</th>
+                  <th className="px-4 py-2.5 text-left text-xs font-medium text-muted">{t('common.files')}</th>
+                  <th className="px-4 py-2.5 text-left text-xs font-medium text-muted">{t('common.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-divider">
                 {filteredAgents.map(agent => (
-                  <tr key={agent.id} className="hover:bg-primary/5">
+                  <tr key={agent.id} className="transition-colors hover:bg-primary/5">
                     <td className="px-4 py-3">
                       <Link href={`/agents/${agent.id}`} className="font-medium text-heading hover:text-primary">
                         {agent.name}
@@ -167,16 +177,16 @@ export default function AgentsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <span className={cn(
-                        'px-2 py-0.5 rounded-full text-xs font-medium',
-                        agent.type === 'skill' ? 'bg-secondary/20 text-primary' : 'bg-primary/10 text-primary'
+                        'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
+                        agent.type === 'skill' ? 'bg-secondary/15 text-primary' : 'bg-primary/10 text-primary'
                       )}>
                         {agent.type}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-text-body max-w-xs truncate">{agent.description}</td>
-                    <td className="px-4 py-3 text-sm text-muted">{agent.associatedFiles.total}</td>
+                    <td className="max-w-xs truncate px-4 py-3 text-sm text-text-body">{agent.description}</td>
+                    <td className="data px-4 py-3 text-sm text-muted">{agent.associatedFiles.total}</td>
                     <td className="px-4 py-3">
-                      <Link href={`/agents/${agent.id}`} className="text-primary hover:text-accent text-sm">
+                      <Link href={`/agents/${agent.id}`} className="text-sm text-primary hover:text-accent">
                         {t('common.edit')}
                       </Link>
                     </td>
@@ -188,10 +198,10 @@ export default function AgentsPage() {
         )}
 
         {filteredAgents.length === 0 && (
-          <div className="text-center py-12">
-            <Bot className="w-12 h-12 text-card-border mx-auto mb-4" />
-            <p className="text-muted">{t('agents.page.noResults')}</p>
-            <p className="text-sm text-muted mt-1">{t('agents.page.emptyHint')}</p>
+          <div className="panel-inset mt-4 flex flex-col items-center justify-center px-6 py-12 text-center">
+            <Bot className="mb-3 h-8 w-8 text-muted" />
+            <p className="text-sm text-text-body">{t('agents.page.noResults')}</p>
+            <p className="mt-1 text-sm text-muted">{t('agents.page.emptyHint')}</p>
           </div>
         )}
       </div>

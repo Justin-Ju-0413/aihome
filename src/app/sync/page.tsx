@@ -44,15 +44,17 @@ export default function SyncPage() {
   }, [loadStatus]);
 
   return (
-    <main className="max-w-7xl mx-auto px-6 py-8">
-      <h1 className="font-heading text-3xl font-bold text-primary mb-6">{t('sync.title')}</h1>
+    <main className="mx-auto max-w-7xl px-6 py-8">
+      <header className="mb-6">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('sync.title')}</h1>
+      </header>
       {loading ? (
-        <p className="text-sm text-secondary">{t('common.loading')}</p>
+        <p className="text-sm text-muted">{t('common.loading')}</p>
       ) : state ? (
-        <>
+        <div className="space-y-8">
           <SyncStatusPanel state={state} onChanged={loadStatus} />
           <ConflictsList conflicts={state.conflicts} />
-        </>
+        </div>
       ) : null}
     </main>
   );

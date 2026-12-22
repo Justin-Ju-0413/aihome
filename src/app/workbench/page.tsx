@@ -58,18 +58,18 @@ export default function Home() {
   }, [filtered]);
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-heading">{t('workbench.title')}</h1>
-        <button onClick={() => setShowAdd(true)} data-testid="add-site" className="rounded-lg bg-primary px-3 py-1.5 text-sm text-white hover:bg-primary/90">+ {t('workbench.addPlatform')}</button>
+    <div className="mx-auto max-w-6xl px-6 py-8">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('workbench.title')}</h1>
+        <button onClick={() => setShowAdd(true)} data-testid="add-site" className="btn btn-primary text-sm">+ {t('workbench.addPlatform')}</button>
       </header>
       <SearchFilter search={search} setSearch={setSearch} category={category} setCategory={setCategory} categories={CATEGORIES} />
-      {!loaded && <p className="mt-8 text-center text-body">{t('workbench.loading')}</p>}
-      {loaded && groups.length === 0 && <p className="mt-8 text-center text-body">{t('workbench.noMatch')}</p>}
-      <div className="mt-6 space-y-8">
+      {!loaded && <p className="panel-inset mt-6 px-4 py-8 text-center text-sm text-muted">{t('workbench.loading')}</p>}
+      {loaded && groups.length === 0 && <p className="panel-inset mt-6 px-4 py-8 text-center text-sm text-muted">{t('workbench.noMatch')}</p>}
+      <div className="mt-6 space-y-6">
         {groups.map(([cat, items]) => (
           <section key={cat} data-testid={`group-${cat}`}>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-body">{categoryLabel(cat)}</h2>
+            <h2 className="mb-3 border-b border-divider pb-2 font-heading text-sm font-semibold tracking-tight text-heading">{categoryLabel(cat)}</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {items.map((s) => <PlatformCard key={s.id} site={s} onEdit={setEditing} onConfigKey={setKeyFor} />)}
             </div>
@@ -79,6 +79,6 @@ export default function Home() {
       {keyFor && <KeyDialog site={keyFor} onClose={() => setKeyFor(null)} />}
       {editing && <SiteFormDialog site={editing} onClose={() => setEditing(null)} />}
       {showAdd && <SiteFormDialog site={null} onClose={() => setShowAdd(false)} />}
-    </main>
+    </div>
   );
 }

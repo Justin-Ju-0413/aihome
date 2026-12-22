@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import MDEditor from '@uiw/react-md-editor';
 import type { AgentNode } from '@/lib/types';
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 export default function AgentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -90,67 +91,71 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
 
   if (!agent) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="animate-pulse text-muted">{t('common.loading')}</div>
+      <div className="flex h-full items-center justify-center">
+        <div className="animate-pulse text-sm text-muted">{t('common.loading')}</div>
       </div>
     );
   }
 
   const typeColor = agent.type === 'skill'
-    ? 'bg-secondary/20 text-primary'
+    ? 'bg-secondary/15 text-primary'
     : 'bg-primary/10 text-primary';
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full flex-col">
       {/* Header */}
-      <header className="glass-nav border-b border-divider px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <button onClick={() => router.back()} className="p-2 hover:bg-primary/10 rounded-lg">
-              <ArrowLeft className="w-5 h-5 text-text-body" />
+      <header className="border-b border-divider bg-card px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <button type="button" onClick={() => router.back()} className="btn btn-ghost h-8 w-8 shrink-0 p-0">
+              <ArrowLeft className="h-4 w-4" />
             </button>
-            <div>
-              <h1 className="font-heading text-xl font-bold text-heading">{agent.name}</h1>
-              <div className="flex items-center gap-2 mt-1">
-                <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${typeColor}`}>
+            <div className="min-w-0">
+              <h1 className="truncate font-heading text-xl font-bold tracking-tight text-heading">{agent.name}</h1>
+              <div className="mt-1 flex items-center gap-2">
+                <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${typeColor}`}>
                   {agent.type}
                 </span>
                 <span className="text-xs text-muted">•</span>
-                <span className="text-xs text-muted font-mono">{agent.filePath.split('/').slice(-2).join('/')}</span>
+                <span className="data truncate text-xs text-muted">{agent.filePath.split('/').slice(-2).join('/')}</span>
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2">
             <button
+              type="button"
               onClick={handleDelete}
               data-testid="agent-detail-delete-btn"
-              className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg flex items-center gap-2"
+              className="btn btn-danger px-3 py-1.5 text-sm"
             >
-              <Trash2 className="w-4 h-4" />
+              <Trash2 className="h-4 w-4" />
               {t('common.delete')}
             </button>
             <button
+              type="button"
               onClick={handleSave}
               disabled={isSaving}
               data-testid="agent-detail-save-btn"
-              className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 flex items-center gap-2 disabled:opacity-50"
+              className="btn btn-primary px-3 py-1.5 text-sm"
             >
-              <Save className="w-4 h-4" />
+              <Save className="h-4 w-4" />
               {isSaving ? t('common.saving') : t('common.save')}
             </button>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 mt-4">
+        <div className="mt-4 flex gap-1">
           {(['edit', 'files', 'preview'] as const).map(tab => (
             <button
               key={tab}
+              type="button"
               data-testid={`tab-${tab}`}
               onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                activeTab === tab ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-primary/5'
-              }`}
+              className={cn(
+                'rounded-[6px] px-3 py-1.5 text-sm font-medium transition-colors',
+                activeTab === tab ? 'bg-primary/10 text-primary' : 'text-muted hover:bg-primary/5 hover:text-text-body'
+              )}
             >
               {t(tabLabels[tab] as 'agents.detail.tabEdit' | 'agents.detail.tabFiles' | 'agents.detail.tabPreview')}
             </button>
@@ -161,21 +166,21 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
       {/* Content */}
       <div className="flex-1 overflow-auto">
         {activeTab === 'edit' && (
-          <div className="p-6 space-y-6">
+          <div className="space-y-6 p-6">
             {/* Frontmatter Editor (for SKILL.md) */}
             {agent.type === 'skill' && Object.keys(frontmatter).length > 0 && (
-              <div className="glass-panel rounded-lg border border-card-border p-6">
-                <h2 className="font-heading text-lg font-semibold text-heading mb-4">{t('agents.detail.metadataFrontmatter')}</h2>
+              <div className="panel p-6">
+                <h2 className="mb-4 font-heading text-lg font-semibold tracking-tight text-heading">{t('agents.detail.metadataFrontmatter')}</h2>
                 <div className="grid grid-cols-2 gap-4">
                   {Object.entries(frontmatter).map(([key, value]) => (
                     <div key={key}>
-                      <label className="block text-sm font-medium text-text-body mb-1">{key}</label>
+                      <label className="mb-1 block text-sm font-medium text-text-body">{key}</label>
                       {typeof value === 'string' ? (
                         <input
                           type="text"
                           value={value}
                           onChange={(e) => setFrontmatter({ ...frontmatter, [key]: e.target.value })}
-                          className="w-full px-3 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body"
+                          className="field w-full px-3 py-2 text-sm"
                         />
                       ) : (
                         <textarea
@@ -186,7 +191,7 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
                             } catch {}
                           }}
                           rows={3}
-                          className="w-full px-3 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent font-mono text-sm text-text-body"
+                          className="field data w-full px-3 py-2 text-sm"
                         />
                       )}
                     </div>
@@ -196,8 +201,8 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
             )}
 
             {/* Markdown Editor */}
-            <div className="glass-panel rounded-lg border border-card-border overflow-hidden">
-              <div className="px-4 py-3 border-b border-card-border bg-primary/5">
+            <div className="panel overflow-hidden">
+              <div className="border-b border-divider bg-primary/5 px-4 py-2.5">
                 <h2 className="text-sm font-medium text-text-body">{t('agents.detail.content')}</h2>
               </div>
               <div data-color-mode="light">
@@ -214,16 +219,16 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
 
         {activeTab === 'files' && (
           <div className="p-6">
-            <div className="glass-panel rounded-lg border border-card-border p-6">
-              <h2 className="font-heading text-lg font-semibold text-heading mb-4 flex items-center gap-2">
-                <FolderOpen className="w-5 h-5" />
+            <div className="panel p-6">
+              <h2 className="mb-4 flex items-center gap-2 font-heading text-lg font-semibold tracking-tight text-heading">
+                <FolderOpen className="h-4 w-4 text-primary" />
                 {t('agents.detail.filesIn', { name: agent.dirPath.split('/').pop() || '' })}
               </h2>
-              <div className="space-y-2">
+              <div className="panel-inset space-y-1 p-1">
                 <FileRow name="AGENTS.md" isMain />
                 {agent.type === 'skill' && <FileRow name="SKILL.md" isMain />}
               </div>
-              <div className="mt-4 text-sm text-muted space-y-1">
+              <div className="mt-4 space-y-1 text-sm text-muted">
                 <p>{t('agents.detail.directory', { path: agent.dirPath })}</p>
                 <p>{t('agents.detail.associatedFiles', { count: agent.associatedFiles.total })}</p>
                 {agent.associatedFiles.scripts > 0 && <p>{t('agents.detail.scriptsCount', { count: agent.associatedFiles.scripts })}</p>}
@@ -237,7 +242,7 @@ export default function AgentDetailPage({ params }: { params: Promise<{ id: stri
 
         {activeTab === 'preview' && (
           <div className="p-6">
-            <div className="glass-panel rounded-lg border border-card-border p-6">
+            <div className="panel p-6">
               <div data-color-mode="light" className="prose max-w-none">
                 <MDEditor.Markdown source={markdownBody} />
               </div>
@@ -258,10 +263,10 @@ const tabLabels: Record<'edit' | 'files' | 'preview', string> = {
 function FileRow({ name, isMain }: { name: string; isMain?: boolean }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center gap-3 px-3 py-2 hover:bg-primary/5 rounded-lg">
-      <FileText className={`w-4 h-4 ${isMain ? 'text-primary' : 'text-muted'}`} />
+    <div className="flex items-center gap-3 rounded-[6px] px-3 py-2 transition-colors hover:bg-primary/5">
+      <FileText className={`h-4 w-4 ${isMain ? 'text-primary' : 'text-muted'}`} />
       <span className="text-sm text-text-body">{name}</span>
-      {isMain && <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{t('agents.detail.main')}</span>}
+      {isMain && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{t('agents.detail.main')}</span>}
     </div>
   );
 }

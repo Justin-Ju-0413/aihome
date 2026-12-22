@@ -8,9 +8,21 @@ interface Props {
   dimension: 'cost' | 'tokens';
 }
 
-const UP = '#ef4444';
-const DOWN = '#10b981';
-const HIGHLIGHT = '#f59e0b';
+/* Field Index palette fallbacks — live values are read from CSS variables so
+ * the canvas follows the active color scheme (light: deep pine, dark: mint). */
+const FALLBACK = {
+  up: '#FF6A3D',       // --color-accent (vermilion)
+  down: '#79D6A2',     // --color-primary (mint signal)
+  highlight: '#E9EFE5', // --color-text-heading
+  muted: '#77867C',    // --color-text-muted
+  grid: '#26332C',     // --color-divider
+};
+
+function readToken(name: string, fallback: string): string {
+  if (typeof window === 'undefined') return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
 
 export function KLineChart({ buckets, dimension }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,9 +50,15 @@ export function KLineChart({ buckets, dimension }: Props) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
+      const UP = readToken('--color-accent', FALLBACK.up);
+      const DOWN = readToken('--color-primary', FALLBACK.down);
+      const HIGHLIGHT = readToken('--color-text-heading', FALLBACK.highlight);
+      const MUTED = readToken('--color-text-muted', FALLBACK.muted);
+      const GRID = readToken('--color-divider', FALLBACK.grid);
+
       if (buckets.length === 0) {
-        ctx.fillStyle = '#6b7280';
-        ctx.font = '13px sans-serif';
+        ctx.fillStyle = MUTED;
+        ctx.font = '12px "IBM Plex Mono", ui-monospace, monospace';
         ctx.textAlign = 'center';
         ctx.fillText('No data in this range', w / 2, h / 2);
         return;
@@ -66,6 +84,17 @@ export function KLineChart({ buckets, dimension }: Props) {
       const candleW = Math.max(Math.min(xStep * 0.6, 40), 2);
       const yOf = (v: number) => 4 + plotH - ((v - min) / (max - min)) * plotH;
 
+      // Hairline instrument grid
+      ctx.strokeStyle = GRID;
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = Math.round(4 + (plotH * g) / 4) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(4, y);
+        ctx.lineTo(4 + plotW, y);
+        ctx.stroke();
+      }
+
       buckets.forEach((b, i) => {
         const x = 4 + xStep * i + xStep / 2;
         const color = b.close >= b.open ? UP : DOWN;
@@ -83,7 +112,7 @@ export function KLineChart({ buckets, dimension }: Props) {
 
       const lx = 4 + plotW - xStep / 2;
       ctx.strokeStyle = HIGHLIGHT;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.5;
       ctx.strokeRect(lx - candleW / 2 - 2, 2, candleW + 4, plotH);
     };
 
@@ -91,7 +120,12 @@ export function KLineChart({ buckets, dimension }: Props) {
     setHover(null);
     const ro = new ResizeObserver(draw);
     ro.observe(container);
-    return () => ro.disconnect();
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    media.addEventListener('change', draw);
+    return () => {
+      ro.disconnect();
+      media.removeEventListener('change', draw);
+    };
   }, [buckets]);
 
   const onMove = (e: React.MouseEvent) => {
@@ -112,11 +146,11 @@ export function KLineChart({ buckets, dimension }: Props) {
         ref={canvasRef}
         onMouseMove={onMove}
         onMouseLeave={() => setHover(null)}
-        className="w-full block"
+        className="block w-full"
       />
       {hover && (
         <div
-          className="pointer-events-none absolute bg-neutral-900 text-white text-xs rounded px-2 py-1"
+          className="data pointer-events-none absolute max-w-md rounded-md border border-card-border bg-card px-2.5 py-1.5 text-[11px] text-text-body shadow-lg"
           style={{
             left: Math.min(hover.x, width - 220),
             top: Math.max(hover.y - 40, 4),

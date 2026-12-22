@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { KeyRound, Lock as LockIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import useSWR from 'swr';
 import { LockScreen, vaultFetch, type VaultStatus } from '@/components/vault/LockScreen';
@@ -47,7 +48,7 @@ export default function VaultPage() {
   };
 
   if (!data) {
-    return <div className="py-24 text-center text-secondary text-sm">{t('common.loading')}</div>;
+    return <div className="py-24 text-center text-sm text-muted">{t('common.loading')}</div>;
   }
 
   if (data.locked) {
@@ -55,20 +56,21 @@ export default function VaultPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-8 space-y-10">
-      <div className="flex items-center justify-between">
-        <h1 className="font-heading text-2xl font-bold text-primary">{t('vault.title')}</h1>
-        <div className="flex gap-2">
+    <div className="mx-auto max-w-4xl space-y-8 px-6 py-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('vault.title')}</h1>
+        <div className="flex flex-wrap items-center gap-2">
           <PasswordDialog busy={pwBusy} onSubmit={changePassword} />
           <button
             data-testid="vault-lock-btn"
             onClick={lock}
-            className="rounded-lg border border-divider px-3 py-1.5 text-sm font-medium"
+            className="btn btn-ghost text-sm"
           >
+            <LockIcon className="h-4 w-4" />
             {t('vault.lock')}
           </button>
         </div>
-      </div>
+      </header>
       <ToolStatusPanel tools={data.tools} providers={data.providers} onChanged={() => mutate()} />
       <ProviderList providers={data.providers} onChanged={() => mutate()} />
     </div>
@@ -95,35 +97,36 @@ function PasswordDialog({ busy, onSubmit }: { busy: boolean; onSubmit: (oldPw: s
       <button
         data-testid="vault-change-password"
         onClick={() => setOpen(true)}
-        className="rounded-lg border border-divider px-3 py-1.5 text-sm font-medium"
+        className="btn btn-ghost text-sm"
       >
+        <KeyRound className="h-4 w-4" />
         {t('vault.changePassword')}
       </button>
     );
   }
 
   return (
-    <div className="rounded-xl border border-divider bg-white/90 p-4 w-72 space-y-3 shadow-sm">
+    <div className="panel w-72 space-y-3 p-4">
       <input
         type="password" value={oldPassword}
         onChange={(e) => setOldPassword(e.target.value)}
         placeholder={t('vault.oldPassword')}
-        className="w-full rounded-lg border border-divider px-3 py-2 text-sm"
+        className="field w-full px-3 py-2 text-sm placeholder:text-muted"
       />
       <input
         type="password" value={newPassword}
         onChange={(e) => setNewPassword(e.target.value)}
         placeholder={t('vault.newPassword')}
-        className="w-full rounded-lg border border-divider px-3 py-2 text-sm"
+        className="field w-full px-3 py-2 text-sm placeholder:text-muted"
       />
       <div className="flex gap-2">
         <button
           onClick={submit} disabled={busy || newPassword.length < 8}
-          className="rounded-lg bg-primary text-white px-3 py-1 text-xs font-medium disabled:opacity-40"
+          className="btn btn-primary px-3 py-1.5 text-xs"
         >
           {t('common.confirm')}
         </button>
-        <button onClick={() => setOpen(false)} className="rounded-lg border border-divider px-3 py-1 text-xs">{t('common.cancel')}</button>
+        <button onClick={() => setOpen(false)} className="btn btn-ghost px-3 py-1.5 text-xs">{t('common.cancel')}</button>
       </div>
     </div>
   );

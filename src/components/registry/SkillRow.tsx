@@ -18,21 +18,21 @@ export function SkillRow({ skill }: { skill: Skill }) {
   }
 
   return (
-    <li className="flex items-center justify-between rounded border p-3">
-      <div>
-        <div className="font-medium">{skill.name}</div>
-        <div className="text-sm text-gray-500">{skill.description}</div>
-        <div className="mt-1 flex gap-2">
+    <li className="flex items-center justify-between gap-4 px-4 py-3">
+      <div className="min-w-0">
+        <div className="font-heading text-sm font-semibold text-heading">{skill.name}</div>
+        <div className="mt-0.5 text-sm text-muted">{skill.description}</div>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
           {skill.platforms.map((p) => (
             <span
               key={p.name}
               data-testid={`badge-${p.name}-${skill.id}`}
               className={
                 p.status === 'linked'
-                  ? 'rounded bg-green-100 px-1.5 py-0.5 text-xs text-green-700'
+                  ? 'data rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[11px] text-primary'
                   : p.status === 'conflict'
-                    ? 'rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700'
-                    : 'rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500'
+                    ? 'data rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] text-accent'
+                    : 'data rounded-full border border-card-border bg-background px-2 py-0.5 text-[11px] text-muted'
               }
             >
               {p.name}: {p.status === 'none' ? t('registry.notSynced') : p.status}
@@ -40,7 +40,7 @@ export function SkillRow({ skill }: { skill: Skill }) {
           ))}
         </div>
       </div>
-      <button onClick={handleDelete} className="text-sm text-red-500" data-testid={`delete-${skill.id}`}>
+      <button onClick={handleDelete} className="btn btn-danger shrink-0 px-2.5 py-1 text-xs" data-testid={`delete-${skill.id}`}>
         {t('common.delete')}
       </button>
     </li>

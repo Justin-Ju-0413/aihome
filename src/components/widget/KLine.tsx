@@ -16,7 +16,7 @@ export function KLine({ candles }: { candles: Candle[] }) {
         const yLow = height - (c.low / max) * height;
         const yOpen = height - (c.open / max) * height;
         const yClose = height - (c.close / max) * height;
-        const color = c.close >= c.open ? '#dc2626' : '#16a34a';
+        const color = c.close >= c.open ? 'var(--color-primary)' : 'var(--color-accent)';
         return (
           <g key={i}>
             <line x1={x} y1={yHigh} x2={x} y2={yLow} stroke={color} strokeWidth={1} />

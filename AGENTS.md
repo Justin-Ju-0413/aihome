@@ -32,3 +32,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - ✅ DONE (2026-09-01): vault API manager — `feat/vault-api-manager` (providers + claude-code/codex/opencode adapters + TOOL_ADAPTERS registry, orchestration + 8 API routes, /vault UI, usage attribution override), plan `2026-08-10-vault-api-manager-plan.md` ticked 58/58. Vault file `~/.aihome/vault.enc` (0600)、备份 `~/.aihome/backups/`；e2e 通过 `AIHOME_VAULT_*` 环境变量重定向到 tmp，绝不触碰真实工具配置.
 - `feat/runner-panel` worktree `.worktrees/runner-panel/`: legacy in-flight work owned by the user — its functionality landed in merged form as the fv console (`/console`, `src/lib/fv/`). Worktree still exists; do not touch, do not commit, do not prune. Plan `docs/superpowers/plans/2026-08-05-runner-panel.md` remains 0/81 ticked (superseded by console merge).
 - Desktop lifecycle: SIGTERM/SIGINT cleanup hardened (perfection 1.1, commit 4a03a0e) — normal `kill` exits cleanly; only force-kill (`kill -9`) can still leak the next-server child.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

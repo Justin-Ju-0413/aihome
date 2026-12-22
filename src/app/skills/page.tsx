@@ -6,12 +6,14 @@ import { useI18n } from '@/lib/i18n';
 export default function SkillsPage() {
   const { t } = useI18n();
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-2 text-xl font-semibold">{t('skills.title')}</h1>
-      <p className="mb-4 text-sm text-gray-500">
-        {t('skills.description')}
-      </p>
+    <div className="mx-auto max-w-3xl px-6 py-8">
+      <header className="mb-6">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('skills.title')}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {t('skills.description')}
+        </p>
+      </header>
       <RegistryPanel />
-    </main>
+    </div>
   );
 }

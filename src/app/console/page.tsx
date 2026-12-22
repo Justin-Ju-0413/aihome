@@ -118,67 +118,68 @@ export default function ConsolePage() {
 
   return (
     <div className="h-full flex flex-col">
-      <header className="px-6 pt-6 pb-3 flex items-end justify-between">
+      <header className="flex flex-wrap items-end justify-between gap-3 px-6 pb-3 pt-6">
         <div>
-          <h1 className="font-heading text-3xl font-bold text-heading">{t('console.title')}</h1>
-          <div className="w-16 h-px bg-divider mt-2" />
-          <p className="text-sm text-muted mt-2">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('console.title')}</h1>
+          <p className="mt-1 text-sm text-muted">
             {t('console.subtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium',
-              runningCount > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-primary/10 text-primary'
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
+              runningCount > 0
+                ? 'border-primary/30 bg-primary/10 text-primary'
+                : 'border-card-border bg-card text-muted'
             )}
           >
-            <span className={cn('w-2 h-2 rounded-full', runningCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-primary/40')} />
+            <span className={cn('h-1.5 w-1.5 rounded-full', runningCount > 0 ? 'bg-primary' : 'bg-muted/60')} />
             {runningCount > 0 ? t('console.agentsRunning', { count: runningCount }) : pendingCount > 0 ? t('console.agentsPending', { count: pendingCount }) : t('console.idle')}
           </span>
           <button
             onClick={() => void refreshAll()}
-            className="p-2 hover:bg-primary/10 rounded-lg text-text-body"
+            className="btn btn-ghost p-2"
             title={t('common.refresh')}
             data-testid="console-refresh"
           >
-            <RefreshCw className="w-5 h-5" />
+            <RefreshCw className="h-4 w-4" />
           </button>
           <button
             onClick={() => store.setCreateModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90"
+            className="btn btn-primary"
             data-testid="console-create-agent"
           >
-            <Plus className="w-4 h-4" /> {t('console.newAgent')}
+            <Plus className="h-4 w-4" /> {t('console.newAgent')}
           </button>
           <button
             onClick={() => {
               void store.loadSettings();
               store.setSettingsOpen(true);
             }}
-            className="p-2 hover:bg-primary/10 rounded-lg text-text-body"
+            className="btn btn-ghost p-2"
             title={t('nav.settings')}
             data-testid="console-settings"
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      <nav className="px-6 flex gap-1 border-b border-divider" data-testid="console-tabs">
+      <nav className="flex gap-1 overflow-x-auto border-b border-divider px-6" data-testid="console-tabs">
         {TABS.map(({ id, labelKey, icon: Icon }) => (
           <button
             key={id}
             onClick={() => store.setActiveTab(id)}
             className={cn(
-              'inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
+              '-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
               store.activeTab === id
-                ? 'text-primary border-primary'
-                : 'text-secondary hover:text-primary border-transparent'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-primary'
             )}
             data-testid={`console-tab-${id}`}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="h-4 w-4" />
             {t(labelKey)}
           </button>
         ))}

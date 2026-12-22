@@ -1,5 +1,6 @@
 'use client';
 
+import { RefreshCw } from 'lucide-react';
 import { USAGE_RANGES, type UsageRange } from '@/lib/usage/aggregate';
 import { useI18n } from '@/lib/i18n';
 
@@ -27,17 +28,15 @@ interface Props {
 export function UsageFilters({ source, range, onSourceChange, onRangeChange, onRescan, rescanning }: Props) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4">
-      <div className="flex gap-1">
+    <div className="panel mb-5 flex flex-wrap items-center gap-3 p-3">
+      <div className="flex flex-wrap gap-1.5">
         {SOURCE_OPTIONS.map((s) => (
           <button
             key={s.id}
             data-testid={`usage-source-${s.id}`}
             onClick={() => onSourceChange(s.id)}
-            className={`px-3 py-1.5 text-sm rounded-md border transition-colors ${
-              source === s.id
-                ? 'bg-primary text-white border-primary'
-                : 'border-divider text-secondary hover:text-primary'
+            className={`btn px-3 py-1.5 text-sm ${
+              source === s.id ? 'btn-primary' : 'btn-ghost'
             }`}
           >
             {s.id === 'all' ? t('usage.filterAll') : s.label}
@@ -50,10 +49,8 @@ export function UsageFilters({ source, range, onSourceChange, onRangeChange, onR
             key={r}
             data-testid={`usage-range-${r}`}
             onClick={() => onRangeChange(r)}
-            className={`px-2 py-1.5 text-xs rounded-md border transition-colors ${
-              range === r
-                ? 'bg-primary text-white border-primary'
-                : 'border-divider text-secondary hover:text-primary'
+            className={`btn data px-2.5 py-1.5 text-xs ${
+              range === r ? 'btn-primary' : 'btn-ghost'
             }`}
           >
             {r}
@@ -64,8 +61,9 @@ export function UsageFilters({ source, range, onSourceChange, onRangeChange, onR
         data-testid="usage-rescan"
         onClick={onRescan}
         disabled={rescanning}
-        className="ml-auto px-3 py-1.5 text-sm rounded-md border border-divider text-secondary hover:text-primary disabled:opacity-50"
+        className="btn btn-ghost ml-auto px-3 py-1.5 text-sm"
       >
+        <RefreshCw className={`h-3.5 w-3.5 ${rescanning ? 'animate-spin' : ''}`} />
         {rescanning ? t('usage.scanning') : t('usage.rescan')}
       </button>
     </div>

@@ -31,12 +31,12 @@ function RunOutputPanel({ runId }: { runId: string }) {
   }, [runId]);
 
   return (
-    <div className="mt-3 border border-card-border rounded-lg overflow-hidden glass-panel">
-      <div className="flex items-center justify-between px-3 py-2 bg-primary/5 border-b border-card-border">
-        <span className="text-xs font-medium text-heading">{t('console.realTimeOutput', { id: runId.slice(0, 8) })}</span>
-        {done ? <span className="text-[10px] text-muted">{t('console.finished')}</span> : <Loader2 className="w-3 h-3 text-primary animate-spin" />}
+    <div className="mt-3 panel overflow-hidden">
+      <div className="flex items-center justify-between px-3 py-2 bg-primary/5 border-b border-divider">
+        <span className="data text-xs font-medium text-heading">{t('console.realTimeOutput', { id: runId.slice(0, 8) })}</span>
+        {done ? <span className="text-[10px] text-muted">{t('console.finished')}</span> : <Loader2 className="h-3 w-3 text-primary animate-spin" />}
       </div>
-      <pre className="text-xs p-3 overflow-auto max-h-80 whitespace-pre-wrap text-text-body font-mono">
+      <pre className="panel-inset border-0 rounded-none data text-xs p-3 overflow-auto max-h-80 whitespace-pre-wrap text-text-body leading-relaxed">
         {lines.length === 0 ? (done ? t('console.noOutput') : t('console.waitingOutput')) : lines.join('\n')}
       </pre>
     </div>
@@ -86,7 +86,7 @@ export function HermesTab() {
   if (!hermes) {
     return (
       <div className="p-6 text-center py-20" data-testid="hermes-tab">
-        <Sparkles className="w-12 h-12 text-card-border mx-auto mb-3" />
+        <Sparkles className="h-10 w-10 text-card-border mx-auto mb-3" />
         <p className="text-muted text-sm">{t('common.loading')}</p>
       </div>
     );
@@ -95,7 +95,7 @@ export function HermesTab() {
   if (!hermes.available) {
     return (
       <div className="p-6 text-center py-20" data-testid="hermes-tab">
-        <Sparkles className="w-12 h-12 text-card-border mx-auto mb-3" />
+        <Sparkles className="h-10 w-10 text-card-border mx-auto mb-3" />
         <p className="font-heading font-semibold text-heading">{t('console.hermesUnavailable')}</p>
         <p className="text-sm text-muted mt-2">
           {t('console.hermesNotFound', { home: hermes.home })}
@@ -121,16 +121,16 @@ export function HermesTab() {
   return (
     <div className="p-6 max-w-5xl space-y-6" data-testid="hermes-tab">
       <div className="flex items-center gap-2">
-        <span className="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700">{t('console.connected')}</span>
-        <span className="text-xs text-muted">{hermes.home}</span>
+        <span className="px-2 py-0.5 rounded-full text-xs bg-primary/10 text-primary">{t('console.connected')}</span>
+        <span className="data text-xs text-muted truncate">{hermes.home}</span>
         <button onClick={() => void loadHermes()} className="ml-auto text-xs text-primary hover:text-accent">{t('common.refresh')}</button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         {statCards.map((c) => (
-          <div key={c.label} className="glass-panel rounded-lg border border-card-border p-3">
+          <div key={c.label} className="panel p-3">
             <p className="text-[10px] text-muted">{c.label}</p>
-            <p className="font-heading font-semibold text-heading text-sm mt-1">{c.value}</p>
+            <p className="data font-semibold text-heading text-sm mt-1">{c.value}</p>
           </div>
         ))}
       </div>
@@ -144,13 +144,13 @@ export function HermesTab() {
               <button
                 key={String(s.id)}
                 onClick={() => void fvApi.hermesSessionDetail(String(s.id)).then(setDetail).catch(() => {})}
-                className="w-full text-left glass-panel border border-card-border rounded px-2.5 py-1.5 hover:bg-primary/5"
+                className="w-full text-left panel px-2.5 py-1.5 hover:border-primary/40 transition-colors"
               >
                 <div className="flex items-center gap-2 text-xs text-text-body">
                   <span className="truncate">{String(s.title || s.model || s.id)}</span>
-                  <span className="text-[10px] text-muted ml-auto shrink-0">{String(s.model || '')}</span>
+                  <span className="data text-[10px] text-muted ml-auto shrink-0">{String(s.model || '')}</span>
                 </div>
-                <div className="text-[10px] text-muted mt-0.5">
+                <div className="data text-[10px] text-muted mt-0.5">
                   {Number(s.input_tokens ?? 0)}→{Number(s.output_tokens ?? 0)} tok · {String(s.started_at || '')}
                 </div>
               </button>
@@ -164,9 +164,9 @@ export function HermesTab() {
           <h4 className="text-xs font-medium text-muted mb-2">{t('console.skillLibrary')}</h4>
           <div className="grid grid-cols-2 gap-1.5 max-h-80 overflow-auto">
             {skills.slice(0, 24).map((sk) => (
-              <div key={String(sk.file)} className="glass-panel border border-card-border rounded p-2" title={String(sk.description || '')}>
+              <div key={String(sk.file)} className="panel p-2" title={String(sk.description || '')}>
                 <p className="text-xs text-heading truncate">{String(sk.name)}</p>
-                <p className="text-[10px] text-muted truncate">{String(sk.category)} · {String(sk.description || '').slice(0, 20)}</p>
+                <p className="data text-[10px] text-muted truncate">{String(sk.category)} · {String(sk.description || '').slice(0, 20)}</p>
               </div>
             ))}
             {skills.length === 0 && <p className="text-xs text-muted">{t('console.noSkills')}</p>}
@@ -175,28 +175,28 @@ export function HermesTab() {
       </div>
 
       {/* 启动表单 */}
-      <div className="border border-card-border rounded-lg glass-panel p-4 space-y-3">
+      <div className="panel p-4 space-y-3">
         <h4 className="text-xs font-medium text-muted">{t('console.launchHermesSession')}</h4>
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           rows={3}
           placeholder={t('console.commandPlaceholder')}
-          className="w-full px-3 py-2 border border-card-border rounded-lg glass-input text-sm text-text-body focus:outline-none focus:ring-2 focus:ring-accent"
+          className="field w-full px-3 py-2 text-sm text-text-body placeholder:text-muted focus:outline-none"
         />
-        <div className="flex gap-2">
-          <input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('console.modelOptional')} className="flex-1 px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
-          <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t('console.skillOptional')} className="flex-1 px-2 py-1.5 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent" />
+        <div className="flex gap-2 flex-wrap">
+          <input value={model} onChange={(e) => setModel(e.target.value)} placeholder={t('console.modelOptional')} className="field flex-1 min-w-32 px-2 py-1.5 text-xs text-text-body placeholder:text-muted focus:outline-none" />
+          <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t('console.skillOptional')} className="field flex-1 min-w-32 px-2 py-1.5 text-xs text-text-body placeholder:text-muted focus:outline-none" />
           <button
             onClick={() => void launch()}
             disabled={launching}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-white text-xs hover:bg-primary/90 disabled:opacity-50"
+            className="btn btn-primary px-3 py-1.5 text-xs"
           >
-            {launching ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />} {t('console.start')}
+            {launching ? <Loader2 className="h-3 w-3 animate-spin" /> : <Play className="h-3 w-3" />} {t('console.start')}
           </button>
           {runId && (
-            <button onClick={() => void abort()} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs hover:bg-rose-100">
-              <Square className="w-3 h-3" /> {t('common.terminate')}
+            <button onClick={() => void abort()} className="btn btn-danger px-3 py-1.5 text-xs">
+              <Square className="h-3 w-3" /> {t('common.terminate')}
             </button>
           )}
         </div>
@@ -206,20 +206,20 @@ export function HermesTab() {
       {/* 会话详情 */}
       {detail && (
         <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-6" onClick={() => setDetail(null)}>
-          <div className="glass-modal rounded-xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+          <div className="panel rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 py-3 border-b border-divider">
               <h3 className="font-heading font-semibold text-heading text-sm">{t('console.sessionDetail')}</h3>
-              <button onClick={() => setDetail(null)} className="p-1 hover:bg-primary/10 rounded text-muted"><X className="w-4 h-4" /></button>
+              <button onClick={() => setDetail(null)} className="p-1 rounded-md text-muted hover:bg-primary/10 hover:text-primary"><X className="h-4 w-4" /></button>
             </div>
             <div className="flex-1 overflow-auto p-4">
-              <div className="text-xs text-muted mb-3 space-y-1">
+              <div className="data text-xs text-muted mb-3 space-y-1">
                 <p>{t('console.sessionMeta', { model: String(detail.model || '—'), count: String(detail.message_count ?? 0), calls: String(detail.tool_call_count ?? 0) })}</p>
                 <p>{t('console.sessionTokens', { input: String(detail.input_tokens ?? 0), output: String(detail.output_tokens ?? 0), cost: Number(detail.actual_cost_usd ?? 0).toFixed(4) })}</p>
               </div>
               <div className="space-y-2">
                 {(detail.messages as Array<Record<string, unknown>> | undefined)?.slice(-20).map((m) => (
-                  <div key={String(m.id)} className="border border-card-border rounded p-2 glass-panel">
-                    <div className="text-[10px] text-muted mb-1">{String(m.role)} {m.tool_name ? `· ${String(m.tool_name)}` : ''} · {String(m.time || '')}</div>
+                  <div key={String(m.id)} className="panel-inset p-2">
+                    <div className="data text-[10px] text-muted mb-1">{String(m.role)} {m.tool_name ? `· ${String(m.tool_name)}` : ''} · {String(m.time || '')}</div>
                     <div className="text-xs text-text-body whitespace-pre-wrap max-h-40 overflow-auto">{String(m.content || '')}</div>
                   </div>
                 ))}

@@ -1,10 +1,11 @@
 // src/lib/scan-cache.ts
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { homedir } from 'os';
 import type { AgentNode } from './types';
 
-const CACHE_DIR = join(homedir(), '.aihome', 'scan-cache');
+// 允许通过环境变量重定向缓存目录（测试隔离用；生产默认 ~/.aihome/scan-cache）
+const CACHE_DIR = process.env.AIHOME_SCAN_CACHE_DIR || join(homedir(), '.aihome', 'scan-cache');
 const CACHE_FILE = join(CACHE_DIR, 'scan-cache.json');
 
 export interface ScanFingerprint {
@@ -74,8 +75,13 @@ export class ScanCache {
         const persisted: PersistedCache = JSON.parse(data);
 
         if (persisted.version === '1.0') {
-          this.files = new Map(persisted.files);
-          this.dirs = new Map(persisted.dirs);
+          // 合并而非替换：惰性加载前已通过 setFile/setDir 写入的内存条目优先保留
+          const diskFiles = new Map(persisted.files);
+          for (const [k, v] of this.files) diskFiles.set(k, v);
+          this.files = diskFiles;
+          const diskDirs = new Map(persisted.dirs);
+          for (const [k, v] of this.dirs) diskDirs.set(k, v);
+          this.dirs = diskDirs;
         }
       }
     } catch (error) {
@@ -105,15 +111,13 @@ export class ScanCache {
 
       // Atomic rename
       try {
-        const fs = require('fs');
-        fs.renameSync(tempFile, CACHE_FILE);
+        renameSync(tempFile, CACHE_FILE);
       } catch {
         // Windows fallback: delete then rename
-        const fs = require('fs');
         if (existsSync(CACHE_FILE)) {
-          fs.unlinkSync(CACHE_FILE);
+          unlinkSync(CACHE_FILE);
         }
-        fs.renameSync(tempFile, CACHE_FILE);
+        renameSync(tempFile, CACHE_FILE);
       }
     } catch (error) {
       console.error('Failed to save scan cache:', error);
@@ -169,8 +173,7 @@ export class ScanCache {
 
     try {
       if (existsSync(CACHE_FILE)) {
-        const fs = require('fs');
-        fs.unlinkSync(CACHE_FILE);
+        unlinkSync(CACHE_FILE);
       }
     } catch (error) {
       console.error('Failed to clear cache file:', error);

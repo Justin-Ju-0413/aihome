@@ -3,14 +3,14 @@ import { balanceViewFromKey } from '@/lib/balance-view';
 import type { CurrentKeyView } from '@/stores/workbench-store';
 
 const STYLE: Record<string, string> = {
-  ok: 'bg-green-100 text-green-800',
-  invalid: 'bg-red-100 text-red-700',
-  unsupported: 'bg-gray-100 text-body',
-  never: 'bg-gray-100 text-heading',
-  network: 'bg-gray-100 text-body',
-  rate_limited: 'bg-amber-100 text-amber-800',
-  timeout: 'bg-gray-100 text-body',
-  error: 'bg-gray-100 text-body',
+  ok: 'bg-primary/15 text-primary',
+  invalid: 'bg-accent/15 text-accent',
+  unsupported: 'bg-divider text-muted',
+  never: 'bg-divider text-muted',
+  network: 'bg-divider text-muted',
+  rate_limited: 'bg-accent/15 text-accent',
+  timeout: 'bg-divider text-muted',
+  error: 'bg-divider text-muted',
 };
 
 export default function BalanceBadge({ currentKey }: { currentKey: CurrentKeyView | null }) {
@@ -18,7 +18,7 @@ export default function BalanceBadge({ currentKey }: { currentKey: CurrentKeyVie
   return (
     <span
       data-testid={`balance-${view.status}`}
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${STYLE[view.status] ?? ''}`}
+      className={`data inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${STYLE[view.status] ?? ''}`}
       title={view.detail}
     >
       {view.text}

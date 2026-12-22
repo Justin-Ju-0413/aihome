@@ -137,71 +137,72 @@ export default function SettingsPage() {
 
   return (
     <div className="h-full flex flex-col">
-      <header className="px-6 py-8 text-center">
-        <h1 className="font-heading text-3xl font-bold text-heading">{t('settings.page.title')}</h1>
-        <div className="w-16 h-px bg-divider mx-auto mt-3" />
-        <p className="text-sm text-muted mt-2">{t('settings.page.subtitle')}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-divider px-6 pb-5 pt-8">
+        <div>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('settings.page.title')}</h1>
+          <p className="mt-1 text-sm text-muted">{t('settings.page.subtitle')}</p>
+          {config?.readonly === true && (
+            <p className="mt-2 text-xs text-accent" data-testid="readonly-banner">
+              {t('settings.page.readonlyBanner')}
+            </p>
+          )}
+        </div>
 
-        <div className="flex items-center justify-center gap-3 mt-6">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/health"
             data-testid="settings-health-link"
-            className="px-4 py-2 text-text-body hover:bg-primary/10 rounded-lg flex items-center gap-2 border border-card-border glass-input"
+            className="btn btn-ghost"
           >
-            <HeartPulse className="w-4 h-4" />
+            <HeartPulse className="h-4 w-4" />
             {t('common.healthCheck')}
           </Link>
           <button
             onClick={handleExport}
-            className="px-4 py-2 text-text-body hover:bg-primary/10 rounded-lg flex items-center gap-2 border border-card-border glass-input"
+            className="btn btn-ghost"
           >
-            <Download className="w-4 h-4" />
+            <Download className="h-4 w-4" />
             {t('common.export')}
           </button>
           <button
             onClick={handleSaveConfig}
             disabled={isSaving || config?.readonly === true}
             data-testid="settings-save-btn"
-            className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 flex items-center gap-2 disabled:opacity-50"
+            className="btn btn-primary"
             title={config?.readonly === true ? t('settings.page.readonlyTitle') : undefined}
           >
-            <Save className="w-4 h-4" />
+            <Save className="h-4 w-4" />
             {config?.readonly === true ? t('settings.page.readonlyMode') : isSaving ? t('common.saving') : t('common.save')}
           </button>
         </div>
-        {config?.readonly === true && (
-          <p className="mt-2 text-xs text-amber-600" data-testid="readonly-banner">
-            {t('settings.page.readonlyBanner')}
-          </p>
-        )}
       </header>
 
-      <div className="flex-1 overflow-auto p-6 space-y-6 max-w-4xl mx-auto w-full">
+      <div className="max-w-4xl w-full flex-1 space-y-5 overflow-auto px-6 py-6">
         {/* Workspace Info */}
-        <section className="glass-panel rounded-lg border border-card-border p-6">
-          <h2 className="font-heading text-lg font-semibold text-heading mb-4">{t('common.workspace')}</h2>
+        <section className="panel p-5">
+          <h2 className="font-heading text-base font-semibold text-heading mb-4">{t('common.workspace')}</h2>
           <div>
             <label className="block text-sm font-medium text-text-body mb-2">{t('common.name')}</label>
             <input
               type="text"
               value={config.name}
               onChange={(e) => setConfig({ ...config, name: e.target.value })}
-              className="w-full max-w-md px-4 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body"
+              className="field w-full max-w-md px-3 py-2 text-sm"
             />
           </div>
         </section>
 
         {/* Scan Paths */}
-        <section className="glass-panel rounded-lg border border-card-border p-6">
+        <section className="panel p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-lg font-semibold text-heading">{t('settings.page.scanPaths')}</h2>
+            <h2 className="font-heading text-base font-semibold text-heading">{t('settings.page.scanPaths')}</h2>
             <button
               onClick={handleRescan}
               disabled={isScanning}
               data-testid="settings-rescan-btn"
-              className="px-3 py-1.5 text-sm text-primary hover:bg-primary/10 rounded-lg flex items-center gap-2 disabled:opacity-50"
+              className="btn btn-ghost px-3 py-1.5 text-sm"
             >
-              <RefreshCw className={`w-4 h-4 ${isScanning ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-4 w-4 ${isScanning ? 'animate-spin' : ''}`} />
               {t('common.refresh')}
             </button>
           </div>
@@ -209,14 +210,14 @@ export default function SettingsPage() {
 
           <div className="space-y-2 mb-4">
             {config.paths.map((path, index) => (
-              <div key={index} className="flex items-center gap-3 bg-primary/5 rounded-lg px-4 py-3 border border-card-border">
-                <FolderOpen className="w-4 h-4 text-muted" />
-                <span className="flex-1 text-sm font-mono text-text-body">{path}</span>
+              <div key={index} className="flex items-center gap-3 panel-inset px-3 py-2.5">
+                <FolderOpen className="h-4 w-4 shrink-0 text-muted" />
+                <span className="flex-1 truncate font-mono text-sm text-text-body">{path}</span>
                 <button
                   onClick={() => handleRemovePath(index)}
-                  className="p-1 hover:bg-red-100 rounded text-red-400 hover:text-red-600"
+                  className="rounded-md p-1.5 text-muted transition-colors hover:bg-accent/10 hover:text-accent"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ))}
@@ -228,38 +229,38 @@ export default function SettingsPage() {
               value={newPath}
               onChange={(e) => setNewPath(e.target.value)}
               placeholder="/path/to/agents"
-              className="flex-1 px-4 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent font-mono text-sm text-text-body placeholder:text-muted"
+              className="field flex-1 px-3 py-2 font-mono text-sm placeholder:text-muted"
               onKeyDown={(e) => e.key === 'Enter' && handleAddPath()}
             />
             <button
               onClick={handleAddPath}
               data-testid="settings-add-path-btn"
-              className="px-4 py-2 glass-input text-text-body border border-card-border rounded-lg hover:bg-primary/10 flex items-center gap-2"
+              className="btn btn-ghost"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="h-4 w-4" />
               {t('common.add')}
             </button>
           </div>
         </section>
 
         {/* Groups */}
-        <section className="glass-panel rounded-lg border border-card-border p-6">
+        <section className="panel p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-lg font-semibold text-heading">{t('settings.page.groups')}</h2>
+            <h2 className="font-heading text-base font-semibold text-heading">{t('settings.page.groups')}</h2>
           </div>
           <p className="text-sm text-muted mb-4">{t('settings.page.groupsDesc')}</p>
 
           <div className="space-y-2 mb-4">
             {config.groups.map((group) => (
-              <div key={group.id} className="flex items-center gap-3 bg-primary/5 rounded-lg px-4 py-3 border border-card-border">
-                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: group.color }} />
+              <div key={group.id} className="flex items-center gap-3 panel-inset px-3 py-2.5">
+                <div className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: group.color }} />
                 <span className="flex-1 text-sm font-medium text-text-body">{group.name}</span>
                 {group.id !== 'default' && (
                   <button
                     onClick={() => handleRemoveGroup(group.id)}
-                    className="p-1 hover:bg-red-100 rounded text-red-400 hover:text-red-600"
+                    className="rounded-md p-1.5 text-muted transition-colors hover:bg-accent/10 hover:text-accent"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 )}
               </div>
@@ -272,7 +273,7 @@ export default function SettingsPage() {
               value={newGroupName}
               onChange={(e) => setNewGroupName(e.target.value)}
               placeholder={t('settings.page.groupNamePlaceholder')}
-              className="flex-1 px-4 py-2 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent text-sm text-text-body placeholder:text-muted"
+              className="field flex-1 px-3 py-2 text-sm placeholder:text-muted"
               onKeyDown={(e) => e.key === 'Enter' && handleAddGroup()}
             />
             <div className="flex gap-1">
@@ -280,8 +281,8 @@ export default function SettingsPage() {
                 <button
                   key={color}
                   onClick={() => setNewGroupColor(color)}
-                  className={`w-7 h-7 rounded-full border-2 transition-transform ${
-                    newGroupColor === color ? 'scale-110 border-primary' : 'border-transparent'
+                  className={`h-6 w-6 rounded-full border-2 transition-transform ${
+                    newGroupColor === color ? 'scale-110 border-heading' : 'border-transparent hover:border-card-border'
                   }`}
                   style={{ backgroundColor: color }}
                 />
@@ -290,9 +291,9 @@ export default function SettingsPage() {
             <button
               onClick={handleAddGroup}
               data-testid="settings-add-group-btn"
-              className="px-4 py-2 glass-input text-text-body border border-card-border rounded-lg hover:bg-primary/10 flex items-center gap-2"
+              className="btn btn-ghost"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="h-4 w-4" />
               {t('common.add')}
             </button>
           </div>
@@ -302,11 +303,11 @@ export default function SettingsPage() {
         <WorkbenchBalanceSection />
 
         {/* About */}
-        <section className="glass-panel rounded-lg border border-card-border p-6">
-          <h2 className="font-heading text-lg font-semibold text-heading mb-4">{t('settings.page.about')}</h2>
+        <section className="panel p-5">
+          <h2 className="font-heading text-base font-semibold text-heading mb-4">{t('settings.page.about')}</h2>
           <div className="text-sm text-muted space-y-1">
             <p>{t('settings.page.aboutTagline')}</p>
-            <p>{t('settings.page.aboutVersion', { version: '1.0.0' })}</p>
+            <p className="data">{t('settings.page.aboutVersion', { version: '1.0.0' })}</p>
             <p>{t('settings.page.aboutBuiltWith')}</p>
           </div>
         </section>

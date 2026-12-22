@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { GitBranch, Plus, Play, X, Loader2 } from 'lucide-react';
+import { GitBranch, Plus, Play, X, Loader2, Bot, Zap, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useConsoleStore } from '@/stores/console-store';
 import { fvApi } from '@/lib/fv/api';
@@ -12,12 +12,12 @@ import type { FvPipeline } from '@/lib/fv/types';
 
 const PIPELINE_STATUS: Record<string, { labelKey: DictKey; cls: string }> = {
   completed: { labelKey: 'console.status.completed', cls: 'bg-primary/10 text-primary' },
-  running: { labelKey: 'console.status.running', cls: 'bg-emerald-50 text-emerald-700' },
-  error: { labelKey: 'console.status.error', cls: 'bg-rose-50 text-rose-600' },
-  pending: { labelKey: 'console.status.pending', cls: 'bg-amber-50 text-amber-700' },
+  running: { labelKey: 'console.status.running', cls: 'bg-primary/15 text-primary' },
+  error: { labelKey: 'console.status.error', cls: 'bg-accent/10 text-accent' },
+  pending: { labelKey: 'console.status.pending', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
 };
 
-const PROVIDER_ICON: Record<string, string> = { claude: '🤖', codex: '⚡', hermes: '🧠' };
+const PROVIDER_ICON: Record<string, typeof Bot> = { claude: Bot, codex: Zap, hermes: Sparkles };
 
 export function PipelinesTab() {
   const pipelines = useConsoleStore((s) => s.pipelines);
@@ -30,10 +30,10 @@ export function PipelinesTab() {
         <p className="text-sm text-muted">{t('console.pipelineCount', { count: pipelines.length })}</p>
         <button
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm hover:bg-primary/90"
+          className="btn btn-primary"
           data-testid="create-pipeline"
         >
-          <Plus className="w-4 h-4" /> {t('console.newPipeline')}
+          <Plus className="h-4 w-4" /> {t('console.newPipeline')}
         </button>
       </div>
 
@@ -43,7 +43,7 @@ export function PipelinesTab() {
         ))}
         {pipelines.length === 0 && (
           <div className="col-span-full text-center py-16">
-            <GitBranch className="w-12 h-12 text-card-border mx-auto mb-3" />
+            <GitBranch className="h-10 w-10 text-card-border mx-auto mb-3" />
             <p className="text-muted text-sm">{t('console.noPipelines')}</p>
           </div>
         )}
@@ -69,28 +69,31 @@ function PipelineCard({ pipeline }: { pipeline: FvPipeline }) {
   };
 
   return (
-    <div className="glass-panel rounded-lg border border-card-border p-4">
+    <div className="panel p-4">
       <div className="flex items-center gap-2 mb-2">
         <h3 className="font-heading font-semibold text-heading">{pipeline.name}</h3>
         <span className={cn('px-2 py-0.5 rounded-full text-[10px] font-medium', meta.cls)}>{t(meta.labelKey)}</span>
         {pipeline.status === 'pending' && (
-          <button onClick={() => void start()} className="ml-auto inline-flex items-center gap-1 px-2 py-1 rounded bg-primary text-white text-[10px] hover:bg-primary/90">
-            <Play className="w-3 h-3" /> {t('console.start')}
+          <button onClick={() => void start()} className="btn btn-primary ml-auto px-2 py-1 text-[10px]">
+            <Play className="h-3 w-3" /> {t('console.start')}
           </button>
         )}
       </div>
       {pipeline.description && <p className="text-xs text-muted mb-3">{pipeline.description}</p>}
       <div className="flex items-center gap-1.5 flex-wrap">
-        {pipeline.agents.map((a, i) => (
-          <div key={a.id} className="flex items-center gap-1.5">
-            <div className="flex flex-col items-center gap-0.5 border border-card-border rounded-lg px-2 py-1.5">
-              <span className="text-lg">{PROVIDER_ICON[a.provider] || '🤖'}</span>
-              <span className="text-[10px] text-text-body max-w-24 truncate">{a.name}</span>
-              <span className="text-[10px] text-muted">{Math.round(a.progress)}%</span>
+        {pipeline.agents.map((a, i) => {
+          const Icon = PROVIDER_ICON[a.provider] || Bot;
+          return (
+            <div key={a.id} className="flex items-center gap-1.5">
+              <div className="panel-inset flex flex-col items-center gap-0.5 px-2 py-1.5">
+                <Icon className="h-5 w-5 text-primary" />
+                <span className="text-[10px] text-text-body max-w-24 truncate">{a.name}</span>
+                <span className="data text-[10px] text-muted">{Math.round(a.progress)}%</span>
+              </div>
+              {i < pipeline.agents.length - 1 && <span className="text-muted">→</span>}
             </div>
-            {i < pipeline.agents.length - 1 && <span className="text-muted">→</span>}
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -126,33 +129,33 @@ function CreatePipelineModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-6" onClick={onClose}>
-      <div className="glass-modal rounded-xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+      <div className="panel rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-divider">
           <h3 className="font-heading font-semibold text-heading">{t('console.createPipelineTitle')}</h3>
-          <button onClick={onClose} className="p-1 hover:bg-primary/10 rounded text-muted" aria-label={t('common.close')}><X className="w-4 h-4" /></button>
+          <button onClick={onClose} className="p-1 rounded-md text-muted hover:bg-primary/10 hover:text-primary" aria-label={t('common.close')}><X className="h-4 w-4" /></button>
         </div>
         <div className="flex-1 overflow-auto p-4 space-y-3">
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('console.pipelineNamePlaceholder')}
-            className="w-full px-3 py-2 border border-card-border rounded-lg glass-input text-sm text-text-body focus:outline-none focus:ring-2 focus:ring-accent"
+            className="field w-full px-3 py-2 text-sm text-text-body placeholder:text-muted focus:outline-none"
           />
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t('console.descriptionOptional')}
-            className="w-full px-3 py-2 border border-card-border rounded-lg glass-input text-sm text-text-body focus:outline-none focus:ring-2 focus:ring-accent"
+            className="field w-full px-3 py-2 text-sm text-text-body placeholder:text-muted focus:outline-none"
           />
           <div className="space-y-2">
             {agents.map((ag, i) => (
-              <div key={i} className="border border-card-border rounded-lg p-3 space-y-2 glass-panel">
+              <div key={i} className="panel-inset p-3 space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-muted shrink-0">#{i + 1}</span>
+                  <span className="data text-xs text-muted shrink-0">#{i + 1}</span>
                   <select
                     value={ag.provider}
                     onChange={(e) => setAgents(agents.map((x, j) => (j === i ? { ...x, provider: e.target.value } : x)))}
-                    className="px-2 py-1 border border-card-border rounded text-xs text-text-body glass-input"
+                    className="field px-2 py-1 text-xs text-text-body focus:outline-none"
                   >
                     <option value="claude">Claude</option>
                     <option value="codex">Codex</option>
@@ -163,10 +166,10 @@ function CreatePipelineModal({ onClose }: { onClose: () => void }) {
                     value={ag.name}
                     onChange={(e) => setAgents(agents.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
                     placeholder={t('console.agentNamePlaceholder')}
-                    className="flex-1 px-2 py-1 border border-card-border rounded text-sm text-text-body focus:outline-none focus:ring-2 focus:ring-accent"
+                    className="field flex-1 px-2 py-1 text-sm text-text-body placeholder:text-muted focus:outline-none"
                   />
                   {agents.length > 1 && (
-                    <button onClick={() => setAgents(agents.filter((_, j) => j !== i))} className="text-rose-500 hover:text-rose-600 text-xs">
+                    <button onClick={() => setAgents(agents.filter((_, j) => j !== i))} className="text-xs text-accent hover:underline">
                       {t('common.delete')}
                     </button>
                   )}
@@ -176,13 +179,13 @@ function CreatePipelineModal({ onClose }: { onClose: () => void }) {
                   onChange={(e) => setAgents(agents.map((x, j) => (j === i ? { ...x, prompt: e.target.value } : x)))}
                   placeholder={t('console.prompt')}
                   rows={2}
-                  className="w-full px-2 py-1 border border-card-border rounded text-sm text-text-body focus:outline-none focus:ring-2 focus:ring-accent"
+                  className="field w-full px-2 py-1 text-sm text-text-body placeholder:text-muted focus:outline-none"
                 />
                 <input
                   value={ag.target}
                   onChange={(e) => setAgents(agents.map((x, j) => (j === i ? { ...x, target: e.target.value } : x)))}
                   placeholder={t('console.targetPipelinePlaceholder')}
-                  className="w-full px-2 py-1 border border-card-border rounded text-xs text-text-body focus:outline-none focus:ring-2 focus:ring-accent"
+                  className="field w-full px-2 py-1 text-xs text-text-body placeholder:text-muted focus:outline-none"
                 />
               </div>
             ))}
@@ -191,17 +194,17 @@ function CreatePipelineModal({ onClose }: { onClose: () => void }) {
             onClick={() => setAgents([...agents, { provider: 'claude', name: '', prompt: '', target: '' }])}
             className="text-xs text-primary hover:text-accent inline-flex items-center gap-1"
           >
-            <Plus className="w-3 h-3" /> {t('console.addAgent')}
+            <Plus className="h-3 w-3" /> {t('console.addAgent')}
           </button>
         </div>
         <div className="px-4 py-3 border-t border-divider flex justify-end gap-2">
-          <button onClick={onClose} className="px-3 py-1.5 rounded-lg text-sm text-muted hover:bg-primary/5">{t('common.cancel')}</button>
+          <button onClick={onClose} className="btn btn-ghost">{t('common.cancel')}</button>
           <button
             onClick={() => void create()}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 disabled:opacity-50"
+            className="btn btn-primary"
           >
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />} {t('common.create')}
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t('common.create')}
           </button>
         </div>
       </div>

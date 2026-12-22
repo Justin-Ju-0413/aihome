@@ -104,17 +104,17 @@ export const commonEn = {
   'common.language': 'Language',
 
   // 导航
-  'nav.board': 'BOARD',
-  'nav.graph': 'GRAPH',
-  'nav.agents': 'AGENTS',
-  'nav.marketplace': 'MARKETPLACE',
-  'nav.usage': 'USAGE',
-  'nav.workbench': 'WORKBENCH',
-  'nav.sync': 'SYNC',
-  'nav.vault': 'VAULT',
+  'nav.board': 'Board',
+  'nav.graph': 'Graph',
+  'nav.agents': 'Agents',
+  'nav.marketplace': 'Marketplace',
+  'nav.usage': 'Usage',
+  'nav.workbench': 'Workbench',
+  'nav.sync': 'Sync',
+  'nav.vault': 'Vault',
   'nav.registry': 'Registry',
-  'nav.console': 'CONSOLE',
-  'nav.settings': 'SETTINGS',
+  'nav.console': 'Console',
+  'nav.settings': 'Settings',
 
   // 状态
   'status.running': 'Running',

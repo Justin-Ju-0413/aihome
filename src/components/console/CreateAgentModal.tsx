@@ -86,15 +86,15 @@ export function CreateAgentModal() {
     }
   };
 
-  const inputCls = 'w-full px-3 py-2 border border-card-border rounded-lg glass-input text-sm text-text-body focus:outline-none focus:ring-2 focus:ring-accent';
+  const inputCls = 'field w-full px-3 py-2 text-sm text-text-body placeholder:text-muted focus:outline-none';
 
   return (
     <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-6" onClick={() => setCreateModalOpen(false)}>
-      <div className="glass-modal rounded-xl shadow-xl w-full max-w-2xl max-h-[88vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+      <div className="panel rounded-2xl shadow-xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-divider">
           <h3 className="font-heading font-semibold text-heading">{t('console.createTitle')}</h3>
-          <button onClick={() => setCreateModalOpen(false)} className="p-1 hover:bg-primary/10 rounded text-muted">
-            <X className="w-4 h-4" />
+          <button onClick={() => setCreateModalOpen(false)} className="p-1 rounded-md text-muted hover:bg-primary/10 hover:text-primary">
+            <X className="h-4 w-4" />
           </button>
         </div>
 
@@ -121,7 +121,7 @@ export function CreateAgentModal() {
 
           {/* 模板变量 */}
           {selectedTemplate && selectedTemplate.variables.length > 0 && (
-            <div className="border border-card-border rounded-lg bg-primary/5 p-3 space-y-2">
+            <div className="panel-inset p-3 space-y-2">
               <p className="text-xs text-muted">{t('console.templateVariables')}</p>
               {selectedTemplate.variables.map((v) => (
                 <input
@@ -142,12 +142,12 @@ export function CreateAgentModal() {
 
           <div>
             <label className="text-xs text-muted mb-1 block">{t('console.provider')}</label>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               {(['claude', 'codex', 'zcode', 'dsh'] as const).map((p) => (
                 <button
                   key={p}
                   onClick={() => setProvider(p)}
-                  className={provider === p ? 'px-3 py-1.5 rounded-lg bg-primary text-white text-xs' : 'px-3 py-1.5 rounded-lg border border-card-border text-xs text-muted'}
+                  className={provider === p ? 'btn btn-primary px-3 py-1.5 text-xs' : 'btn btn-ghost px-3 py-1.5 text-xs text-muted'}
                 >
                   {p === 'claude' ? t('console.claudeCode') : p === 'codex' ? t('console.codexCli') : p === 'zcode' ? t('console.zcodeCli') : t('console.dshCli')}
                 </button>
@@ -189,14 +189,14 @@ export function CreateAgentModal() {
         </div>
 
         <div className="px-4 py-3 border-t border-divider flex justify-end gap-2">
-          <button onClick={() => setCreateModalOpen(false)} className="px-3 py-1.5 rounded-lg text-sm text-muted hover:bg-primary/5">{t('common.cancel')}</button>
+          <button onClick={() => setCreateModalOpen(false)} className="btn btn-ghost">{t('common.cancel')}</button>
           <button
             onClick={() => void create()}
             disabled={saving}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm hover:bg-primary/90 disabled:opacity-50"
+            className="btn btn-primary"
             data-testid="create-agent-submit"
           >
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />} {t('console.createAndRun')}
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t('console.createAndRun')}
           </button>
         </div>
       </div>

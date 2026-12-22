@@ -85,29 +85,29 @@ export function RegistryPanel() {
 
   return (
     <div className="space-y-4">
-      {error && <div className="text-sm text-red-500">{error}</div>}
+      {error && <div className="panel-inset border-l-2 border-l-red-500 px-3 py-2 text-sm text-red-500">{error}</div>}
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => runSync()} disabled={busy} data-testid="registry-sync" className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">
+        <button onClick={() => runSync()} disabled={busy} data-testid="registry-sync" className="btn btn-primary px-3 py-1.5 text-sm">
           {t('common.syncAll')}
         </button>
-        <button onClick={() => runSync(true)} disabled={busy} data-testid="registry-sync-dryrun" className="rounded border px-3 py-1.5 text-sm disabled:opacity-50">
+        <button onClick={() => runSync(true)} disabled={busy} data-testid="registry-sync-dryrun" className="btn btn-ghost px-3 py-1.5 text-sm">
           {t('common.dryRun')}
         </button>
-        <button onClick={() => runDoctor(false)} disabled={busy} data-testid="registry-doctor" className="rounded border px-3 py-1.5 text-sm disabled:opacity-50">
+        <button onClick={() => runDoctor(false)} disabled={busy} data-testid="registry-doctor" className="btn btn-ghost px-3 py-1.5 text-sm">
           {t('common.healthCheck')}
         </button>
-        <button onClick={() => runDoctor(true)} disabled={busy} data-testid="registry-doctor-fix" className="rounded border px-3 py-1.5 text-sm disabled:opacity-50">
+        <button onClick={() => runDoctor(true)} disabled={busy} data-testid="registry-doctor-fix" className="btn btn-ghost px-3 py-1.5 text-sm">
           {t('common.fix')}
         </button>
-        <button onClick={handleImport} disabled={busy} data-testid="registry-import" className="rounded border px-3 py-1.5 text-sm disabled:opacity-50">
+        <button onClick={handleImport} disabled={busy} data-testid="registry-import" className="btn btn-ghost px-3 py-1.5 text-sm">
           {t('common.import')}
         </button>
       </div>
 
       {issues.length > 0 && (
-        <ul data-testid="registry-issues" className="space-y-1 text-sm text-amber-600">
+        <ul data-testid="registry-issues" className="panel-inset border-l-2 border-l-accent space-y-1 p-3 text-xs text-amber-600">
           {issues.map((i, idx) => (
-            <li key={idx}>
+            <li key={idx} className="data">
               [{i.type}] {i.skill}/{i.platform} — {i.detail}
               {i.fixed ? t('registry.fixed') : ''}
             </li>
@@ -115,11 +115,11 @@ export function RegistryPanel() {
         </ul>
       )}
 
-      <ul className="space-y-2">
+      <ul className="panel divide-y divide-divider overflow-hidden">
         {skills.map((s) => (
           <SkillRow key={s.id} skill={s} />
         ))}
-        {skills.length === 0 && <li className="text-sm text-gray-400">{t('registry.empty')}</li>}
+        {skills.length === 0 && <li className="px-4 py-6 text-center text-sm text-muted">{t('registry.empty')}</li>}
       </ul>
     </div>
   );

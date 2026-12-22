@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { KeyRound } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 
 export interface VaultStatus {
@@ -55,28 +55,33 @@ export function LockScreen({ firstTime, onUnlocked }: { firstTime: boolean; onUn
   };
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="flex min-h-[60vh] items-center justify-center px-6 py-12">
       <form
         data-testid="vault-lock-form"
         onSubmit={submit}
-        className="w-full max-w-sm bg-white/90 backdrop-blur-sm border border-divider rounded-2xl p-8 shadow-sm"
+        className="panel w-full max-w-sm p-6 md:p-8"
       >
-        <h1 className="font-heading text-xl font-bold text-primary mb-1">{t('vault.appTitle')}</h1>
-        <p className="text-sm text-secondary mb-6">{firstTime ? t('vault.setPassword') : t('vault.enterPassword')}</p>
+        <header className="mb-6">
+          <span className="mb-4 flex h-9 w-9 items-center justify-center rounded-[6px] border border-card-border bg-background text-primary">
+            <KeyRound className="h-4 w-4" />
+          </span>
+          <h1 className="font-heading text-xl font-bold tracking-tight text-heading">{t('vault.appTitle')}</h1>
+          <p className="mt-1 text-sm text-muted">{firstTime ? t('vault.setPassword') : t('vault.enterPassword')}</p>
+        </header>
         <input
           data-testid="vault-password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           placeholder={t('vault.masterPassword')}
-          className="w-full rounded-lg border border-divider px-3 py-2 mb-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="field mb-4 w-full px-3 py-2 text-sm placeholder:text-muted"
         />
-        {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
+        {error && <p className="mb-3 text-sm text-accent">{error}</p>}
         <button
           data-testid="vault-unlock-btn"
           type="submit"
           disabled={busy || password.length < 8}
-          className="w-full rounded-lg bg-primary text-white py-2 text-sm font-medium disabled:opacity-40"
+          className="btn btn-primary w-full py-2"
         >
           {firstTime ? t('vault.createAndUnlock') : t('vault.unlock')}
         </button>

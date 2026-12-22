@@ -10,8 +10,6 @@ import {
   Check,
   ChevronLeft,
   ArrowRight,
-  FolderHeart,
-  Orbit,
   Gem,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -81,69 +79,62 @@ export default function OnboardingPage() {
     }
   }
 
-  const steps: Array<{ key: DictKey; icon: typeof FolderHeart }> = [
-    { key: 'onboarding.stepChooseDir', icon: FolderHeart },
-    { key: 'onboarding.stepPreview', icon: Orbit },
-    { key: 'onboarding.stepSave', icon: Gem },
+  const steps: Array<{ key: DictKey }> = [
+    { key: 'onboarding.stepChooseDir' },
+    { key: 'onboarding.stepPreview' },
+    { key: 'onboarding.stepSave' },
   ];
 
   const inputCls =
-    'w-full rounded-xl border border-divider/70 bg-white/60 dark:bg-white/5 px-4 py-3 font-mono text-sm text-text-body shadow-inner focus:outline-none focus:ring-2 focus:ring-accent/60 transition-all';
+    'field w-full px-3 py-2.5 font-mono text-sm placeholder:text-muted';
 
   const ghostBtnCls =
-    'inline-flex items-center gap-1.5 rounded-xl border border-divider bg-white/50 dark:bg-white/5 px-4 py-2 text-sm text-text-body hover:border-accent/50 hover:text-primary transition-all';
+    'btn btn-ghost';
 
   const primaryBtnCls =
-    'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-primary to-accent px-5 py-2 text-sm font-medium text-white shadow-lg shadow-primary/20 hover:shadow-primary/40 disabled:opacity-50 disabled:hover:shadow-lg transition-all';
+    'btn btn-primary px-5 py-2';
 
   return (
-    <main className="relative flex min-h-[100svh] items-center justify-center overflow-hidden px-6 py-10">
-      {/* 艺术氛围光斑 */}
-      <div aria-hidden className="pointer-events-none absolute -left-24 -top-24 h-96 w-96 rounded-full bg-primary/25 blur-3xl onb-orb-slow" />
-      <div aria-hidden className="pointer-events-none absolute -right-28 top-10 h-[26rem] w-[26rem] rounded-full bg-accent/20 blur-3xl onb-orb-slower" />
-      <div aria-hidden className="pointer-events-none absolute bottom-[-10rem] left-1/3 h-96 w-96 rounded-full bg-secondary/25 blur-3xl onb-orb-slow" />
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40 blur-3xl dark:bg-white/5" />
-
+    <main className="flex min-h-[100svh] items-center justify-center px-6 py-10">
       {/* 主卡片 */}
-      <div className="relative w-full max-w-xl onb-fade-up">
-        <div className="glass-modal rounded-[2rem] p-7 sm:p-10 shadow-2xl">
-          {/* 艺术化头部 */}
-          <div className="mb-9 text-center">
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[1.4rem] bg-gradient-to-br from-primary via-accent to-secondary text-white shadow-xl shadow-primary/25 ring-1 ring-white/40 dark:ring-white/15">
-              <Sparkles className="h-8 w-8" />
+      <div className="w-full max-w-xl onb-fade-up">
+        <div className="panel p-6 sm:p-8">
+          {/* 头部 */}
+          <header className="mb-7">
+            <div className="mb-3 flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-primary text-on-primary">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <span className="kicker">{t('onboarding.kicker')}</span>
             </div>
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.35em] text-secondary">
-              {t('onboarding.kicker')}
-            </p>
-            <h1 className="font-heading text-3xl sm:text-4xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary via-accent to-secondary onb-shimmer">
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-heading sm:text-3xl">
               {t('onboarding.welcome')}
             </h1>
-            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-muted">
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
               {t('onboarding.intro')}
             </p>
-          </div>
+          </header>
 
           {/* 步骤指示器 */}
-          <div className="mb-9">
+          <div className="mb-7">
             <ol className="flex items-center">
               {steps.map((s, i) => {
                 const active = step >= i + 1;
                 const done = step > i + 1;
-                const Icon = s.icon;
                 return (
                   <li key={s.key} className="flex flex-1 items-center last:flex-none">
                     <div className="flex flex-col items-center">
                       <span
-                        className={`flex h-10 w-10 items-center justify-center rounded-full border text-white transition-all duration-300 ${
+                        className={`data flex h-8 w-8 items-center justify-center rounded-full border text-xs font-medium transition-colors ${
                           active
-                            ? 'border-transparent bg-gradient-to-br from-primary to-accent shadow-lg shadow-primary/25'
-                            : 'border-divider bg-white/50 text-muted dark:bg-white/5'
+                            ? 'border-primary bg-primary text-on-primary'
+                            : 'border-card-border bg-card text-muted'
                         }`}
                       >
-                        {done ? <Check className="h-5 w-5" /> : <Icon className="h-[1.15rem] w-[1.15rem]" />}
+                        {done ? <Check className="h-4 w-4" /> : i + 1}
                       </span>
                       <span
-                        className={`mt-2 max-w-[4.5rem] text-center text-[11px] font-medium leading-tight ${
+                        className={`mt-1.5 max-w-[4.5rem] text-center text-[11px] font-medium leading-tight ${
                           active ? 'text-primary' : 'text-muted'
                         }`}
                       >
@@ -152,8 +143,8 @@ export default function OnboardingPage() {
                     </div>
                     {i < steps.length - 1 && (
                       <div
-                        className={`mx-2 mb-5 h-px flex-1 rounded-full transition-colors duration-300 ${
-                          done ? 'bg-gradient-to-r from-primary to-accent' : 'bg-divider'
+                        className={`mx-2 mb-5 h-px flex-1 transition-colors ${
+                          done ? 'bg-primary' : 'bg-divider'
                         }`}
                       />
                     )}
@@ -164,7 +155,7 @@ export default function OnboardingPage() {
           </div>
 
           {/* 步骤内容 */}
-          <div className="glass-panel rounded-2xl p-6">
+          <div className="panel-inset p-5">
             {step === 1 && (
               <div className="space-y-4">
                 <label className="block text-sm font-medium text-text-body">
@@ -193,7 +184,7 @@ export default function OnboardingPage() {
 
             {step === 2 && (
               <div className="space-y-4">
-                <ul className="divide-y divide-divider rounded-xl border border-divider/70 bg-white/40 dark:bg-white/5">
+                <ul className="panel divide-y divide-divider overflow-hidden">
                   {parsePaths().map((p) => (
                     <li
                       key={p}
@@ -221,7 +212,7 @@ export default function OnboardingPage() {
 
             {step === 3 && preview && (
               <div className="space-y-4">
-                <div className="rounded-xl border border-divider/70 bg-white/40 p-5 text-sm dark:bg-white/5">
+                <div className="panel p-4 text-sm">
                   <p className="flex items-center gap-2 font-semibold text-heading" data-testid="onboarding-count">
                     <Gem className="h-4 w-4 text-secondary" />
                     {t('onboarding.foundCount', { n: preview.count })}
@@ -232,7 +223,7 @@ export default function OnboardingPage() {
                       {preview.agents.map((a) => (
                         <li
                           key={a.id}
-                          className="flex items-center gap-2 rounded-lg px-2 py-1 font-mono hover:bg-primary/5"
+                          className="flex items-center gap-2 rounded-md px-2 py-1 font-mono hover:bg-primary/5"
                         >
                           <span
                             className={`inline-flex h-4 items-center rounded-full px-1.5 text-[10px] font-semibold uppercase tracking-wide ${
@@ -248,7 +239,7 @@ export default function OnboardingPage() {
                   )}
 
                   {preview.errors.length > 0 && (
-                    <ul className="mt-3 space-y-1 text-xs text-amber-600">
+                    <ul className="mt-3 space-y-1 text-xs text-accent">
                       {preview.errors.map((e, i) => (
                         <li key={i}>{e}</li>
                       ))}
@@ -274,7 +265,7 @@ export default function OnboardingPage() {
           </div>
         </div>
 
-        <p className="mt-6 text-center text-xs text-muted/80">AIHome · local-first agent workspace</p>
+        <p className="mt-5 text-center text-xs text-muted">AIHome · local-first agent workspace</p>
       </div>
     </main>
   );

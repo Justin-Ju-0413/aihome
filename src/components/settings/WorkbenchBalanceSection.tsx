@@ -60,8 +60,8 @@ export function WorkbenchBalanceSection() {
   }
 
   return (
-    <section className="glass-panel rounded-lg border border-card-border p-6">
-      <h2 className="font-heading text-lg font-semibold text-heading mb-4">{t('settings.balance.title')}</h2>
+    <section className="panel p-5">
+      <h2 className="font-heading text-base font-semibold text-heading mb-4">{t('settings.balance.title')}</h2>
       <p className="text-sm text-muted mb-4">{t('settings.balance.description')}</p>
 
       <div className="space-y-3">
@@ -91,7 +91,7 @@ export function WorkbenchBalanceSection() {
               setIntervalMin(v);
               if (v > 0) void saveSettings({ refreshIntervalMin: v });
             }}
-            className="w-24 px-2 py-1 border border-card-border rounded-lg glass-input focus:outline-none focus:ring-2 focus:ring-accent text-text-body"
+            className="field data w-24 px-2 py-1 text-sm"
           />
         </label>
       </div>
@@ -101,32 +101,32 @@ export function WorkbenchBalanceSection() {
           data-testid="btn-refresh-all"
           onClick={() => void refreshAll()}
           disabled={busy}
-          className="px-3 py-1.5 text-sm bg-primary text-white rounded-lg hover:bg-primary/90 flex items-center gap-2 disabled:opacity-50"
+          className="btn btn-primary px-3 py-1.5 text-sm"
         >
-          <RefreshCw className={`w-4 h-4 ${busy ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
           {t('settings.balance.refreshAll')}
         </button>
         <button
           data-testid="btn-restore-builtins"
           onClick={() => void restoreBuiltins()}
-          className="px-3 py-1.5 text-sm text-text-body border border-card-border rounded-lg hover:bg-primary/10 flex items-center gap-2"
+          className="btn btn-ghost px-3 py-1.5 text-sm"
         >
-          <RotateCcw className="w-4 h-4" />
+          <RotateCcw className="h-4 w-4" />
           {t('settings.balance.restoreBuiltins')}
         </button>
         <button
           data-testid="btn-clear-keys"
           onClick={() => void clearKeys()}
-          className="px-3 py-1.5 text-sm text-red-500 border border-red-200 rounded-lg hover:bg-red-50 flex items-center gap-2"
+          className="btn btn-danger px-3 py-1.5 text-sm"
         >
-          <Trash2 className="w-4 h-4" />
+          <Trash2 className="h-4 w-4" />
           {t('settings.balance.clearKeys')}
         </button>
       </div>
 
-      {msg && <p data-testid="settings-msg" className="mt-3 text-sm text-text-body">{msg}</p>}
-      <p className="mt-4 text-xs text-muted flex items-center gap-1">
-        <KeyRound className="w-3 h-3" />
+      {msg && <p data-testid="settings-msg" className="mt-3 text-sm text-primary">{msg}</p>}
+      <p className="mt-4 text-xs text-muted flex items-center gap-1.5">
+        <KeyRound className="h-3.5 w-3.5 shrink-0" />
         {t('settings.balance.storageNote')}
       </p>
     </section>

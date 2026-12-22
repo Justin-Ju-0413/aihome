@@ -30,6 +30,6 @@ test.describe('Health Panel', () => {
     await page.goto('/settings');
     await page.getByTestId('settings-health-link').click();
     await expect(page).toHaveURL(/\/health/);
-    await expect(page.getByText('工作区健康')).toBeVisible();
+    await expect(page.locator('main h1')).toContainText('工作区健康');
   });
 });

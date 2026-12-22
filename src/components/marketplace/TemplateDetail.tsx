@@ -2,6 +2,7 @@
 
 import { AgentTemplate } from '@/lib/marketplace';
 import { useEffect, useState } from 'react';
+import { Download, Star, X } from 'lucide-react';
 
 interface TemplateDetailProps {
   template: AgentTemplate;
@@ -31,46 +32,51 @@ export function TemplateDetail({ template, onClose, onImport }: TemplateDetailPr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+    <div className="scrim fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl shadow-2xl">
         {/* Header */}
-        <div className="p-6 border-b dark:border-gray-700">
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+        <div className="border-b border-divider p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-heading text-xl font-bold tracking-tight text-heading">
                 {template.name}
               </h2>
-              <p className="text-gray-600 dark:text-gray-400 mt-2">
+              <p className="mt-1.5 text-sm text-text-body">
                 {template.description}
               </p>
             </div>
             <button
               onClick={onClose}
-              className="ml-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              aria-label="Close dialog"
+              className="rounded-md p-1 text-muted transition-colors hover:bg-background hover:text-heading"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X className="h-5 w-5" />
             </button>
           </div>
 
-          <div className="flex items-center gap-6 mt-4 text-sm">
-            <span className="flex items-center gap-1">
-              <span className="font-semibold">Type:</span>
-              <span className="px-2 py-1 rounded bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
+            <span className="flex items-center gap-1.5">
+              <span className="font-medium text-text-body">Type:</span>
+              <span className="data rounded-full border border-card-border bg-background px-2 py-0.5 text-[11px] text-muted">
                 {template.type}
               </span>
             </span>
-            <span>⭐ {template.rating.toFixed(1)} Rating</span>
-            <span>📥 {template.usageCount} Downloads</span>
-            <span className="text-gray-600 dark:text-gray-400">by {template.author}</span>
+            <span className="data flex items-center gap-1">
+              <Star className="h-3.5 w-3.5" aria-hidden />
+              {template.rating.toFixed(1)} Rating
+            </span>
+            <span className="data flex items-center gap-1">
+              <Download className="h-3.5 w-3.5" aria-hidden />
+              {template.usageCount} Downloads
+            </span>
+            <span className="data">by {template.author}</span>
           </div>
 
-          <div className="flex flex-wrap gap-2 mt-3">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {template.tags.map((tag) => (
               <span
                 key={tag}
-                className="text-xs px-2 py-1 rounded bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300"
+                className="data rounded-full border border-divider bg-background px-2 py-0.5 text-[11px] text-muted"
               >
                 {tag}
               </span>
@@ -79,24 +85,24 @@ export function TemplateDetail({ template, onClose, onImport }: TemplateDetailPr
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 overflow-y-auto p-5">
           <div className="prose dark:prose-invert max-w-none">
-            <pre className="bg-gray-50 dark:bg-gray-900 p-4 rounded-lg overflow-x-auto text-sm">
+            <pre className="panel-inset overflow-x-auto p-4 font-mono text-xs leading-relaxed text-text-body">
               <code>{template.content}</code>
             </pre>
           </div>
 
           {template.compatibility && (
-            <div className="mt-6 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Compatibility</h3>
-              <p className="text-sm text-gray-700 dark:text-gray-300">{template.compatibility}</p>
+            <div className="panel-inset mt-4 border-l-2 border-l-primary p-4">
+              <h3 className="mb-1.5 font-heading text-sm font-semibold text-heading">Compatibility</h3>
+              <p className="text-sm text-text-body">{template.compatibility}</p>
             </div>
           )}
 
           {template.dependencies && template.dependencies.length > 0 && (
-            <div className="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 rounded-lg">
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Dependencies</h3>
-              <ul className="list-disc list-inside text-sm text-gray-700 dark:text-gray-300">
+            <div className="panel-inset mt-4 border-l-2 border-l-accent p-4">
+              <h3 className="mb-1.5 font-heading text-sm font-semibold text-heading">Dependencies</h3>
+              <ul className="data list-inside list-disc space-y-1 text-xs text-text-body">
                 {template.dependencies.map((dep) => (
                   <li key={dep}>{dep}</li>
                 ))}
@@ -105,24 +111,24 @@ export function TemplateDetail({ template, onClose, onImport }: TemplateDetailPr
           )}
 
           {template.license && (
-            <div className="mt-4 text-sm text-gray-600 dark:text-gray-400">
-              <strong>License:</strong> {template.license}
+            <div className="mt-4 text-sm text-muted">
+              <strong className="font-medium text-text-body">License:</strong> {template.license}
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="p-6 border-t dark:border-gray-700 flex gap-3">
+        <div className="flex gap-3 border-t border-divider p-4">
           <button
             onClick={onClose}
-            className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            className="btn btn-ghost px-4 py-2"
           >
             关闭
           </button>
           <button
             onClick={handleImport}
             disabled={isImporting}
-            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="btn btn-primary flex-1 px-4 py-2"
           >
             {isImporting ? '导入中...' : '导入到工作区'}
           </button>

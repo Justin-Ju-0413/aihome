@@ -23,19 +23,19 @@ export default function SearchFilter({ search, setSearch, category, setCategory,
     }
   };
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <input
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder={t('workbench.searchPlaceholder')}
         data-testid="search-input"
-        className="w-full max-w-xs rounded-md border border-card-border px-3 py-1.5 text-sm"
+        className="field w-full max-w-xs px-3 py-1.5 text-sm placeholder:text-muted"
       />
       <select
         value={category}
         onChange={(e) => setCategory(e.target.value)}
         data-testid="category-select"
-        className="rounded-md border border-card-border px-2 py-1.5 text-sm"
+        className="field px-2.5 py-1.5 text-sm"
       >
         {categories.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
       </select>

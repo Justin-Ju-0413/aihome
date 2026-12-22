@@ -17,10 +17,12 @@ test.describe('Graph Page', () => {
 
   test('displays legend with relationship types', async ({ page, testData }) => {
     await page.goto('/graph');
-    await expect(page.getByText('Calls')).toBeVisible();
-    await expect(page.getByText('Depends')).toBeVisible();
-    await expect(page.getByText('Extends')).toBeVisible();
-    await expect(page.getByText('References')).toBeVisible();
+    // Scope to the page header: the Next.js dev badge description can also contain "References".
+    const legend = page.locator('main header');
+    await expect(legend.getByText('Calls', { exact: true })).toBeVisible();
+    await expect(legend.getByText('Depends', { exact: true })).toBeVisible();
+    await expect(legend.getByText('Extends', { exact: true })).toBeVisible();
+    await expect(legend.getByText('References', { exact: true })).toBeVisible();
   });
 
   test('displays legend with node types', async ({ page, testData }) => {

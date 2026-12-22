@@ -44,19 +44,19 @@ export function WidgetApp() {
 
   if (error) {
     return (
-      <div className="p-2 text-[10px] text-gray-400" data-testid="widget-error">
+      <div className="p-2 text-[10px] text-muted" data-testid="widget-error">
         {t('widget.serviceUnavailable')}
       </div>
     );
   }
 
   return (
-    <div className="p-2 text-[10px] leading-tight">
-      <div className="flex items-baseline justify-between">
-        <span className="font-semibold">{t('widget.title')}</span>
+    <div className="p-2 text-[10px] leading-tight text-text-body">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-heading font-semibold text-heading">{t('widget.title')}</span>
         <span
           data-testid="widget-total"
-          className={tier === 'green' ? 'text-green-600' : tier === 'yellow' ? 'text-amber-500' : 'text-red-500'}
+          className={`data ${tier === 'green' ? 'text-primary' : tier === 'yellow' ? 'text-amber-500' : 'text-accent'}`}
         >
           ${total.toFixed(2)}{' '}
           <span>

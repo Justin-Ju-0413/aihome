@@ -31,38 +31,40 @@ export default function HealthPage() {
 
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-2 text-xl font-semibold flex items-center gap-2">
-        <HeartPulse className="w-5 h-5 text-primary" /> {t('health.title')}
-      </h1>
-      <p className="mb-4 text-sm text-gray-500">{t('health.subtitle')}</p>
-
-      <div className="flex items-center gap-3 mb-4">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="flex items-center gap-2 font-heading text-2xl font-bold tracking-tight text-heading">
+            <HeartPulse className="h-5 w-5 text-primary" /> {t('health.title')}
+          </h1>
+          <p className="mt-1 text-sm text-muted">{t('health.subtitle')}</p>
+        </div>
         <button
           onClick={load}
           data-testid="health-refresh"
-          className="rounded border px-3 py-1.5 text-sm disabled:opacity-50"
+          className="btn btn-ghost px-3 py-1.5 text-sm"
         >
-          <RefreshCw className="w-4 h-4 inline mr-1" />
+          <RefreshCw className="h-4 w-4" />
           {t('health.recheck')}
         </button>
-        {healthy && (
-          <span className="text-sm text-green-600 flex items-center gap-1" data-testid="health-ok">
-            <CheckCircle2 className="w-4 h-4" /> {t('health.allGood')}
-          </span>
-        )}
-      </div>
+      </header>
 
-      {error && <div className="text-sm text-red-500">{t('health.fetchFailed')}</div>}
+      {healthy && (
+        <div className="panel mb-4 flex items-center gap-2 p-4 text-sm text-primary" data-testid="health-ok">
+          <CheckCircle2 className="h-4 w-4 shrink-0" /> {t('health.allGood')}
+        </div>
+      )}
+
+      {error && <div className="panel border-l-2 border-l-accent p-4 text-sm text-accent">{t('health.fetchFailed')}</div>}
 
       {issues !== null && issues.length > 0 && (
-        <ul data-testid="health-issues" className="space-y-2">
+        <ul data-testid="health-issues" className="space-y-3">
           {issues.map((i, idx) => (
-            <li key={idx} className="rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              <span className="font-medium flex items-center gap-1">
-                <AlertTriangle className="w-4 h-4" />
+            <li key={idx} className="panel border-l-2 border-l-accent p-4 text-sm">
+              <span className="flex items-center gap-1.5 font-medium text-heading">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-accent" />
                 {i.type === 'unreadable_path' ? t('health.unreadablePath') : i.type === 'scan_error' ? t('health.scanError') : t('health.duplicateAgent')}
               </span>
-              <span className="mt-1 block font-mono text-xs">{i.detail}</span>
+              <span className="mt-1.5 block break-all font-mono text-xs text-muted">{i.detail}</span>
             </li>
           ))}
         </ul>

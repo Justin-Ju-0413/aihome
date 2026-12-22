@@ -74,26 +74,30 @@ export function ToolStatusPanel({
 
   return (
     <section className="space-y-3">
-      <h2 className="font-heading text-lg font-bold text-primary">{t('vault.toolStatus')}</h2>
+      <h2 className="font-heading text-lg font-bold tracking-tight text-heading">{t('vault.toolStatus')}</h2>
       {tools.map((tool) => {
         const fileStateKey = FILE_STATE_KEYS[tool.fileState];
+        const stateTone =
+          tool.fileState === 'conflict' || tool.fileState === 'missing' || tool.fileState === 'unwritable'
+            ? 'border-accent/30 bg-accent/10 text-accent'
+            : 'border-card-border bg-divider/40 text-muted';
         return (
-        <div key={tool.id} data-testid="vault-tool-row" className="rounded-xl border border-divider bg-white/90 p-4">
-          <div className="flex items-center gap-3">
-            <span className="font-medium text-primary">{tool.label}</span>
+        <div key={tool.id} data-testid="vault-tool-row" className="panel p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-medium text-heading">{tool.label}</span>
             {tool.activeProviderName && (
-              <span className="rounded-full bg-primary/10 text-primary text-xs px-2 py-0.5">{tool.activeProviderName}</span>
+              <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{tool.activeProviderName}</span>
             )}
-            <span className="rounded-full bg-secondary/10 text-secondary text-xs px-2 py-0.5">
+            <span className={`rounded-full border px-2 py-0.5 text-xs ${stateTone}`}>
               {fileStateKey ? t(fileStateKey) : tool.fileState}
             </span>
-            <div className="ml-auto flex gap-2">
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               {providers.length > 0 && (
                 <button
                   data-testid="vault-activate-btn"
                   onClick={() => setPickerTool(tool.id)}
                   disabled={busyId === tool.id}
-                  className="rounded-lg bg-primary text-white px-3 py-1 text-xs font-medium disabled:opacity-40"
+                  className="btn btn-primary px-3 py-1.5 text-xs"
                 >
                   {t('vault.switch')}
                 </button>
@@ -102,27 +106,27 @@ export function ToolStatusPanel({
                 data-testid="vault-deactivate-btn"
                 onClick={() => deactivate(tool.id)}
                 disabled={busyId === tool.id || !tool.activeProviderId}
-                className="rounded-lg border border-divider px-3 py-1 text-xs font-medium disabled:opacity-40"
+                className="btn btn-ghost px-3 py-1.5 text-xs"
               >
                 {t('vault.restore')}
               </button>
             </div>
           </div>
           {tool.conflictDetail && (
-            <p className="mt-2 text-xs text-red-600">⚠ {tool.conflictDetail}</p>
+            <p className="mt-2 text-xs text-accent">⚠ {tool.conflictDetail}</p>
           )}
           {tool.stale && (
-            <p className="mt-2 text-xs text-amber-600">⚠ {t('vault.staleWarning')}</p>
+            <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">⚠ {t('vault.staleWarning')}</p>
           )}
           {pickerTool === tool.id && (
-            <div className="mt-3 rounded-lg bg-secondary/5 border border-divider p-3 space-y-2">
-              <p className="text-xs text-secondary">{t('vault.chooseProvider')}</p>
+            <div className="panel-inset mt-3 space-y-2 p-3">
+              <p className="text-xs text-muted">{t('vault.chooseProvider')}</p>
               {providers.map((p) => (
                 <button
                   key={p.id}
                   data-testid={`activate-provider-${p.id}`}
                   onClick={() => activate(tool.id, p.id)}
-                  className="block w-full text-left rounded-lg border border-divider bg-white px-3 py-2 text-sm hover:bg-primary/5"
+                  className="block w-full rounded-[6px] border border-card-border bg-card px-3 py-2 text-left text-sm text-text-body transition-colors hover:border-primary hover:text-primary"
                 >
                   {p.name}
                 </button>

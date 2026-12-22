@@ -1,19 +1,28 @@
 import type { Metadata } from 'next';
-import { Inter, Playfair_Display } from 'next/font/google';
+import { Archivo, IBM_Plex_Sans, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { TopNav } from '@/components/layout/TopNav';
-import { GlassCursor } from '@/components/layout/GlassCursor';
 import { LanguageProvider } from '@/lib/i18n';
 import { Toaster } from 'sonner';
 
-const inter = Inter({
+const archivo = Archivo({
   subsets: ['latin'],
-  variable: '--font-sans',
+  variable: '--font-archivo',
+  display: 'swap',
 });
 
-const playfair = Playfair_Display({
+const plexSans = IBM_Plex_Sans({
   subsets: ['latin'],
-  variable: '--font-serif',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-plex',
+  display: 'swap',
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-plex-mono',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -28,12 +37,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${playfair.variable} font-body`}>
+      <body className={`${archivo.variable} ${plexSans.variable} ${plexMono.variable} font-sans`}>
         <LanguageProvider>
-          <GlassCursor />
-          <div className="flex flex-col min-h-screen">
+          <div className="flex h-screen flex-col overflow-hidden md:flex-row">
             <TopNav />
-            <main className="flex-1 overflow-auto">
+            <main className="min-h-0 flex-1 overflow-auto">
               {children}
             </main>
           </div>

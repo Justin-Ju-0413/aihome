@@ -1,76 +1,82 @@
 @import "tailwindcss";
 
 /* ============================================================
- * AIHome Liquid Glass 双主题
- * 浅色: 蓝调磨砂玻璃; 深色: 暗蓝液态玻璃
- * prefers-color-scheme 自动跟随系统(Tauri 窗口 vibrancy 同步)
+ * AIHome · Field Index 设计系统
+ * 浅色：冷纸面 + 松墨绿 + 朱砂信号色
+ * 深色：夜台 + 薄荷信号色 + 朱砂
+ * 扁平表面 / 细线分隔 / 等宽数据 / 无毛玻璃
  * ============================================================ */
 
 :root {
-  --color-primary: #0A4F9D;
-  --color-secondary: #6B97C8;
-  --color-accent: #3B7DD8;
-  --color-bg-base: #E8F0FE;
-  --color-card-bg: #FFFFFF;
-  --color-card-border: #C5D8EE;
-  --color-text-body: #4A6FA5;
-  --color-text-heading: #0A4F9D;
-  --color-text-muted: #8AADD4;
-  --color-divider: #B8D1EC;
-  --color-code-bg: #F8FAFD;
-  --color-code-border: #D6E2F0;
-  --font-serif: 'Playfair Display', Georgia, serif;
-  --font-sans: 'Inter', system-ui, sans-serif;
+  --color-primary: #1D4B3C;
+  --color-on-primary: #F6F8F2;
+  --color-secondary: #6C7F74;
+  --color-accent: #E4572E;
+  --color-bg-base: #F2F4EE;
+  --color-card-bg: #FCFCF9;
+  --color-card-border: #D5DACF;
+  --color-text-body: #34423A;
+  --color-text-heading: #14211B;
+  --color-text-muted: #7A887F;
+  --color-divider: #DDE2D7;
+  --color-code-bg: #EDF0E8;
+  --color-code-border: #D5DACF;
 
-  /* 玻璃变量(浅色) */
-  --glass-nav-bg: rgba(255, 255, 255, 0.55);
-  --glass-panel-bg: rgba(255, 255, 255, 0.52);
-  --glass-sidebar-bg: rgba(255, 255, 255, 0.38);
-  --glass-modal-bg: rgba(255, 255, 255, 0.68);
-  --glass-input-bg: rgba(255, 255, 255, 0.55);
-  --glass-blur: 24px;
-  --glass-border: rgba(255, 255, 255, 0.72);
-  --glass-edge: rgba(10, 79, 157, 0.10);
-  --glass-highlight: rgba(255, 255, 255, 0.80);
-  --glass-glow: rgba(255, 255, 255, 0.20);
-  --glass-shadow: 0 8px 32px rgba(10, 79, 157, 0.12);
-  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  --scrim-bg: rgba(23, 46, 84, 0.30);
+  --font-display: var(--font-archivo), 'Archivo', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-text: var(--font-plex), 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --font-code: var(--font-plex-mono), 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  /* 兼容旧变量名 */
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-text);
+
+  --radius-panel: 10px;
+  --radius-field: 6px;
+
+  /* 表面（保留 glass-* 变量名作兼容别名，指向扁平表面） */
+  --surface-raised: #FFFFFF;
+  --glass-nav-bg: var(--color-card-bg);
+  --glass-panel-bg: var(--color-card-bg);
+  --glass-sidebar-bg: var(--color-card-bg);
+  --glass-modal-bg: #FCFCF9;
+  --glass-input-bg: #FCFCF9;
+  --glass-blur: 0px;
+  --glass-border: var(--color-card-border);
+  --glass-edge: var(--color-card-border);
+  --glass-highlight: transparent;
+  --glass-glow: transparent;
+  --glass-shadow: 0 1px 2px rgba(20, 33, 27, 0.04);
+  --glass-inner: none;
+  --scrim-bg: rgba(20, 33, 27, 0.38);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-primary: #7CB3F0;
-    --color-secondary: #5E87B8;
-    --color-accent: #4D9DE0;
-    --color-bg-base: #0B1424;
-    --color-card-bg: #132036;
-    --color-card-border: #2A3E5C;
-    --color-text-body: #AEC9E8;
-    --color-text-heading: #DCEBFA;
-    --color-text-muted: #6E8CB0;
-    --color-divider: #22344E;
-    --color-code-bg: #0F1B2D;
-    --color-code-border: #22344E;
+    --color-primary: #79D6A2;
+    --color-on-primary: #08130D;
+    --color-secondary: #5C7A6B;
+    --color-accent: #FF6A3D;
+    --color-bg-base: #0D1210;
+    --color-card-bg: #151C18;
+    --color-card-border: #26332C;
+    --color-text-body: #B5C1B8;
+    --color-text-heading: #E9EFE5;
+    --color-text-muted: #77867C;
+    --color-divider: #1E2924;
+    --color-code-bg: #111815;
+    --color-code-border: #223028;
 
-    /* 玻璃变量(深色) */
-    --glass-nav-bg: rgba(19, 32, 54, 0.55);
-    --glass-panel-bg: rgba(19, 32, 54, 0.52);
-    --glass-sidebar-bg: rgba(19, 32, 54, 0.40);
-    --glass-modal-bg: rgba(19, 32, 54, 0.70);
-    --glass-input-bg: rgba(19, 32, 54, 0.55);
-    --glass-border: rgba(124, 179, 240, 0.16);
-    --glass-edge: rgba(124, 179, 240, 0.12);
-    --glass-highlight: rgba(124, 179, 240, 0.12);
-    --glass-glow: rgba(124, 179, 240, 0.14);
-    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-    --glass-inner: inset 0 1px 0 rgba(124, 179, 240, 0.14);
-    --scrim-bg: rgba(2, 6, 14, 0.55);
+    --surface-raised: #1B2420;
+    --glass-modal-bg: #18201C;
+    --glass-input-bg: #131A16;
+    --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --scrim-bg: rgba(2, 6, 4, 0.62);
   }
 }
 
 @theme inline {
   --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
   --color-secondary: var(--color-secondary);
   --color-accent: var(--color-accent);
   --color-background: var(--color-bg-base);
@@ -80,11 +86,12 @@
   --color-heading: var(--color-text-heading);
   --color-muted: var(--color-text-muted);
   --color-divider: var(--color-divider);
-  --font-family-heading: var(--font-serif);
-  --font-family-body: var(--font-sans);
+  --color-text-body: var(--color-text-body);
+  --font-heading: var(--font-display);
+  --font-sans: var(--font-text);
+  --font-mono: var(--font-code);
 }
 
-/* html 保持不透明底色:浏览器(非 Tauri)下兜底,body 半透明叠加其上 */
 html {
   background: var(--color-bg-base);
 }
@@ -92,44 +99,49 @@ html {
 body {
   background: var(--color-bg-base);
   color: var(--color-text-body);
-  font-family: var(--font-sans);
-  position: relative;
+  font-family: var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* 半透明渐变氛围层:叠加 Tauri 窗口毛玻璃,同时浏览器兜底 */
+/* 纸面网格：固定的细网格纹理，顶部向下渐隐 */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 80% 60% at 10% 20%,
-      rgba(107, 151, 200, 0.16) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      ellipse 70% 50% at 85% 75%,
-      rgba(59, 125, 216, 0.12) 0%,
-      transparent 65%
-    ),
-    radial-gradient(
-      ellipse 90% 40% at 50% 10%,
-      rgba(10, 79, 157, 0.08) 0%,
-      transparent 60%
-    ),
-    radial-gradient(
-      ellipse 50% 50% at 20% 80%,
-      rgba(107, 151, 200, 0.10) 0%,
-      transparent 50%
-    );
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--color-divider) 60%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--color-divider) 60%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse 100% 70% at 50% 0%, #000 0%, transparent 82%);
+  mask-image: radial-gradient(ellipse 100% 70% at 50% 0%, #000 0%, transparent 82%);
+  opacity: 0.5;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 26%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 /* ============================================================
- * 液态玻璃基元
- * --px/--py 由 GlassCursor 写入(面板相对指针坐标),驱动光泽跟随
+ * 表面基元
+ * .panel / .field / .btn-* 是新代码的推荐写法；
+ * .glass-* 保留为兼容别名，指向同样的扁平表面
+ * 放在 components 层，方便 Tailwind 工具类覆盖
  * ============================================================ */
+
+@layer components {
 
 .glass-nav,
 .glass-panel,
@@ -137,100 +149,164 @@ body::before {
 .glass-modal,
 .glass-input {
   position: relative;
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  background: var(--glass-panel-bg);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-inner), var(--glass-shadow);
-}
-
-.glass-nav {
-  background: var(--glass-nav-bg);
-  border-left: none;
-  border-right: none;
-  border-top: none;
+  box-shadow: var(--glass-shadow);
 }
 
 .glass-panel {
-  background: var(--glass-panel-bg);
-  overflow: hidden;
-}
-
-.glass-sidebar {
-  background: var(--glass-sidebar-bg);
-  border-left: none;
-  border-right: none;
-  border-top: none;
-  border-bottom: none;
-  overflow: hidden;
-}
-
-.glass-modal {
-  background: var(--glass-modal-bg);
-  overflow: hidden;
+  border-radius: var(--radius-panel);
 }
 
 .glass-input {
   background: var(--glass-input-bg);
-  border-color: var(--glass-edge);
+  border-radius: var(--radius-field);
 }
 
-/* 顶部折射光带 */
-.glass-nav::before,
-.glass-panel::before,
-.glass-sidebar::before,
-.glass-modal::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 42%;
-  background: linear-gradient(180deg, var(--glass-highlight), transparent);
-  opacity: 0.55;
-  pointer-events: none;
+.glass-modal {
+  background: var(--glass-modal-bg);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(10, 20, 15, 0.22);
 }
 
-/* 指针跟随光泽(液态玻璃核心):--px/--py 由 GlassCursor 实时写入 */
-.glass-nav::after,
-.glass-panel::after,
-.glass-sidebar::after,
-.glass-modal::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    380px circle at var(--px, 50%) var(--py, 0%),
-    var(--glass-glow),
-    transparent 65%
-  );
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  pointer-events: none;
+.glass-nav,
+.glass-sidebar {
+  background: var(--glass-sidebar-bg);
+  box-shadow: none;
 }
 
-.glass-nav:hover::after,
-.glass-panel:hover::after,
-.glass-sidebar:hover::after,
-.glass-modal:hover::after {
-  opacity: 1;
+.panel {
+  background: var(--color-card-bg);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-panel);
 }
 
-/* 模态遮罩:半透明 + 背景虚化,玻璃层之下 */
+.panel-inset {
+  background: var(--color-code-bg);
+  border: 1px solid var(--color-divider);
+  border-radius: 8px;
+}
+
+.field {
+  background: var(--glass-input-bg);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-field);
+  color: var(--color-text-body);
+}
+
+.field:focus {
+  border-color: var(--color-accent);
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+/* 模态遮罩 */
 .scrim {
   background: var(--scrim-bg);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
-/* 滚动条暗色适配 */
-@media (prefers-color-scheme: dark) {
-  ::-webkit-scrollbar-thumb {
-    background: var(--color-card-border);
-  }
+/* 按钮基元 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: var(--radius-field);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-/* Custom scrollbar */
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-primary) 86%, var(--color-text-heading));
+}
+
+.btn-accent {
+  background: var(--color-accent);
+  color: #FFFFFF;
+}
+
+.btn-accent:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 86%, #000000);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--color-card-border);
+  color: var(--color-text-body);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-danger {
+  background: transparent;
+  border: 1px solid color-mix(in srgb, #DC2626 45%, transparent);
+  color: #DC2626;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, #DC2626 10%, transparent);
+}
+
+/* 数据 / 等宽标签 */
+.data {
+  font-family: var(--font-code);
+  font-variant-numeric: tabular-nums;
+}
+
+.kicker {
+  font-family: var(--font-code);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+/* 侧边栏导航项 */
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.6rem;
+  border-radius: var(--radius-field);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--color-text-body);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-link:hover {
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  color: var(--color-primary);
+}
+
+.nav-link-active {
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+}
+
+} /* @layer components */
+
+/* 滚动条 */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -239,7 +315,7 @@ body::before {
 
 ::-webkit-scrollbar-thumb {
   background: var(--color-card-border);
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -285,7 +361,7 @@ body::before {
   animation: fadeIn 0.2s ease-out;
 }
 
-/* Onboarding 艺术感动画 */
+/* Onboarding 动画 */
 @keyframes floatSlow {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(0, -18px, 0) scale(1.06); }
@@ -322,4 +398,14 @@ body::before {
 .onb-shimmer {
   background-size: 200% auto;
   animation: shimmerText 6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }
