@@ -41,7 +41,7 @@ describe('scanHermes', () => {
   it('returns empty when file missing', () => {
     expect(scanHermes(path.join(dir, 'nope.db'), EMPTY_CHECKPOINT).events).toEqual([]);
   });
-  it('prefers estimated cost when present', () => {
+  it('prefers the actual charge over a concurrent estimate', () => {
     const dbPath = path.join(dir, 'est.db');
     const db = new DatabaseSync(dbPath);
     db.exec(
@@ -58,7 +58,8 @@ describe('scanHermes', () => {
     ).run();
     db.close();
     const { events } = scanHermes(dbPath, EMPTY_CHECKPOINT);
-    expect(events[0].costUsd).toBe(0.5);
+    expect(events[0].costUsd).toBe(0.05);
+    expect(events[0].costKind).toBe('recorded');
   });
   it('respects ts checkpoint: skips older sessions, scans newer ones', () => {
     const dbPath = path.join(dir, 'cp.db');

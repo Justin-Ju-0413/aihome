@@ -46,7 +46,7 @@ describe('sync config', () => {
   });
 
   it('saves and loads config', async () => {
-    const endpoints = { alpha: '/tmp/alpha', beta: '/tmp/beta' };
+    const endpoints = { alpha: path.join(tmpHome, 'alpha'), beta: path.join(tmpHome, 'beta') };
     await setEndpoints(endpoints);
     expect(await loadSyncConfig()).toEqual({ version: 1, endpoints });
     expect(await getEndpoints()).toEqual(endpoints);

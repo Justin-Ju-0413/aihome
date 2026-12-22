@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync, realpathSync, symlinkSync, readFileSync, lstatSync, readlinkSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, writeFileSync, existsSync, realpathSync, symlinkSync, readFileSync, lstatSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Registry } from './registry';
@@ -58,9 +58,10 @@ describe('syncSkills', () => {
     makeSkill('my-skill');
     const real = path.join(platformDir, 'my-skill');
     mkdirSync(real, { recursive: true });
+    writeFileSync(path.join(real, 'keep.txt'), 'mine');
     const results = syncSkills(reg);
     expect(results[0].status).toBe('conflict');
-    expect(existsSync(path.join(real, 'keep.txt')) || true).toBe(true); // 目录未被删除
+    expect(readFileSync(path.join(real, 'keep.txt'), 'utf8')).toBe('mine');
   });
 
   it('dry-run does not create links', () => {
@@ -76,15 +77,16 @@ describe('syncSkills', () => {
     expect(results).toHaveLength(0);
   });
 
-  it('relinks symlink pointing elsewhere', () => {
-    const canonical = makeSkill('my-skill');
+  it('keeps a user link and reports the conflict, including dry runs', () => {
+    makeSkill('my-skill');
     const other = path.join(root, 'other');
     mkdirSync(other);
     const link = path.join(platformDir, 'my-skill');
-    symlinkSync(other, link, 'dir');
-    const results = syncSkills(reg);
-    expect(results[0].status).toBe('synced');
-    expect(realpathSync(link)).toBe(realpathSync(canonical));
+    symlinkSync(other, link, process.platform === 'win32' ? 'junction' : 'dir');
+    expect(syncSkills(reg, { dryRun: true })[0].status).toBe('conflict');
+    expect(syncSkills(reg)[0].status).toBe('conflict');
+    expect(removeSkillFromPlatform(reg, 'my-skill', 'claude-code').status).toBe('conflict');
+    expect(realpathSync(link)).toBe(realpathSync(other));
   });
 });
 
@@ -155,6 +157,28 @@ describe('importSkill', () => {
     expect(reg.listSkills()).toHaveLength(1);
   });
 
+  it('restores a missing canonical copy under the same id',()=>{
+    const src=path.join(root,'recover');
+    mkdirSync(src);writeFileSync(path.join(src,'SKILL.md'),'restored');
+    const spec={name:'recover',sourcePath:src};
+    const {id}=importSkill(reg,spec);
+    rmSync(path.join(getSkillsDir(),id),{recursive:true,force:true});
+    expect(importSkill(reg,spec).id).toBe(id);
+    expect(reg.listSkills()).toHaveLength(1);
+    expect(readFileSync(path.join(getSkillsDir(),id,'SKILL.md'),'utf8')).toBe('restored');
+  });
+
+  it('does not replace user changes when the same name is imported again',()=>{
+    const src=path.join(root,'outside');
+    mkdirSync(src);writeFileSync(path.join(src,'SKILL.md'),'old');
+    const spec={name:'helper',sourcePath:src};
+    importSkill(reg,spec);
+    const file=path.join(getSkillsDir(),'helper','SKILL.md');
+    writeFileSync(file,'my edit');
+    expect(()=>importSkill(reg,spec)).toThrow('different version');
+    expect(readFileSync(file,'utf8')).toBe('my edit');
+  });
+
   it('rejects a missing source path', () => {
     expect(() => importSkill(reg, { name: 'ghost', sourcePath: path.join(root, 'no-such-dir') })).toThrow();
     expect(reg.listSkills()).toHaveLength(0);
@@ -169,19 +193,16 @@ describe('importSkill', () => {
   });
 
   it('does not follow symlinks inside the source (no sandbox bleed)', () => {
-    // 源内的符号链接应作为链接复制，而不是把链接目标内容拖进注册表
     const outside = path.join(root, 'outside-secret');
     mkdirSync(outside, { recursive: true });
     writeFileSync(path.join(outside, 'secret.txt'), 's3cr3t');
     const src = path.join(root, 'linked-skill');
     mkdirSync(src, { recursive: true });
     writeFileSync(path.join(src, 'SKILL.md'), '# Linked Skill\n\nbody\n');
-    symlinkSync(outside, path.join(src, 'leak-link'));
+    symlinkSync(outside, path.join(src, 'leak-link'), process.platform === 'win32' ? 'junction' : 'dir');
 
     const { id } = importSkill(reg, { name: 'linked-skill', sourcePath: src });
     const dest = path.join(getSkillsDir(), id);
-    // 链接以链接形式存在于注册表，且仍指向源外目录（复制未解引用/改写链接）
-    expect(lstatSync(path.join(dest, 'leak-link')).isSymbolicLink()).toBe(true);
-    expect(readlinkSync(path.join(dest, 'leak-link')).endsWith('outside-secret')).toBe(true);
+    expect(lstatSync(path.join(dest, 'leak-link'), { throwIfNoEntry: false })).toBeUndefined();
   });
 });

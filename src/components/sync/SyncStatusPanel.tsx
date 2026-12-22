@@ -12,23 +12,27 @@ interface Props {
 }
 
 export function SyncStatusPanel({ state, onChanged }: Props) {
-  const { t } = useI18n();
+  const { t,lang } = useI18n();
   const [busy, setBusy] = useState(false);
-  const [dryRun, setDryRun] = useState(false);
+  const [plan,setPlan]=useState<{kind:'collect'|'push';revision:string;actions:{message:string}[];warnings:string[]}|null>(null);
 
-  const run = async (kind: 'collect' | 'push') => {
+  const run = async (kind: 'collect' | 'push',dryRun=true) => {
     setBusy(true);
+    if(dryRun)setPlan(null);
     try {
       const res = await fetch(`/api/sync/${kind}?dryRun=${dryRun}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: '{}',
+        body: JSON.stringify({revision:dryRun?undefined:plan?.revision}),
       });
       const data = await res.json();
       if (!res.ok) {
+        setPlan(null);
         toast.error(data.error ?? t('sync.runFailed', { kind }));
         return;
       }
+      if(dryRun){setPlan({...data,kind});return;}
+      setPlan(null);
       if (kind === 'collect') {
         const s = data.stats;
         toast.info(`${t('sync.collectResult', { newCount: s.new, updated: s.updated, conflict: s.conflict, skipped: s.skipped })}${dryRun ? t('sync.dryRunSuffix') : ''}`);
@@ -84,14 +88,17 @@ export function SyncStatusPanel({ state, onChanged }: Props) {
         >
           <Upload className="h-4 w-4" /> push
         </button>
-        <label className="flex items-center gap-2 text-sm text-text-body">
-          <input type="checkbox" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} className="accent-primary" />
-          dry-run
-        </label>
+        {plan&&<button data-testid="confirm-sync" className="btn btn-primary" disabled={busy} onClick={()=>void run(plan.kind,false)}>{lang==='zh'?'确认执行':'Confirm changes'}</button>}
         <button onClick={onChanged} disabled={busy} className="btn btn-ghost">
           <RefreshCw className="h-4 w-4" /> {t('common.refresh')}
         </button>
       </div>
+      {plan&&<div className="confirmation mt-4" data-testid="sync-preview">
+        <strong>{lang==='zh'?'预览变更':'Review changes'} · {plan.kind}</strong>
+        {plan.actions.map((a,i)=><p className="break-all" key={i}>{a.message}</p>)}
+        {plan.warnings.map((w,i)=><p className="break-all text-amber-700" key={i}>{w}</p>)}
+        {!plan.actions.length&&<p>{lang==='zh'?'无变更':'No changes'}</p>}
+      </div>}
     </section>
   );
 }

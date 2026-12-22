@@ -24,12 +24,16 @@ export function ToolStatusPanel({
   const [pickerTool, setPickerTool] = useState<string | null>(null);
 
   const activate = async (tool: string, providerId: string) => {
+    const p=providers.find(item=>item.id===providerId);
+    const entry=tools.find(t=>t.id===tool);
+    if(!p || !entry?.revision || !window.confirm([t('console.bindPreview'),...(entry.files??[]),
+      (entry.activeProviderName||tool)+' → '+p.name+' / '+p.model,p.baseUrl].join('\n')))return;
     setBusyId(tool);
     setPickerTool(null);
     try {
       const res = await vaultFetch('/api/vault/activate', {
         method: 'POST',
-        body: JSON.stringify({ tool, providerId }),
+        body: JSON.stringify({ tool, providerId, revision:entry.revision }),
       });
       if (res.status === 409) {
         const body = (await res.json()) as { conflictDetail?: string };
@@ -50,11 +54,13 @@ export function ToolStatusPanel({
   };
 
   const deactivate = async (tool: string) => {
+    const entry=tools.find(t=>t.id===tool);
+    if(!entry?.revision||!window.confirm([t('console.unbindPreview'),...(entry.files??[]),entry.activeProviderName].join('\n')))return;
     setBusyId(tool);
     try {
       const res = await vaultFetch('/api/vault/deactivate', {
         method: 'POST',
-        body: JSON.stringify({ tool }),
+        body: JSON.stringify({ tool,revision:entry.revision }),
       });
       if (res.status === 409) {
         const body = (await res.json()) as { conflictDetail?: string };
@@ -96,7 +102,7 @@ export function ToolStatusPanel({
                 <button
                   data-testid="vault-activate-btn"
                   onClick={() => setPickerTool(tool.id)}
-                  disabled={busyId === tool.id}
+                  disabled={busyId === tool.id || !tool.revision}
                   className="btn btn-primary px-3 py-1.5 text-xs"
                 >
                   {t('vault.switch')}
@@ -105,7 +111,7 @@ export function ToolStatusPanel({
               <button
                 data-testid="vault-deactivate-btn"
                 onClick={() => deactivate(tool.id)}
-                disabled={busyId === tool.id || !tool.activeProviderId}
+                disabled={busyId === tool.id || !tool.activeProviderId || !tool.revision}
                 className="btn btn-ghost px-3 py-1.5 text-xs"
               >
                 {t('vault.restore')}

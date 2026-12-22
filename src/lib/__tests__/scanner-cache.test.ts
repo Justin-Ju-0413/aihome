@@ -53,6 +53,21 @@ describe('scanDirectories with cache', () => {
     expect(a?.associatedFiles.references).toBe(1);
   });
 
+  it('refreshes recent directory counts even with identical mtime', async () => {
+    const folder = path.join(tmp, 'coarse');
+    const refs = path.join(folder, 'references');
+    await writeFile(folder, 'AGENTS.md', '# Coarse\n');
+    await fs.mkdir(refs);
+    const stamp = new Date();
+    await fs.utimes(refs, stamp, stamp);
+    const first = await scanDirectories([tmp]);
+    expect(first.agents[0].associatedFiles.references).toBe(0);
+    await writeFile(refs, 'change.md', 'ref');
+    await fs.utimes(refs, stamp, stamp);
+    const second = await scanDirectories([tmp]);
+    expect(second.agents[0].associatedFiles.references).toBe(1);
+  });
+
   it('cache:false 时 scanStats 未定义', async () => {
     await writeFile(path.join(tmp, 'a'), 'AGENTS.md', '# A\n');
     const r = await scanDirectories([tmp], { cache: false });

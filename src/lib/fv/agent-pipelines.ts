@@ -1,4 +1,6 @@
 import { randomUUID } from 'crypto';
+import { HttpError } from '@/lib/api-response';
+import { failPipelineStep } from './agent-pipeline-progress';
 import { stmts } from './db';
 import { createAgent, startAgent } from './agent-runner';
 
@@ -18,7 +20,7 @@ export function createPipeline(input: { name: string; description?: string; agen
     };
     const aid = createAgent({
       name: cfg.name || `step-${i + 1}`,
-      provider: cfg.provider || 'claude',
+      provider: cfg.provider || (process.platform === 'win32' ? 'codex' : 'claude'),
       description: cfg.description,
       target: cfg.target,
       cwd: cfg.cwd,
@@ -46,10 +48,16 @@ export function createPipeline(input: { name: string; description?: string; agen
 export function startPipeline(pipelineId: string): string {
   const pipeline = stmts.getPipeline(pipelineId);
   if (!pipeline) throw new Error('Pipeline not found');
+  if (pipeline.status === 'running') throw new HttpError(409, 'Pipeline is already running.');
   const agentIds = JSON.parse(String(pipeline.agent_ids)) as string[];
   if (agentIds.length === 0) throw new Error('Pipeline has no agents');
 
   stmts.updatePipelineStatus({ id: pipelineId, status: 'running', currentIndex: 0, finishedAt: null });
-  startAgent(agentIds[0]);
+  try {
+    startAgent(agentIds[0]);
+  } catch (err) {
+    failPipelineStep(pipelineId, agentIds[0], err);
+    throw err;
+  }
   return pipelineId;
 }

@@ -95,7 +95,7 @@ export default function OnboardingPage() {
     'btn btn-primary px-5 py-2';
 
   return (
-    <main className="flex min-h-[100svh] items-center justify-center px-6 py-10">
+    <div className="flex min-h-[70svh] items-center justify-center px-6 py-10">
       {/* 主卡片 */}
       <div className="w-full max-w-xl onb-fade-up">
         <div className="panel p-6 sm:p-8">
@@ -267,6 +267,6 @@ export default function OnboardingPage() {
 
         <p className="mt-5 text-center text-xs text-muted">AIHome · local-first agent workspace</p>
       </div>
-    </main>
+    </div>
   );
 }

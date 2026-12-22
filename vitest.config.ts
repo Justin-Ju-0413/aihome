@@ -12,6 +12,8 @@ export default defineConfig({
       AIHOME_WORKBENCH_ENC_KEY: 'test-master-key',
       // 隔离扫描缓存：每次运行使用独立临时目录，避免读写真实 ~/.aihome/scan-cache 或跨次运行串扰
       AIHOME_SCAN_CACHE_DIR: path.join(os.tmpdir(), `aihome-vitest-scan-cache-${process.pid}-${Date.now()}`),
+      // 隔离工作区配置：避免本地 .aihome/config.json 影响依赖默认工作区（<repo>/data）的测试
+      AIHOME_CONFIG_DIR: path.join(os.tmpdir(), `aihome-vitest-config-${process.pid}-${Date.now()}`),
     },
   },
   resolve: {

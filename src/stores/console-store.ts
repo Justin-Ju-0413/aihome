@@ -38,6 +38,8 @@ interface ConsoleState {
   selectedAgentDetail: FvAgentDetail | null;
   tree: FvFileNode[] | null;
   treeRoot: string;
+  treeRoots: string[];
+  treeError: string | null;
   selectedFile: string | null;
   templates: FvTemplate[];
   pipelines: FvPipeline[];
@@ -61,7 +63,8 @@ interface ConsoleState {
   setSelectedFile: (path: string | null) => void;
   setSelectedAgentDetail: (detail: FvAgentDetail | null) => void;
   loadAgents: () => Promise<void>;
-  loadTree: () => Promise<void>;
+  selectProject: (dir?:string)=>Promise<void>;
+  loadTree: (dir?: string) => Promise<void>;
   loadTemplates: () => Promise<void>;
   loadPipelines: () => Promise<void>;
   loadStats: () => Promise<void>;
@@ -80,6 +83,8 @@ export const useConsoleStore = create<ConsoleState>((set, get) => ({
   selectedAgentDetail: null,
   tree: null,
   treeRoot: '',
+  treeRoots: [],
+  treeError: null,
   selectedFile: null,
   templates: [],
   pipelines: [],
@@ -110,12 +115,29 @@ export const useConsoleStore = create<ConsoleState>((set, get) => ({
     }
   },
 
-  loadTree: async () => {
+  selectProject: async (dir) => {
+    const previous=get().treeRoot;
+    const {roots}=await fvApi.projects();
+    let saved='';
+    try{saved=localStorage.getItem('aihome.recent-root.v1')||''}catch{}
+    const choice=dir??(roots.includes(previous)?previous:roots.includes(saved)?saved:roots[0]);
+    if(dir&&!roots.includes(dir))throw new Error('Project no longer available.');
+    const next=choice??'';
+    if(next)try{localStorage.setItem('aihome.recent-root.v1',next)}catch{}
+    set({treeRoot:next,treeRoots:roots,treeError:null,...(next===previous?{}:{selectedFile:null,tree:null})});
+  },
+
+  loadTree: async (dir) => {
     try {
-      const { root, tree } = await fvApi.tree();
-      set({ treeRoot: root, tree });
-    } catch {
-      // 静默
+      const previous = get().treeRoot;
+      const requested = dir ?? (previous || undefined);
+      const { root, roots, tree } = await fvApi.tree(requested).catch((err) => {
+        if (dir || !requested) throw err;
+        return fvApi.tree();
+      });
+      set({ treeRoot: root, treeRoots: roots, tree, treeError: null, ...(root !== previous ? { selectedFile: null } : {}) });
+    } catch (err) {
+      set({ tree: null, treeError: err instanceof Error ? err.message : 'Failed to load the workspace.' });
     }
   },
 
@@ -180,7 +202,7 @@ export const useConsoleStore = create<ConsoleState>((set, get) => ({
   loadMatch: async () => {
     try {
       const [matchHistory, runActive] = await Promise.all([
-        fvApi.runHistory(8).catch(() => []),
+        fvApi.runHistory(50).catch(() => []),
         fvApi.runActive().catch(() => []),
       ]);
       set({ matchHistory, runActive });
@@ -221,7 +243,7 @@ export const useConsoleStore = create<ConsoleState>((set, get) => ({
 
   resetConsole: () =>
     set({
-      agents: [], selectedAgentDetail: null, tree: null, treeRoot: '', selectedFile: null,
+      agents: [], selectedAgentDetail: null, tree: null, treeRoot: '', treeRoots: [], treeError: null, selectedFile: null,
       templates: [], pipelines: [], stats: null, history: [], settings: [], settingsCategories: [],
       hermes: null, matchHistory: [], runActive: [], eventsCursor: 0,
     }),

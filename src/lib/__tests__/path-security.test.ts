@@ -10,6 +10,20 @@ import {
   isWorkspaceRootPath,
 } from '../path-security';
 
+const dirLink = process.platform === 'win32' ? 'junction' : 'dir';
+
+// Normal Windows accounts can create junctions even when file symlinks are unavailable.
+function linkOutside(dir: string, link: string) {
+  const outside = path.join(dir, 'outside.txt');
+  fs.writeFileSync(outside, 'secret');
+  if (process.platform === 'win32') {
+    fs.symlinkSync(dir, link, 'junction');
+    return link;
+  }
+  fs.symlinkSync(outside, link, 'file');
+  return link;
+}
+
 let root: string;
 let dir: string;
 
@@ -63,10 +77,7 @@ describe('isExistingPathWithinWorkspace (symlink resolution)', () => {
     expect(await isExistingPathWithinWorkspace(f, [root])).toBe(true);
   });
   it('rejects a symlink escaping the root', async () => {
-    const outside = path.join(dir, 'outside.txt');
-    fs.writeFileSync(outside, 'secret');
-    const link = path.join(root, 'link.md');
-    fs.symlinkSync(outside, link);
+    const link = linkOutside(dir, path.join(root, 'link.md'));
     // 词法判定放行（链接本身在 root 内），realpath 后必须拒绝
     expect(isPathWithinWorkspace(link, [root])).toBe(true);
     expect(await isExistingPathWithinWorkspace(link, [root])).toBe(false);
@@ -89,12 +100,12 @@ describe('isNewPathWithinWorkspace (parent resolution)', () => {
   it('accepts a new file under a symlinked parent that stays inside', async () => {
     const innerReal = path.join(root, 'inner');
     const link = path.join(root, 'inner-link');
-    fs.symlinkSync(innerReal, link);
+    fs.symlinkSync(innerReal, link, dirLink);
     expect(await isNewPathWithinWorkspace(path.join(link, 'new.md'), [root])).toBe(true);
   });
   it('rejects a new file whose parent symlink escapes', async () => {
     const link = path.join(root, 'escape-link');
-    fs.symlinkSync(dir, link); // 指向 root 之外
+    fs.symlinkSync(dir, link, dirLink); // 指向 root 之外
     expect(await isNewPathWithinWorkspace(path.join(link, 'new.md'), [root])).toBe(false);
   });
 });
@@ -116,13 +127,10 @@ describe('isWorkspaceRootPath', () => {
 
 describe('isWritablePathWithinWorkspace (PUT authorization combo)', () => {
   it('rejects an existing symlink escaping the root (combo bypass)', async () => {
-    const outside = path.join(dir, 'outside.txt');
-    fs.writeFileSync(outside, 'secret');
-    const link = path.join(root, 'writable-link.md');
-    fs.symlinkSync(outside, link);
+    const link = linkOutside(dir, path.join(root, 'writable-link.md'));
     // 旧组合逻辑 isExisting||isNew 会放行 → 越界写；新函数必须拒绝
     expect(isPathWithinWorkspace(link, [root])).toBe(true); // 词法在内
-    expect(await isNewPathWithinWorkspace(link, [root])).toBe(true); // 旧组合的放行路径
+    expect(await isNewPathWithinWorkspace(link, [root])).toBe(true);
     expect(await isWritablePathWithinWorkspace(link, [root])).toBe(false); // 必须拒绝
   });
   it('accepts a real existing file inside root', async () => {
@@ -135,7 +143,7 @@ describe('isWritablePathWithinWorkspace (PUT authorization combo)', () => {
   });
   it('rejects a new file whose parent symlink escapes', async () => {
     const link = path.join(root, 'writable-escape');
-    fs.symlinkSync(dir, link);
+    fs.symlinkSync(dir, link, dirLink);
     expect(await isWritablePathWithinWorkspace(path.join(link, 'new.md'), [root])).toBe(false);
   });
   it('rejects a missing path outside the root', async () => {

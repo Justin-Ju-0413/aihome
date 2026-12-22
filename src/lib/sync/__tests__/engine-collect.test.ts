@@ -72,6 +72,17 @@ describe('collect', () => {
     expect(names).toEqual(['foo']);
   });
 
+  it('preserves the digest of the retained conflicting version',async()=>{
+    await makeSkill(endpoints.alpha,'same','first');
+    await makeSkill(endpoints.beta,'same','second');
+    await collect();
+    const saved=await dirSha256(path.join(commonDir(),'same@beta'));
+    await makeSkill(endpoints.beta,'same','third');
+    await collect();
+    expect((await loadMetadata(metadataFile())).skills.same.conflicts?.beta).toBe(saved);
+    expect(await dirSha256(path.join(commonDir(),'same@beta'))).toBe(saved);
+  });
+
   it('dry run writes nothing', async () => {
     await makeSkill(endpoints.alpha, 'foo');
     const result = await collect([], true);

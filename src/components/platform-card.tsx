@@ -24,8 +24,8 @@ export default function PlatformCard({ site, onEdit, onConfigKey }: {
   return (
     <div data-testid={`site-card-${site.id}`} className="panel flex flex-col gap-3 p-4 transition-colors hover:border-primary">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {site.iconUrl
+        <div className="flex items-center gap-2.5 min-w-0">
+          {site.iconUrl?.startsWith('data:image/')
             ? (
               // eslint-disable-next-line @next/next/no-img-element -- 用户自定义远程图标，不适合 next/image remotePatterns
               <img src={site.iconUrl} alt="" className="h-8 w-8 rounded-[6px] border border-divider object-cover" referrerPolicy="no-referrer" />

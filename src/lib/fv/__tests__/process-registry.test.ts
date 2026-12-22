@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { resetDbForTests } from '../db';
+import { stmts, resetDbForTests } from '../db';
 import { createAgent } from '../agent-runner';
 import {
   register, unregister, updateStatus, get, list, listRunning,
@@ -83,14 +83,18 @@ describe('process registry', () => {
 });
 
 describe('recoverStaleAgents', () => {
-  it('marks db agents still running/pending as error when not in registry', () => {
+  it('recovers interrupted runs, preserving active and queued tasks', () => {
     // 模拟崩溃残留：库里有两个 running agent，注册表里只有其中一个
     const alive = createAgent({ name: 'alive', provider: 'claude' });
-    createAgent({ name: 'stale', provider: 'codex' });
+    const stale = createAgent({ name: 'stale', provider: 'codex' });
+    const queued = createAgent({ name: 'queued', provider: 'codex' });
+    for (const id of [alive, stale]) stmts.updateAgentStatus({ id, status: 'running', progress: 1, currentStep: 0, finishedAt: null, tokenUsage: 0 });
     register(alive, { type: 'agent', provider: 'claude' });
 
     const recovered = recoverStaleAgents();
     expect(recovered).toBe(1);
+    expect(stmts.getAgent(queued)?.status).toBe('pending');
+    expect(stmts.getAgent(stale)?.status).toBe('unconfirmed');
     // 注册表中的 alive 保持原状
     expect(get(alive)).not.toBeUndefined();
   });

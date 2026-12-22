@@ -1,3 +1,4 @@
+import { requireConsoleOrigin } from '@/lib/fv/workspace';
 import { NextResponse } from 'next/server';
 import { Registry } from '@/lib/registry/registry';
 import { syncSkills } from '@/lib/registry/sync-engine';
@@ -6,6 +7,7 @@ import { assertWritable } from '@/lib/readonly';
 export async function POST(req: Request) {
   const reg = new Registry();
   try {
+    requireConsoleOrigin(req);
     await assertWritable();
     const { searchParams } = new URL(req.url);
     const dryRun = searchParams.get('dryRun') === 'true';

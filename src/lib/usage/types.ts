@@ -17,6 +17,8 @@ export interface UsageEvent {
   costUsd: number;
   latencyMs?: number;
   sessionId?: string;
+  project?: string;
+  costKind?: 'recorded' | 'estimated' | 'unknown';
   timestamp: number;
 }
 
@@ -25,6 +27,7 @@ export type ScannedEvent = UsageEvent & { rawId: string };
 export interface Checkpoint {
   ts: number;
   mtime: number;
+  boundary?: Record<string, number>;
 }
 
 export const EMPTY_CHECKPOINT: Checkpoint = { ts: 0, mtime: 0 };

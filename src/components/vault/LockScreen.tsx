@@ -12,7 +12,7 @@ export interface VaultStatus {
     createdAt: string; lastUsedAt?: string; apiKeyMasked: string;
   }>;
   tools: Array<{
-    id: string; label: string;
+    id: string; label: string; revision?:string;files?:string[];
     activeProviderId: string | null; activeProviderName: string | null;
     fileState: string; conflictDetail?: string; stale: boolean;
   }>;

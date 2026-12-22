@@ -4,20 +4,25 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-vi.mock('child_process', () => ({ spawn: vi.fn() }));
+vi.mock('cross-spawn', () => ({ default: vi.fn() }));
 
-import { spawn } from 'child_process';
-import { createAgent, startAgent, stopAgent } from '../agent-runner';
-import { resetDbForTests, stmts } from '../db';
+import spawn from 'cross-spawn';
+import { activeProcesses, createAgent, startAgent, stopAgent } from '../agent-runner';
+import { createPipeline, startPipeline } from '../agent-pipelines';
+import { getDb, resetDbForTests, stmts } from '../db';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-runner-test-'));
 
 function fakeProc() {
-  const p = new EventEmitter() as EventEmitter & { pid: number; kill: ReturnType<typeof vi.fn>; stdout: EventEmitter; stderr: EventEmitter };
+  const p = new EventEmitter() as EventEmitter & {
+    pid: number; kill: ReturnType<typeof vi.fn>; stdout: EventEmitter; stderr: EventEmitter;
+    stdin: { on: ReturnType<typeof vi.fn>; end: ReturnType<typeof vi.fn> };
+  };
   p.pid = 4242;
   p.kill = vi.fn(() => true);
   p.stdout = new EventEmitter();
   p.stderr = new EventEmitter();
+  p.stdin = { on: vi.fn(), end: vi.fn() };
   return p;
 }
 
@@ -48,10 +53,85 @@ describe('stopAgent vs close race', () => {
     // 用户停止：SIGTERM 已发，状态置 stopped
     expect(stopAgent(id)).toBe(true);
     expect(stmts.getAgent(id)?.status).toBe('stopped');
+    proc.stdout.emit('data', Buffer.from('late output'));
+    expect(stmts.getAgent(id)?.status).toBe('stopped');
+    expect(() => startAgent(id)).toThrow();
 
     // 进程随后真正退出（close 晚到）——状态必须保持 stopped，不得被覆盖为 completed/error
     proc.emit('close', 0);
     expect(stmts.getAgent(id)?.status).toBe('stopped');
+  });
+
+  it('uses read-only Codex and retains the answer on a stalled exit', () => {
+    vi.useFakeTimers();
+    try {
+      const proc = fakeProc();
+      vi.mocked(spawn).mockReturnValue(proc as never);
+      const id = createAgent({ name: 'review', provider: 'codex', prompt: 'hi' });
+      stmts.saveRun({ runId: 'stalled', agentId: id, mode: 'read-only', model: '' });
+      startAgent(id);
+      expect(vi.mocked(spawn).mock.calls[0][1]).toContain('read-only');
+      const message = Buffer.from(JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: '测试' } }) + '\n');
+      const n = message.indexOf('测') + 1;
+      proc.stdout.emit('data', message.subarray(0, n));
+      proc.stdout.emit('data', message.subarray(n));
+      vi.advanceTimersByTime(20_000);
+      expect(proc.kill).not.toHaveBeenCalled();
+      proc.stdout.emit('data', Buffer.from('{"type":"turn.completed"}\n'));
+      vi.advanceTimersByTime(15_000);
+      expect(proc.kill).toHaveBeenCalledTimes(1);
+      expect(activeProcesses.has(id)).toBe(true);
+      expect(stmts.getAgent(id)).toMatchObject({ status: 'unconfirmed', finished_at: null });
+      expect(() => startAgent(id)).toThrow(/already running/);
+      proc.emit('close', 0);
+      expect(activeProcesses.has(id)).toBe(false);
+      expect(stmts.runs('stalled')[0]).toMatchObject({ status: 'unconfirmed', reply: '测试' });
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('includes resolved targets on DSH stdin', () => {
+    const proc = fakeProc();
+    vi.mocked(spawn).mockReturnValue(proc as never);
+    const id = createAgent({ name: 'read', provider: 'dsh', target: 'sample-agents', prompt: 'review this' });
+    startAgent(id);
+    const target = fs.realpathSync(path.join(String(stmts.getAgent(id)?.cwd), 'sample-agents'));
+    expect(proc.stdin.end).toHaveBeenCalledWith('review this\nSelected project files:\n' + target, 'utf8');
+    proc.emit('close', 0);
+  });
+
+  it.each([0, 1])('finalizes the pipeline if workspace validation fails at step %i', index => {
+    vi.useFakeTimers();
+    try {
+      const proc = fakeProc();
+      vi.mocked(spawn).mockReturnValue(proc as never);
+      const pipeline = createPipeline({ name: 'check', agents: [{ provider: 'codex' }, { provider: 'codex' }] });
+      const steps = JSON.parse(String(stmts.getPipeline(pipeline)?.agent_ids)) as string[];
+      getDb().prepare('UPDATE agents SET cwd = ? WHERE id = ?').run(TMP, steps[index]);
+      if (index === 0) expect(() => startPipeline(pipeline)).toThrow();
+      else {
+        startPipeline(pipeline);
+        proc.emit('close', 0);
+        vi.advanceTimersByTime(1000);
+      }
+      expect(stmts.getAgent(steps[index])?.status).toBe('error');
+      expect(stmts.getPipeline(pipeline)).toMatchObject({ status: 'error', current_index: index, finished_at: expect.any(String) });
+      expect(spawn).toHaveBeenCalledTimes(index);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('reports a delayed stop while pipes remain open and recovers on close', () => {
+    vi.useFakeTimers();
+    try {
+      const proc = fakeProc();
+      vi.mocked(spawn).mockReturnValue(proc as never);
+      const id = createAgent({ name: 'slow', provider: 'codex' });
+      startAgent(id);
+      expect(stopAgent(id)).toBe(true);
+      vi.advanceTimersByTime(5000);
+      expect(stmts.getAgent(id)?.status).toBe('unconfirmed');
+      proc.emit('close', 1);
+      expect(stmts.getAgent(id)?.status).toBe('stopped');
+    } finally { vi.useRealTimers(); }
   });
 
   it('normal exit still marks completed when not stopped', () => {
@@ -82,9 +162,10 @@ describe('stopAgent vs close race', () => {
     startAgent(did);
     expect(vi.mocked(spawn)).toHaveBeenLastCalledWith(
       'dsh',
-      expect.arrayContaining(['run', 'world']),
+      ['--profile', 'headless', '--json', '-'],
       expect.anything()
     );
+    expect(proc.stdin.end).toHaveBeenLastCalledWith('world', 'utf8');
     proc.emit('close', 0);
     expect(stmts.getAgent(did)?.status).toBe('completed');
   });

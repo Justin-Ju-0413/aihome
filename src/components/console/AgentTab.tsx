@@ -16,6 +16,7 @@ const STATUS_META: Record<string, { labelKey: DictKey; cls: string }> = {
   pending: { labelKey: 'console.status.pending', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
   stopped: { labelKey: 'console.status.stopped', cls: 'bg-muted/15 text-muted' },
   error: { labelKey: 'console.status.error', cls: 'bg-accent/10 text-accent' },
+  unconfirmed: { labelKey: 'console.runUnconfirmed', cls: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
 };
 
 const PROVIDER_ICON: Record<string, typeof Bot> = { claude: Bot, codex: Zap, hermes: Sparkles };
@@ -90,9 +91,10 @@ function DiffModal({ agentId, onClose }: { agentId: string; onClose: () => void 
     });
   }, [agentId, t]);
 
-  const rollback = async (filePath: string) => {
+  const rollback = async (filePath: string, diffId: number) => {
+    if (!window.confirm(t('console.confirmRestore'))) return;
     try {
-      const { ok } = await fvApi.rollback(filePath);
+      const { ok } = await fvApi.rollback(diffId);
       if (ok) {
         toast.success(t('console.rolledBack', { path: filePath }));
         void useConsoleStore.getState().loadAgents();
@@ -118,12 +120,12 @@ function DiffModal({ agentId, onClose }: { agentId: string; onClose: () => void 
             <div key={Number(d.id)} className="panel overflow-hidden">
               <div className="flex items-center justify-between px-3 py-1.5 border-b border-divider bg-primary/5">
                 <span className="data text-xs font-medium text-heading truncate">{String(d.file_path)}</span>
-                <button
-                  onClick={() => void rollback(String(d.file_path))}
+                {d.can_restore ? <button
+                  onClick={() => void rollback(String(d.file_path), Number(d.id))}
                   className="inline-flex items-center gap-1 text-xs text-primary hover:text-accent shrink-0"
                 >
                   <RotateCcw className="h-3 w-3" /> {t('console.rollback')}
-                </button>
+                </button> : <span className="text-xs text-muted">{t('console.cannotRestore')}</span>}
               </div>
               <pre className="data text-xs p-3 overflow-auto max-h-64 leading-relaxed">
                 {String(d.diff_content).split('\n').map((line, i) => (
@@ -146,7 +148,9 @@ function DiffModal({ agentId, onClose }: { agentId: string; onClose: () => void 
 function AgentCard({ agent }: { agent: FvAgent }) {
   const [diffOpen, setDiffOpen] = useState(false);
   const { t, lang } = useI18n();
-  const meta = STATUS_META[agent.status] || STATUS_META.pending;
+  const meta = agent.provider === 'workbuddy' && agent.status === 'completed'
+    ? { ...STATUS_META.completed, labelKey: 'console.workBuddyReply' as const }
+    : STATUS_META[agent.status] || STATUS_META.pending;
   const stats = (agent as FvAgentDetail).operationStats || { read: 0, edit: 0, create: 0, execute: 0, tool: 0 };
   const activities = ((agent as FvAgentDetail).activities || []).slice(0, 6);
   const ProviderIcon = PROVIDER_ICON[agent.provider] || Bot;
@@ -241,7 +245,7 @@ function AgentCard({ agent }: { agent: FvAgent }) {
             <Play className="h-3 w-3" /> {t('console.start')}
           </button>
         )}
-        {agent.status === 'running' && (
+        {agent.status === 'running' && agent.provider !== 'workbuddy' && (
           <button onClick={() => void stop()} className="btn btn-danger ml-auto px-2 py-1 text-[10px]">
             <Square className="h-3 w-3" /> {t('console.stop')}
           </button>

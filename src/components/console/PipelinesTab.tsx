@@ -100,22 +100,24 @@ function PipelineCard({ pipeline }: { pipeline: FvPipeline }) {
 }
 
 function CreatePipelineModal({ onClose }: { onClose: () => void }) {
+  const cwd = useConsoleStore(s => s.treeRoot);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [agents, setAgents] = useState<Array<{ provider: string; name: string; prompt: string; target: string }>>([
-    { provider: 'claude', name: '', prompt: '', target: '' },
+    { provider: 'codex', name: '', prompt: '', target: '' },
   ]);
   const [saving, setSaving] = useState(false);
   const { t } = useI18n();
 
   const create = async () => {
+    if (!cwd) return toast.error(t('console.chooseWorkspace'));
     if (!name.trim()) return toast.error(t('console.pipelineNameRequired'));
     if (agents.some((a) => !a.name.trim() || !a.prompt.trim())) return toast.error(t('console.agentRequired'));
     setSaving(true);
     try {
       const { id } = await fvApi.createPipeline({
         name, description,
-        agents: agents.map((a) => ({ name: a.name, provider: a.provider, prompt: a.prompt, target: a.target })),
+        agents: agents.map((a) => ({ cwd, name: a.name, provider: a.provider, prompt: a.prompt, target: a.target })),
       });
       toast.success(t('console.pipelineCreated', { id: id.slice(0, 8) }));
       void useConsoleStore.getState().loadPipelines();
@@ -131,7 +133,8 @@ function CreatePipelineModal({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-6" onClick={onClose}>
       <div className="panel rounded-2xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-divider">
-          <h3 className="font-heading font-semibold text-heading">{t('console.createPipelineTitle')}</h3>
+          <div><h3 className="font-heading font-semibold text-heading">{t('console.createPipelineTitle')}</h3>
+            <p className="text-xs break-all text-muted">{cwd} · {t(agents.every(a => a.provider === 'codex') ? 'console.readOnlyHint' : 'console.externalHint')}</p></div>
           <button onClick={onClose} className="p-1 rounded-md text-muted hover:bg-primary/10 hover:text-primary" aria-label={t('common.close')}><X className="h-4 w-4" /></button>
         </div>
         <div className="flex-1 overflow-auto p-4 space-y-3">
@@ -191,7 +194,7 @@ function CreatePipelineModal({ onClose }: { onClose: () => void }) {
             ))}
           </div>
           <button
-            onClick={() => setAgents([...agents, { provider: 'claude', name: '', prompt: '', target: '' }])}
+            onClick={() => setAgents([...agents, { provider: 'codex', name: '', prompt: '', target: '' }])}
             className="text-xs text-primary hover:text-accent inline-flex items-center gap-1"
           >
             <Plus className="h-3 w-3" /> {t('console.addAgent')}

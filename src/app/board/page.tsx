@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import {useRouter} from 'next/navigation';
 import { Search, Plus, RefreshCw } from 'lucide-react';
 import { KanbanBoard } from '@/components/board/KanbanBoard';
 import { CardDetail } from '@/components/board/CardDetail';
@@ -10,6 +11,7 @@ import { toast } from 'sonner';
 import { useI18n } from '@/lib/i18n';
 
 export default function BoardPage() {
+  const router=useRouter();
   const { t } = useI18n();
   const {
     agents, groups, setAgents, setLayout,
@@ -133,7 +135,7 @@ export default function BoardPage() {
           onClose={() => setSelectedAgent(null)}
           onEdit={(agent) => {
             setSelectedAgent(null);
-            window.location.href = `/agents/${agent.id}`;
+            router.push(`/agents/${agent.id}`);
           }}
           onDelete={async (agent) => {
             if (window.confirm(t('board.card.confirmDelete', { name: agent.name }))) {

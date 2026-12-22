@@ -10,24 +10,33 @@ export type PlatformAdapter = {
   isInstalled: () => boolean;
 };
 
+const home = process.env.AIHOME_CENTER_HOME || os.homedir();
 export const BUILTIN_ADAPTERS: PlatformAdapter[] = [
   {
     name: 'claude-code',
     displayName: 'Claude Code',
-    skillDir: path.join(os.homedir(), '.claude', 'skills'),
-    isInstalled: () => fs.existsSync(path.join(os.homedir(), '.claude')),
+    skillDir: path.join(home, '.claude', 'skills'),
+    isInstalled: () => fs.existsSync(path.join(home, '.claude')),
   },
   {
     name: 'codex',
     displayName: 'OpenAI Codex',
-    skillDir: path.join(os.homedir(), '.codex', 'skills'),
-    isInstalled: () => fs.existsSync(path.join(os.homedir(), '.codex')),
+    skillDir: path.join(home, '.codex', 'skills'),
+    isInstalled: () => fs.existsSync(path.join(home, '.codex')),
+  },
+  {
+    name: 'opencode',displayName:'OpenCode',skillDir:path.join(home,'.config','opencode','skills'),
+    isInstalled:()=>fs.existsSync(path.join(home,'.config','opencode')),
+  },
+  {
+    name:'hermes',displayName:'Hermes',skillDir:path.join(home,'.hermes','skills'),
+    isInstalled:()=>fs.existsSync(path.join(home,'.hermes')),
   },
   {
     name: 'workbuddy',
     displayName: 'WorkBuddy',
-    skillDir: path.join(os.homedir(), '.workbuddy', 'skills'),
-    isInstalled: () => fs.existsSync(path.join(os.homedir(), '.workbuddy')),
+    skillDir: path.join(home, '.workbuddy', 'skills'),
+    isInstalled: () => fs.existsSync(path.join(home, '.workbuddy')),
   },
 ];
 

@@ -30,14 +30,24 @@ export const SEED_SITES: SiteInput[] = [
 export function seedBuiltins(): number {
   const db = openWorkbenchDb();
   let added = 0;
-  for (const input of SEED_SITES) {
-    const id = siteSlug(input.name);
-    if (getSite(id)) continue;
-    createSite(input);
-    db.prepare('UPDATE sites SET is_builtin = 1 WHERE id = ?').run(id);
-    added++;
+  // Publish the site and its builtin flag together, with one durable commit
+  // for the whole batch instead of two disk flushes per site on first launch.
+  db.exec('SAVEPOINT seed_builtins');
+  try {
+    const mark = db.prepare('UPDATE sites SET is_builtin = 1 WHERE id = ?');
+    for (const input of SEED_SITES) {
+      const id = siteSlug(input.name);
+      if (getSite(id)) continue;
+      createSite(input);
+      mark.run(id);
+      added++;
+    }
+    db.exec('RELEASE seed_builtins');
+    return added;
+  } catch (error) {
+    db.exec('ROLLBACK TO seed_builtins; RELEASE seed_builtins');
+    throw error;
   }
-  return added;
 }
 
 export function restoreBuiltins(): number {

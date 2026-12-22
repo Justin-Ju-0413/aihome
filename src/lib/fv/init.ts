@@ -11,9 +11,9 @@ const GLOBAL_KEY = '__fvInitDone__';
 export function ensureFvInit(): void {
   const g = globalThis as Record<string, unknown>;
   if (g[GLOBAL_KEY]) return;
-  g[GLOBAL_KEY] = true;
   initBuiltinTemplates();
   initDefaults();
   const recovered = recoverStaleAgents();
+  g[GLOBAL_KEY] = true;
   if (recovered > 0) console.log(`[fv] recovered ${recovered} stale agents from previous crash`);
 }

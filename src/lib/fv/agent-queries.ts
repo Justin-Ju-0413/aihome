@@ -95,7 +95,7 @@ export function getAgentDetail(agentId: string): Record<string, unknown> | null 
   const uniqueFiles = [...new Set([...targetFiles, ...activities.map((a) => a.file).filter(Boolean)])];
 
   return {
-    ...agent, steps, logs: logs.slice(-50), diffs, snapshots: snapshots.length,
+    ...agent, steps, logs: logs.slice(0, 50), diffs, snapshots: snapshots.length,
     activities: activities.slice(-30),
     targetFiles: uniqueFiles,
     operationStats: {

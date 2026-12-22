@@ -25,10 +25,17 @@ export interface KlineBucket {
   count: number;
 }
 
+// Codex and ZCode report cache hits inside the input count. Claude and
+// DSH report uncached input separately, as do the proxy request records.
+export function inputTotal(e:UsageEvent) {
+  return e.inputTokens+(['claude','dsh','cc-switch','openclaw'].includes(e.source)?e.cacheReadTokens+e.cacheWriteTokens:0);
+}
+export function totalTokens(e:UsageEvent){return inputTotal(e)+e.outputTokens;}
+
 function valueOf(e: UsageEvent, dimension: UsageDimension): number {
   return dimension === 'cost'
     ? e.costUsd
-    : e.inputTokens + e.outputTokens + e.cacheReadTokens + e.cacheWriteTokens;
+    : totalTokens(e);
 }
 
 export function buildKline(
@@ -66,13 +73,16 @@ export function totalsFor(events: UsageEvent[], now = Date.now()): Totals {
   const dayStart = new Date(now);
   dayStart.setHours(0, 0, 0, 0);
   const dayMs = dayStart.getTime();
-  const weekStart = dayMs - dayStart.getDay() * 24 * 3600_000;
+  const week = new Date(dayStart);
+  week.setDate(week.getDate()-week.getDay());
+  const weekStart = week.getTime();
   const monthStart = new Date(now);
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
   const t: Totals = { today: 0, week: 0, month: 0, requests: events.length, tokensInput: 0, tokensOutput: 0 };
   for (const e of events) {
-    t.tokensInput += e.inputTokens;
+    if (e.timestamp > now) continue;
+    t.tokensInput += inputTotal(e);
     t.tokensOutput += e.outputTokens;
     if (e.timestamp >= dayMs) t.today += e.costUsd;
     if (e.timestamp >= weekStart) t.week += e.costUsd;
@@ -86,7 +96,7 @@ export function groupBySource(events: UsageEvent[]): Array<{ source: string; cos
   for (const e of events) {
     const g = map.get(e.source) ?? { cost: 0, tokens: 0, count: 0 };
     g.cost += e.costUsd;
-    g.tokens += e.inputTokens + e.outputTokens;
+    g.tokens += totalTokens(e);
     g.count += 1;
     map.set(e.source, g);
   }
@@ -100,7 +110,7 @@ export function groupByModel(events: UsageEvent[], limit = 10): Array<{ model: s
   for (const e of events) {
     const g = map.get(e.model) ?? { cost: 0, tokens: 0, count: 0 };
     g.cost += e.costUsd;
-    g.tokens += e.inputTokens + e.outputTokens;
+    g.tokens += totalTokens(e);
     g.count += 1;
     map.set(e.model, g);
   }
@@ -117,7 +127,7 @@ export function byDay(events: UsageEvent[]): Array<{ day: string; cost: number; 
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const g = map.get(day) ?? { cost: 0, tokens: 0, count: 0 };
     g.cost += e.costUsd;
-    g.tokens += e.inputTokens + e.outputTokens;
+    g.tokens += totalTokens(e);
     g.count += 1;
     map.set(day, g);
   }
@@ -154,7 +164,7 @@ export function buildTable(events: UsageEvent[], now = Date.now()): TableRow[] {
     const models = bySource.get(e.source) ?? new Map<string, TableModelRow>();
     bySource.set(e.source, models);
     const row = models.get(e.model) ?? { model: e.model, cost24h: 0, tokens24h: 0, costMonth: 0, tokensMonth: 0 };
-    const tokens = e.inputTokens + e.outputTokens;
+    const tokens = totalTokens(e);
     if (e.timestamp >= since24h) {
       row.cost24h += e.costUsd;
       row.tokens24h += tokens;

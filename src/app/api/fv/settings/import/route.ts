@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ensureFvInit } from '@/lib/fv/init';
 import { importSettings } from '@/lib/fv/settings';
 import { emitEvent } from '@/lib/fv/events';
+import { requireConsoleOrigin } from '@/lib/fv/workspace';
+import { handleRouteError } from '@/lib/api-response';
 
 export async function POST(request: NextRequest) {
   ensureFvInit();
   try {
+    requireConsoleOrigin(request);
     const body = await request.json();
     const result = importSettings(body);
     if (typeof result.imported === 'number' && result.imported > 0) {
@@ -13,7 +16,6 @@ export async function POST(request: NextRequest) {
     }
     return NextResponse.json(result);
   } catch (err) {
-    console.error('Failed to import settings:', err);
-    return NextResponse.json({ error: 'Failed to import settings' }, { status: 500 });
+    return handleRouteError(err, 'Failed to import settings');
   }
 }

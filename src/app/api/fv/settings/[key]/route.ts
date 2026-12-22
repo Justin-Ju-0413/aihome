@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ensureFvInit } from '@/lib/fv/init';
 import { getSetting, setSetting, validateSetting } from '@/lib/fv/settings';
 import { emitEvent } from '@/lib/fv/events';
+import { handleRouteError } from '@/lib/api-response';
+import { requireConsoleOrigin } from '@/lib/fv/workspace';
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ key: string }> }) {
   ensureFvInit();
@@ -12,6 +14,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ key: string }> }) {
+  try {
+    requireConsoleOrigin(request);
+  } catch (err) {
+    return handleRouteError(err, 'Failed to update setting');
+  }
   ensureFvInit();
   const { key } = await params;
   const body = await request.json().catch(() => ({}));

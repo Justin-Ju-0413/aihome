@@ -1,152 +1,121 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import {
-  LayoutGrid,
-  Network,
-  Bot,
-  Store,
-  BarChart3,
-  FlaskConical,
-  Terminal,
-  Package,
-  KeyRound,
-  RefreshCw,
-  Settings,
-  HeartPulse,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Home, Layers, Box, CreditCard, Sparkles, SquareCheck, Settings, Search, Sun, Moon, Menu, Monitor, X, Store } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
-import type { DictKey } from '@/lib/i18n';
+import { useOverview, useText, request } from '@/components/center/common';
+import { catalog,taskLink } from '@/lib/center/catalog';
+import useSWR from 'swr';
 
-type NavItem = { href: string; labelKey: DictKey; testId: string; icon: typeof LayoutGrid };
+const sections = [
+  ['home','/','总览','Overview',Home], ['tools','/tools','工具管理','Tools',Layers],
+  ['models','/models','模型与账号','Models & accounts',Box], ['usage','/usage','用量与费用','Usage & costs',CreditCard],
+  ['agents','/agents','助手与技能','Agents & skills',Sparkles], ['console','/console?tab=match','任务中心','Tasks',SquareCheck],
+  ['marketplace','/marketplace','市场','Marketplace',Store],
+  ['settings','/settings','设置','Settings',Settings],
+] as const;
+const groups = [
+  [['agents','助手列表','Agents'],['board','看板','Board'],['graph','依赖图','Graph'],['skills','技能库','Skills'],['sync','技能同步','Sync']],
+  [['models','模型与账号','Models & accounts'],['workbench','平台与密钥','Sites & keys'],['vault','保险库','Vault']],
+  [['settings','偏好与工作区','Preferences'],['health','诊断','Diagnostics'],['onboarding','配置向导','Setup']],
+] as const;
 
-const navGroups: Array<{ zh: string; en: string; items: NavItem[] }> = [
-  {
-    zh: '工作区',
-    en: 'Workspace',
-    items: [
-      { href: '/board', labelKey: 'nav.board', testId: 'nav-board', icon: LayoutGrid },
-      { href: '/graph', labelKey: 'nav.graph', testId: 'nav-graph', icon: Network },
-      { href: '/agents', labelKey: 'nav.agents', testId: 'nav-agents', icon: Bot },
-    ],
-  },
-  {
-    zh: '工坊',
-    en: 'Studio',
-    items: [
-      { href: '/marketplace', labelKey: 'nav.marketplace', testId: 'nav-marketplace', icon: Store },
-      { href: '/workbench', labelKey: 'nav.workbench', testId: 'nav-workbench', icon: FlaskConical },
-      { href: '/console', labelKey: 'nav.console', testId: 'nav-console', icon: Terminal },
-    ],
-  },
-  {
-    zh: '数据',
-    en: 'Data',
-    items: [
-      { href: '/usage', labelKey: 'nav.usage', testId: 'nav-usage', icon: BarChart3 },
-      { href: '/skills', labelKey: 'nav.registry', testId: 'nav-skills', icon: Package },
-    ],
-  },
-  {
-    zh: '系统',
-    en: 'System',
-    items: [
-      { href: '/vault', labelKey: 'nav.vault', testId: 'nav-vault', icon: KeyRound },
-      { href: '/sync', labelKey: 'nav.sync', testId: 'nav-sync', icon: RefreshCw },
-      { href: '/settings', labelKey: 'nav.settings', testId: 'nav-settings', icon: Settings },
-    ],
-  },
-];
+function CommandMenu({dismiss}:{dismiss:()=>void}) {
+  const l=useText(), router=useRouter();
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [query,setQuery]=useState('');
+  const [cursor,setCursor]=useState(0);
+  const {data}=useOverview();
+  const {data:assets} = useSWR<{items:{label:string;url:string}[]}>('/api/center/search', request);
+  useEffect(()=>{const el=dialog.current;el?.showModal();return ()=>el?.close();},[]);
+  const items=[
+    ...sections.map(([,url,z,e])=>({label:l(z,e),url})),
+    ...groups.flatMap(group=>group.map(([url,z,e])=>({label:l(z,e),url:'/'+url}))),
+    ...catalog.map(([id,label])=>{
+      const state=data?.tools.find(item=>item.id===id);
+      return {label:[label,state?.provider,state?.model].filter(Boolean).join(' · '),url:'/tools?tool='+id};
+    }),
+    ...(data?.tasks??[]).map(t=>({label:t.title,url:taskLink(t)})),
+    ...(data?.projects??[]).map(p=>({label:p,url:'/console?tab=files&project='+encodeURIComponent(p)})),
+    ...(assets?.items??[])
+  ].filter((v,i,a)=>v.label.toLowerCase().includes(query.trim().toLowerCase()) && a.findIndex(x=>x.url===v.url&&x.label===v.label)===i).slice(0,40);
+  const go=(url:string)=>{dismiss();router.push(url);};
+  return <dialog ref={dialog} className="commands" onCancel={dismiss} onClick={e=>{if(e.target===dialog.current)dismiss()}}>
+    <div><label><Search/><input autoFocus placeholder={l('搜索工具、模型或任务','Search tools, models or tasks')} value={query} onChange={e=>{setQuery(e.target.value);setCursor(0)}} onKeyDown={e=>{
+      if(e.key==='Enter' && !e.nativeEvent.isComposing && items[cursor])go(items[cursor].url);
+      if(['ArrowDown','ArrowUp'].includes(e.key)&&items.length) {
+        e.preventDefault(); const n=(cursor+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
+        setCursor(n);dialog.current?.querySelectorAll('li')[n]?.scrollIntoView({block:'nearest'});
+      }
+    }}/><button onClick={dismiss} aria-label={l('关闭','Close')}><X/></button></label>
+    <ul>{items.map((v,i)=><li key={v.url+v.label}><button className={i===cursor?'chosen':''} onClick={()=>go(v.url)}>{v.label}</button></li>)}
+    {!items.length&&<li>{l('没有匹配的结果','No results')}</li>}</ul></div></dialog>;
+}
 
-export function TopNav() {
-  const pathname = usePathname();
-  const { t, lang, setLang } = useI18n();
-
-  if (pathname === '/onboarding' || pathname === '/widget') return null;
-
-  const isActive = (href: string) => pathname === href || pathname.startsWith(href + '/');
-
-  return (
-    <nav className="flex shrink-0 items-center gap-3 overflow-x-auto border-b border-divider bg-card px-4 py-2 md:h-screen md:w-56 md:flex-col md:items-stretch md:gap-0 md:overflow-visible md:border-b-0 md:border-r md:px-3 md:py-5">
-      {/* 品牌 */}
-      <Link href="/" className="flex shrink-0 items-center gap-2 pr-2 md:px-2">
-        <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-[5px] bg-accent">
-          <span className="h-2 w-2 rounded-[1px] bg-white" />
-        </span>
-        <span className="font-heading text-lg font-bold tracking-tight text-heading">AIHome</span>
-      </Link>
-
-      {/* 分组导航 */}
-      <div className="flex items-center gap-0.5 md:mt-6 md:flex-1 md:flex-col md:items-stretch md:gap-0">
-        {navGroups.map((group) => (
-          <div key={group.en} className="flex items-center gap-0.5 md:mb-4 md:block">
-            <div className="kicker hidden px-2 pb-1.5 md:block">{lang === 'zh' ? group.zh : group.en}</div>
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  data-testid={item.testId}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'nav-link',
-                    active ? 'nav-link-active text-primary' : 'text-secondary hover:text-primary'
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{t(item.labelKey)}</span>
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-
-        {/* 健康检查 */}
-        <div className="md:mt-auto md:mb-3">
-          <Link
-            href="/health"
-            data-testid="nav-health"
-            aria-current={isActive('/health') ? 'page' : undefined}
-            className={cn(
-              'nav-link',
-              isActive('/health') ? 'nav-link-active text-primary' : 'text-secondary hover:text-primary'
-            )}
-          >
-            <HeartPulse className="h-4 w-4 shrink-0" />
-            <span>{t('health.title')}</span>
-          </Link>
+export function AppShell({children}:{children:ReactNode}) {
+  const path=usePathname();
+  const {lang,setLang}=useI18n();
+  const l=useText();
+  const [compact,setCompact]=useState(false);
+  const [drawer,setDrawer]=useState(false);
+  const [search,setSearch]=useState(false);
+  const [theme,setTheme]=useState('system');
+  const [themes,setThemes]=useState(false);
+  const {data:health,error}=useSWR(path==='/widget'?null:'/api/health',request<{ok:boolean}>,{refreshInterval:60000});
+  function choose(mode:string) {
+    setThemes(false);setTheme(mode);
+    document.documentElement.dataset.theme=mode;
+    try {localStorage.setItem('aihome.theme.v1',mode)} catch {}
+  }
+  useEffect(()=>{
+    queueMicrotask(()=>{
+      try{setCompact(localStorage.getItem('aihome.compact')==='1');setTheme(document.documentElement.dataset.theme||'system')}catch{}
+    });
+    const key=(event:KeyboardEvent)=>{
+      if ((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setSearch(true)}
+      if (event.key==='Escape'){setSearch(false);setThemes(false);setDrawer(false)}
+    };
+    window.addEventListener('keydown',key);
+    return ()=>window.removeEventListener('keydown',key);
+  },[]);
+  if(path==='/widget')return <main>{children}</main>;
+  const leaf=path.split('/')[1];
+  const secondary=groups.find(group=>group.some(([route])=>route===leaf));
+  const active=secondary?.[0][0] || leaf || 'home';
+  const changeMenu=()=>{
+    if(matchMedia('(max-width: 840px)').matches)setDrawer(!drawer);
+    else {setCompact(!compact);try{localStorage.setItem('aihome.compact',compact?'0':'1')}catch{}}
+  };
+  const navItem=([key,href,zh,en,Icon]:typeof sections[number])=><Link key={key} href={href} prefetch={false} data-testid={key==='agents'?'nav-library':key==='settings'?'nav-settings':'nav-'+key}
+    className={active===key?'selected text-primary':''} aria-current={active===key?'page':undefined}
+    onClick={()=>setDrawer(false)} title={l(zh,en)}><Icon/><span>{l(zh,en)}</span></Link>;
+  return <div className={'center-shell'+(compact?' compact':'')+(drawer?' expanded':'')}>
+    {drawer&&<button className="nav-shade" onClick={()=>setDrawer(false)} aria-label={l('关闭菜单','Close menu')}/>}
+    <aside className="rail">
+      <nav>
+        <Link href="/" className="wordmark" onClick={()=>setDrawer(false)}><i/><span>AIHome</span></Link>
+        {sections.slice(0,4).map(navItem)}<hr/>{sections.slice(4,7).map(navItem)}
+        <div className="rail-foot">
+          <div><i className={'lamp '+(health?.ok&&!error?'detected':'unknown')}/><span>{error?l('服务未连接','Disconnected'):health?l('本机服务正常','Local server online'):l('连接中','Connecting')}</span></div>
+          {navItem(sections[7])}
         </div>
-      </div>
-
-      {/* 语言切换 */}
-      <div
-        className="flex shrink-0 items-center gap-1 rounded-[6px] border border-card-border px-1.5 py-1 text-xs md:mt-2 md:self-stretch md:justify-center"
-        data-testid="lang-switch"
-      >
-        <button
-          onClick={() => setLang('zh')}
-          className={cn(
-            'rounded px-1.5 py-0.5 transition-colors',
-            lang === 'zh' ? 'bg-primary/10 font-semibold text-primary' : 'text-muted hover:text-primary'
-          )}
-        >
-          中
-        </button>
-        <span className="text-divider">/</span>
-        <button
-          onClick={() => setLang('en')}
-          className={cn(
-            'rounded px-1.5 py-0.5 transition-colors',
-            lang === 'en' ? 'bg-primary/10 font-semibold text-primary' : 'text-muted hover:text-primary'
-          )}
-        >
-          EN
-        </button>
-      </div>
-    </nav>
-  );
+      </nav>
+    </aside>
+    <div className="center-work">
+      <header className="toolbar">
+        <button className="icon-key" onClick={changeMenu} aria-label={l('切换导航','Toggle navigation')}><Menu/></button>
+        <button className="launch-search" onClick={()=>setSearch(true)}><Search/><span>{l('搜索工具、模型或任务','Search tools, models or tasks')}</span><kbd>Ctrl K</kbd></button>
+        <div className="theme-picker">
+          <button className="icon-key" title={l('更换主题','Theme')} data-testid="theme-switch" aria-expanded={themes} onClick={()=>setThemes(!themes)}>{theme==='dark'?<Moon/>:<Sun/>}</button>
+          {themes&&<><button className="popup-back" tabIndex={-1} aria-label={l('关闭','Close')} onClick={()=>setThemes(false)}/><div className="theme-options">{([ ['system',Monitor,l('跟随系统','System')],['light',Sun,l('浅色','Light')],['dark',Moon,l('深色','Dark')] ] as const).map(([mode,I,label])=><button key={String(mode)} className={theme===mode?'chosen':''} onClick={()=>choose(String(mode))}><I/>{String(label)}</button>)}</div></>}
+        </div>
+        <div data-testid="lang-switch" className="lang"><button aria-pressed={lang==='zh'} onClick={()=>setLang('zh')}>中</button> / <button aria-pressed={lang==='en'} onClick={()=>setLang('en')}>EN</button></div>
+      </header>
+      {secondary&&<div className="subnav">{secondary.map(([route,z,e])=><Link key={route} href={'/'+route} data-testid={route==='settings'?'preferences-tab':'nav-'+route} className={leaf===route?'text-primary current':''} prefetch={false}>{l(z,e)}</Link>)}</div>}
+      <main className="app-content">{children}</main>
+    </div>
+    {search&&<CommandMenu dismiss={()=>setSearch(false)}/>}
+  </div>;
 }

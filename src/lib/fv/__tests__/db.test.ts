@@ -105,12 +105,12 @@ describe('fv db', () => {
 
   it('supports snapshots and diffs', () => {
     stmts.insertSnapshot({ agentId: 'a1', filePath: '/f.txt', contentHash: 'h1', content: 'old' });
-    const snap = stmts.getLatestSnapshot('/f.txt');
+    const snap = stmts.getSnapshotsByAgent('a1')[0];
     expect(snap?.content_hash).toBe('h1');
 
-    stmts.insertDiff({ agentId: 'a1', filePath: '/f.txt', diffContent: '-old\n+new', snapshotId: Number(snap?.id) });
+    stmts.insertDiff({ agentId: 'a1', filePath: '/f.txt', diffContent: '-old\n+new', snapshotId: Number(snap?.id), project: '/', afterHash: 'h2' });
     expect(stmts.getDiffsByAgent('a1')).toHaveLength(1);
-    expect(stmts.getDiffsByFile('/f.txt')).toHaveLength(1);
+    expect(stmts.getDiffsByFile('/f.txt')).toMatchObject([{ can_restore: 1, snapshot_id: snap?.id }]);
   });
 
   it('supports pipelines and templates', () => {

@@ -26,7 +26,7 @@ export const DEFAULTS: Record<string, SettingDef> = {
   'appearance.default_tab': { value: 'files', category: 'appearance', type: 'select', options: ['files', 'agents', 'pipelines', 'dashboard', 'hermes', 'match', 'history'], label: '默认标签页', desc: '启动时显示的标签页' },
 
   // ===== Agent (agent) =====
-  'agent.default_provider': { value: 'claude', category: 'agent', type: 'select', options: ['claude', 'codex', 'hermes', 'zcode', 'dsh'], label: '默认 Provider', desc: '创建 Agent 时默认选择的 AI 提供者' },
+  'agent.default_provider': { value: process.platform === 'win32' ? 'codex' : 'claude', category: 'agent', type: 'select', options: ['claude', 'codex', 'hermes', 'zcode', 'dsh'], label: '默认 Provider', desc: '创建 Agent 时默认选择的 AI 提供者' },
   'agent.auto_start': { value: 'true', category: 'agent', type: 'toggle', label: '自动启动', desc: '创建 Agent 后自动开始执行' },
   'agent.max_concurrent': { value: '3', category: 'agent', type: 'range', min: 1, max: 10, label: '最大并发数', desc: '同时运行的最大 Agent 数量', validate: 'range' },
   'agent.snapshot_on_start': { value: 'true', category: 'agent', type: 'toggle', label: '启动时快照', desc: 'Agent 启动前自动对目标文件创建快照' },
@@ -39,7 +39,7 @@ export const DEFAULTS: Record<string, SettingDef> = {
   'agent.codex_default_model': { value: 'codex-mini', category: 'agent', type: 'text', label: 'Codex 默认模型', desc: '调度器为 Codex 选择的默认模型' },
 
   // ===== 工作区 (workspace) =====
-  'workspace.default_dir': { value: process.cwd(), category: 'workspace', type: 'text', label: '默认工作目录', desc: '启动时扫描的根目录路径', validate: 'directory' },
+  'workspace.default_dir': { value: '', category: 'workspace', type: 'text', label: '默认工作目录', desc: '启动时扫描的根目录路径', validate: 'directory' },
   'workspace.watch_files': { value: 'true', category: 'workspace', type: 'toggle', label: '文件实时监听', desc: '使用 chokidar 监听文件变化并实时推送' },
   'workspace.watch_ignore': { value: 'node_modules,.git,dist,build,.next', category: 'workspace', type: 'text', label: '忽略目录', desc: '文件监听时忽略的目录(逗号分隔)' },
   'workspace.auto_refresh': { value: '15', category: 'workspace', type: 'select', options: ['5', '10', '15', '30', '60', 'off'], label: '文件树刷新间隔(秒)', desc: '定时刷新文件树的间隔，off为不自动刷新' },
@@ -56,6 +56,7 @@ export const DEFAULTS: Record<string, SettingDef> = {
   'connection.claude_path': { value: 'claude', category: 'connection', type: 'text', label: 'Claude CLI 路径', desc: 'Claude Code 可执行文件路径', validate: 'path' },
   'connection.codex_path': { value: 'codex', category: 'connection', type: 'text', label: 'Codex CLI 路径', desc: 'OpenAI Codex CLI 可执行文件路径', validate: 'path' },
   'connection.zcode_path': { value: 'zcode', category: 'connection', type: 'text', label: 'ZCode CLI 路径', desc: 'ZCode CLI 可执行文件路径（也可填 /Applications/ZCode.app/Contents/Resources/glm/zcode.cjs）', validate: 'path' },
+  'connection.opencode_path': { value: 'opencode', category: 'connection', type: 'text', label: 'OpenCode CLI 路径', desc: 'OpenCode CLI 可执行文件路径', validate: 'path' },
   'connection.dsh_path': { value: 'dsh', category: 'connection', type: 'text', label: 'DSH CLI 路径', desc: 'DSH CLI 可执行文件路径', validate: 'path' },
   'connection.hermes_enabled': { value: 'true', category: 'connection', type: 'toggle', label: '启用 Hermes 集成', desc: '启用 Hermes Agent 面板和桥接功能' },
   'connection.hermes_cli_path': { value: 'hermes', category: 'connection', type: 'text', label: 'Hermes CLI 路径', desc: 'Hermes 可执行文件路径', validate: 'path' },

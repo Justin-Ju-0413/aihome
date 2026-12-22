@@ -60,7 +60,8 @@ describe('runDoctor', () => {
     rmSync(path.join(platformDir, 'skill-a'), { recursive: true, force: true });
     const other = path.join(root, 'other');
     mkdirSync(other);
-    symlinkSync(other, path.join(platformDir, 'skill-a'), 'dir');
+    symlinkSync(other, path.join(platformDir, 'skill-a'), process.platform === 'win32' ? 'junction' : 'dir');
+    expect(runDoctor(reg, { fix: true }).some((i) => i.type === 'wrong_target')).toBe(true);
     expect(runDoctor(reg).some((i) => i.type === 'wrong_target')).toBe(true);
   });
 

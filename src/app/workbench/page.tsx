@@ -37,7 +37,7 @@ export default function Home() {
     }
   };
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { const q=new URLSearchParams(location.search).get('q'); if(q)setSearch(q);void load(); }, [load,setSearch]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { HeartPulse, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { LocalDiagnostics } from '@/components/settings/LocalDiagnostics';
 import { useI18n } from '@/lib/i18n';
 import type { HealthIssue } from '@/lib/health';
 
@@ -30,7 +31,7 @@ export default function HealthPage() {
   const healthy = issues !== null && issues.length === 0;
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
+    <div className="mx-auto max-w-5xl p-6">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 font-heading text-2xl font-bold tracking-tight text-heading">
@@ -69,6 +70,7 @@ export default function HealthPage() {
           ))}
         </ul>
       )}
-    </main>
+      <div className="mt-8"><LocalDiagnostics/></div>
+    </div>
   );
 }

@@ -13,6 +13,23 @@ All notable changes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.
 
 ## [Unreleased]
 
+### 0.4.0-rc.1 · Personal AI Center
+
+- Consolidate navigation into seven sections. Add local tool detection, light/dark themes, command search and a workspace-optional overview.
+- Add account references, per-task model selection, protected native defaults, installation matrix, sync previews and workspace snapshots.
+- Attribute session usage, distinguish recorded costs and estimates, support monthly budget alerts and select context in batches.
+- Preserve previous routes. The home URL now opens Overview. Sync writes and Vault bindings require a fresh preview or configuration revision.
+
+
+- 技能同步使用独立的隐藏暂存目录。目录短暂被占用时重试，替换失败时尝试还原旧目录，无法还原时保留备份。
+
+- 新增 Windows 双击启动入口和本地启动测试。可复用同一实例、避让已占用端口、重新打开页面，并在有运行任务时提示暂缓退出。
+
+- Codex 修改预览在独立副本中生成，支持逐文件审阅、应用、放弃和恢复。写回时复核工作区、路径与内容指纹。
+
+- Windows Console 增加 Codex 只读任务、DSH 与 WorkBuddy 接入、工作区选择、持久化结果及按差异恢复。普通 Windows 账户使用目录联接，遇到非托管链接时提示冲突。
+- 新增 Windows CI、Vault 文件访问权限检查和独立的真实 Codex 验收脚本。
+
 - feat: AI API 管理器（vault + 工具配置中心）——key 保险库（主密码 + AES-256-GCM 加密存 `~/.aihome/vault.enc`）、Claude Code / Codex / opencode 三工具适配 + 冲突保护 + 自动备份、usage 归属覆盖。
 - Add CI for lint, production build, and Playwright coverage.
 - Validate workspace configuration before persistence.

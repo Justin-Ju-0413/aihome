@@ -19,6 +19,8 @@ test.describe('Skill Sync', () => {
   test('collect pulls skills and records the conflict', async ({ page, request }) => {
     await page.goto('/sync');
     await page.locator('button', { hasText: 'collect' }).click();
+    await expect(page.getByTestId('sync-preview')).toBeVisible();
+    await page.getByTestId('confirm-sync').click();
 
     // collect 为异步请求：等待 summary.conflict_count 变为 1（collect 完成）再查
     // conflicts，避免与进行中的 collect 产生竞态（"0 冲突"徽标在 collect 前已可见）
@@ -46,6 +48,8 @@ test.describe('Skill Sync', () => {
   test('push installs non-conflicting skills, keeps conflict copies', async ({ page, request }) => {
     await page.goto('/sync');
     await page.locator('button', { hasText: 'push' }).click();
+    await expect(page.getByTestId('sync-preview')).toBeVisible();
+    await page.getByTestId('confirm-sync').click();
 
     // push 为异步请求：等待 bar 落到 alpha 后（alpha 初始仅 foo）再断言，
     // 避免与进行中的 push 请求产生竞态

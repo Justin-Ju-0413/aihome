@@ -76,15 +76,7 @@ export function runDoctor(reg: Registry, opts: { fix?: boolean } = {}): DoctorIs
           type: 'wrong_target',
           detail: `Link points elsewhere: ${target}`,
         };
-        if (opts.fix) {
-          try {
-            fs.unlinkSync(target);
-            const results = syncSkills(reg, { platform: platform.name, skillId: skill.id });
-            issue.fixed = results.some((r) => r.status === 'synced');
-          } catch {
-            issue.fixed = false;
-          }
-        }
+        // A link to a different location belongs to the user. Never unlink it.
         issues.push(issue);
       }
     }

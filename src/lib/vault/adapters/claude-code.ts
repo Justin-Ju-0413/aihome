@@ -59,6 +59,10 @@ export const claudeCodeAdapter: ToolAdapter = {
   },
 
   deactivate(data: VaultData): AdapterState {
+    if(data.lastWritten[this.id]){
+      const current=this.detect(data);
+      if(current.fileState==='conflict')return current;
+    }
     const file = this.configPath();
     if (!fs.existsSync(file)) return { fileState: 'missing', activeProviderId: null };
     const cfg = readJson(file);

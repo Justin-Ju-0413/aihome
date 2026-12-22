@@ -26,6 +26,15 @@ describe('seed', () => {
     expect(listSites().length).toBe(SEED_SITES.length);
   });
 
+  it('rolls back a failed batch and can retry without a partial seed', () => {
+    const db = openWorkbenchDb();
+    db.exec("CREATE TEMP TRIGGER fail_seed BEFORE INSERT ON sites WHEN (SELECT count(*) FROM sites) = 1 BEGIN SELECT RAISE(ABORT, 'fixture failure'); END");
+    expect(() => seedBuiltins()).toThrow('fixture failure');
+    expect(listSites()).toEqual([]);
+    db.exec('DROP TRIGGER fail_seed');
+    expect(restoreBuiltins()).toBe(SEED_SITES.length);
+  });
+
   it('builtin sites are marked isBuiltin', () => {
     seedBuiltins();
     const all = listSites();

@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import pkg from '../../../package.json';
+import { LocalDiagnostics } from '@/components/settings/LocalDiagnostics';
 import { Save, Plus, Trash2, FolderOpen, RefreshCw, Download, HeartPulse } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { toast } from 'sonner';
@@ -78,7 +80,7 @@ export default function SettingsPage() {
   const handleAddGroup = () => {
     if (!newGroupName.trim() || !config) return;
     const newGroup: AgentGroup = {
-      id: newGroupName.toLowerCase().replace(/\s+/g, '-'),
+      id: newGroupName.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0,48) || 'group-'+crypto.randomUUID().slice(0,8),
       name: newGroupName.trim(),
       color: newGroupColor,
       description: ''
@@ -302,12 +304,13 @@ export default function SettingsPage() {
         {/* Workbench Balance */}
         <WorkbenchBalanceSection />
 
+        <LocalDiagnostics/>
         {/* About */}
         <section className="panel p-5">
           <h2 className="font-heading text-base font-semibold text-heading mb-4">{t('settings.page.about')}</h2>
           <div className="text-sm text-muted space-y-1">
             <p>{t('settings.page.aboutTagline')}</p>
-            <p className="data">{t('settings.page.aboutVersion', { version: '1.0.0' })}</p>
+            <p className="data">{t('settings.page.aboutVersion', { version: pkg.version })}</p>
             <p>{t('settings.page.aboutBuiltWith')}</p>
           </div>
         </section>

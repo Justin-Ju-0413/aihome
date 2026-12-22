@@ -15,9 +15,9 @@ afterEach(() => {
 });
 
 describe('BUILTIN_ADAPTERS', () => {
-  it('has three platforms with expected skill dirs', () => {
+  it('has five platforms with expected skill dirs', () => {
     const names = BUILTIN_ADAPTERS.map((a) => a.name).sort();
-    expect(names).toEqual(['claude-code', 'codex', 'workbuddy']);
+    expect(names).toEqual(['claude-code', 'codex', 'hermes', 'opencode', 'workbuddy']);
     expect(BUILTIN_ADAPTERS.find((a) => a.name === 'claude-code')?.skillDir).toContain('.claude');
     expect(BUILTIN_ADAPTERS.find((a) => a.name === 'codex')?.skillDir).toContain('.codex');
     expect(BUILTIN_ADAPTERS.find((a) => a.name === 'workbuddy')?.skillDir).toContain('.workbuddy');
@@ -31,7 +31,7 @@ describe('isManagedLink', () => {
     mkdirSync(canonical);
     mkdirSync(platform);
     const link = path.join(platform, 'skill-a');
-    symlinkSync(canonical, link, 'dir');
+    symlinkSync(canonical, link, process.platform === 'win32' ? 'junction' : 'dir');
     expect(isManagedLink(link, canonical)).toBe(true);
   });
 
@@ -51,7 +51,7 @@ describe('isManagedLink', () => {
     mkdirSync(other);
     mkdirSync(platform);
     const link = path.join(platform, 'skill-c');
-    symlinkSync(other, link, 'dir');
+    symlinkSync(other, link, process.platform === 'win32' ? 'junction' : 'dir');
     expect(isManagedLink(link, canonical)).toBe(false);
   });
 

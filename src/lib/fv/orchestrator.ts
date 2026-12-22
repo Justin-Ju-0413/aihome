@@ -8,10 +8,16 @@ import { getValues } from './settings';
 import * as processRegistry from './process-registry';
 import type { RegistryEntry } from './process-registry';
 import { emitEvent, onEvent } from './events';
+import { executableFor } from '@/lib/center/tools';
+import { previewTargets } from './preview';
+import { consolePath, consoleTargets } from './workspace';
+import { requireWorkBuddyAuthorization, runWorkBuddyMessage } from './workbuddy';
 
 /** 一键匹配编排（原 agent-orchestrator.js 移植，ws 广播改为事件总线 + 输出缓冲轮询） */
 
 export interface LaunchOptions {
+  account?: string;
+  mode?: 'preview';
   task: string;
   provider?: string;
   model?: string;
@@ -27,6 +33,7 @@ export interface LaunchOptions {
 }
 
 export interface LaunchResult {
+  mode?: 'preview' | 'read-only' | 'external';
   runId: string;
   task: string;
   provider: string;
@@ -48,13 +55,27 @@ export interface LaunchResult {
 }
 
 // runId -> 输出行缓冲（替代 WS 流式推送，前端按 cursor 轮询）
-const runOutputs = new Map<string, string[]>();
+interface RunOutput {
+  lines: string[];
+  first: number;
+  status: string;
+}
+const runOutputs = new Map<string, RunOutput>();
 const MAX_OUTPUT_LINES = 1000;
 // agentId -> runId（把 agent-runner 的输出事件汇入 run 输出缓冲）
 const agentToRun = new Map<string, string>();
 
 onEvent((e) => {
-  if (e.type === 'agent:output') {
+  if (e.type === 'agent:stop-pending') {
+    const runId = agentToRun.get(String(e.agentId));
+    const output = runId && runOutputs.get(runId);
+    if (output && runId) {
+      output.status = 'unconfirmed';
+      appendOutput(runId, String(e.data));
+    }
+    return;
+  }
+  if (e.type === 'agent:output' || e.type === 'agent:stderr') {
     const runId = agentToRun.get(String(e.agentId ?? ''));
     if (runId && typeof e.data === 'string') appendOutput(runId, e.data);
     return;
@@ -69,6 +90,9 @@ onEvent((e) => {
     if (!entry || entry.metadata?.agentId !== agentId) return;
 
     const status = e.type === 'agent:error' ? 'error' : String(e.status ?? 'error');
+    if (e.type === 'agent:error' && typeof e.error === 'string') appendOutput(runId, e.error);
+    const output = runOutputs.get(runId);
+    if (output) output.status = status;
     if (status === 'stopped') {
       processRegistry.unregister(runId);
       agentToRun.delete(agentId);
@@ -88,17 +112,38 @@ onEvent((e) => {
 });
 
 function appendOutput(runId: string, text: string): void {
-  const lines = text.split('\n');
-  const buf = runOutputs.get(runId) ?? [];
-  buf.push(...lines);
-  if (buf.length > MAX_OUTPUT_LINES) buf.splice(0, buf.length - MAX_OUTPUT_LINES);
-  runOutputs.set(runId, buf);
+  const output = runOutputs.get(runId);
+  if (!output) return;
+  for (const line of text.trimEnd().split('\n')) output.lines.push(line);
+  const discarded = Math.max(0, output.lines.length - MAX_OUTPUT_LINES);
+  if (discarded) {
+    output.lines.splice(0, discarded);
+    output.first += discarded;
+  }
 }
 
-export function getRunOutput(runId: string, cursor: number): { lines: string[]; cursor: number } {
-  const buf = runOutputs.get(runId) ?? [];
-  const lines = buf.slice(cursor);
-  return { lines, cursor: cursor + lines.length };
+export function getRunOutput(runId: string, cursor: number): { lines: string[]; cursor: number; status?: string; stopping?: boolean } {
+  const entry = runOutputs.get(runId);
+  if (!entry) {
+    const saved = stmts.runs(runId)[0];
+    if (!saved) return { lines: [], cursor };
+    const lines = stmts.getLogs(String(saved.agent_id)).reverse().filter(log => log.type !== 'structured')
+      .map(log => String(log.content)).join('\n').split('\n');
+    return { lines: lines.slice(cursor), cursor: lines.length, status: String(saved.status) };
+  }
+  return { lines: entry.lines.slice(Math.max(0, cursor - entry.first)), cursor: entry.first + entry.lines.length, status: entry.status,
+    ...(entry.status === 'unconfirmed' && processRegistry.get(runId) ? { stopping: true } : {}) };
+}
+
+export function getConsoleProviderProfiles() {
+  const profiles = getProviderProfiles();
+  return {
+    ...(process.platform === 'win32' ? { codex: { ...profiles.codex, fallback: null } } : profiles),
+    ...(executableFor('opencode',getValues()['connection.opencode_path'],process.env.AIHOME_CENTER_PATH??process.env.PATH)
+      ? { opencode: { name:'OpenCode' } } : {}),
+    dsh: { name: 'DeepSeek Harness' },
+    workbuddy: { name: 'WorkBuddy' },
+  };
 }
 
 export function launch(options: LaunchOptions): LaunchResult {
@@ -115,36 +160,58 @@ export function launch(options: LaunchOptions): LaunchResult {
     target: options.target,
     skill: options.skill,
   });
+  const desktop = resolvedProvider === 'workbuddy';
+  if (desktop) {
+    requireWorkBuddyAuthorization();
+    if (processRegistry.listRunning().some((entry) => entry.provider === 'workbuddy')) {
+      return { error: 'workbuddy_busy', message: 'Wait for the current WorkBuddy reply or check it in the desktop app.' } as LaunchResult;
+    }
+  }
+  const effectiveCwd = desktop ? '' : consolePath(options.cwd, { directory: true });
+  const mode = resolvedProvider === 'codex' ? options.mode ?? 'read-only' : 'external';
+  const effectiveTarget = desktop ? '' : mode === 'preview'
+    ? previewTargets(effectiveCwd, options.target || '').join(',')
+    : consoleTargets(options.target || '', effectiveCwd).join(',');
   const converted = convert(options.task, resolvedProvider, {
-    model: options.model,
-    target: options.target,
-    skill: options.skill,
-    cwd: options.cwd,
+    model: desktop ? undefined : options.model,
+    target: effectiveTarget,
+    skill: desktop ? undefined : options.skill,
+    cwd: effectiveCwd,
   });
-  const effectiveModel = options.model || selectModel(options.task, resolvedProvider);
-  const defaultDir = vals['workspace.default_dir'] || process.cwd();
-  const effectiveCwd = options.cwd || defaultDir;
+  const effectiveModel = desktop ? '' : options.model || (['codex','opencode','dsh','claude'].includes(resolvedProvider) ? '' : selectModel(options.task, resolvedProvider));
   // fallback 续跑时继承原链单向消费；首次启动按 provider 重建链
   const fallbackChain = options.fallbackChain ?? getFallbackChain(resolvedProvider);
   // fallback 续跑复用同一 runId：输出缓冲与前端轮询连续，不被回退打断
   const runId = options.runId ?? randomUUID();
 
   const launchInfo: LaunchResult = {
+    mode,
     runId,
     task: options.task,
     provider: resolvedProvider,
-    providerName: getProviderProfiles()[resolvedProvider]?.name || resolvedProvider,
+    providerName: (getConsoleProviderProfiles() as Record<string, { name?: string }>)[resolvedProvider]?.name ||
+      getProviderProfiles()[resolvedProvider]?.name || resolvedProvider,
     model: effectiveModel,
     taskType: converted.taskType,
     taskLabel: converted.taskLabel,
     taskIcon: converted.taskIcon,
-    prompt: converted.prompt,
-    target: options.target || '',
+    prompt: desktop || ['codex','opencode'].includes(resolvedProvider) ? options.task : converted.prompt,
+    target: effectiveTarget,
     cwd: effectiveCwd,
-    skill: options.skill || '',
+    skill: desktop ? '' : options.skill || '',
     fallbackChain,
     createdAt: new Date().toISOString(),
   };
+
+  const oldOutput = runOutputs.get(runId);
+  if (oldOutput) oldOutput.status = 'running';
+  else {
+    if (runOutputs.size >= 128) {
+      const completed = [...runOutputs].find(([, output]) => output.status !== 'running');
+      if (completed) runOutputs.delete(completed[0]);
+    }
+    runOutputs.set(runId, { lines: [], first: 0, status: 'running' });
+  }
 
   emitEvent({ type: 'agent:launch', ...launchInfo });
 
@@ -159,10 +226,10 @@ export function launch(options: LaunchOptions): LaunchResult {
   if (resolvedProvider === 'hermes') {
     return launchHermes(launchInfo);
   }
-  return launchClaudeCodex(launchInfo, { steps: options.steps, name: options.name, pipelineId: options.pipelineId ?? null });
+  return launchAgent(launchInfo, { account:options.account, steps: options.steps, name: options.name, pipelineId: options.pipelineId ?? null });
 }
 
-function launchClaudeCodex(info: LaunchResult, opts: { steps?: string[]; name?: string; pipelineId?: string | null }): LaunchResult {
+function launchAgent(info: LaunchResult, opts: { account?: string; steps?: string[]; name?: string; pipelineId?: string | null }): LaunchResult {
   const agentId = agentRunner.createAgent({
     name: opts.name || `${info.taskIcon} ${info.taskLabel}:${info.provider}`,
     provider: info.provider,
@@ -174,16 +241,14 @@ function launchClaudeCodex(info: LaunchResult, opts: { steps?: string[]; name?: 
     pipelineId: opts.pipelineId || null,
   });
 
+  stmts.saveRun({ runId: info.runId, agentId, mode: info.mode ?? 'external', model: info.model });
   agentToRun.set(agentId, info.runId);
 
   processRegistry.register(info.runId, {
     type: 'agent',
     provider: info.provider,
     process: agentRunner.activeProcesses.get(agentId),
-    kill: () => {
-      agentToRun.delete(agentId);
-      return agentRunner.stopAgent(agentId);
-    },
+    kill: info.provider === 'workbuddy' ? null : () => agentRunner.stopAgent(agentId),
     task: info.task,
     taskType: info.taskType,
     taskLabel: info.taskLabel,
@@ -196,7 +261,17 @@ function launchClaudeCodex(info: LaunchResult, opts: { steps?: string[]; name?: 
     metadata: { agentId, name: opts.name ?? null, steps: opts.steps ?? [], pipelineId: opts.pipelineId ?? null },
   });
 
-  agentRunner.startAgent(agentId);
+  if (info.provider === 'workbuddy') void launchWorkBuddy(agentId, info.task);
+  else {
+    try {
+      agentRunner.startAgent(agentId, { account:opts.account, model: info.model, previewRunId: info.mode === 'preview' ? info.runId : undefined });
+    } catch (err) {
+      const error = err instanceof Error ? err.message : 'Failed to start the task.';
+      stmts.updateAgentStatus({ id: agentId, status: 'error', progress: 0, currentStep: 0, finishedAt: new Date().toISOString(), tokenUsage: 0 });
+      stmts.insertLog({ agentId, type: 'error', content: error, structured: '{}' });
+      emitEvent({ type: 'agent:error', agentId, error });
+    }
+  }
 
   const proc = agentRunner.activeProcesses.get(agentId);
   if (proc) {
@@ -204,7 +279,6 @@ function launchClaudeCodex(info: LaunchResult, opts: { steps?: string[]; name?: 
     if (entry) {
       entry.process = proc;
       entry.pid = proc.pid ?? null;
-      entry.kill = () => proc.kill('SIGTERM');
     }
   }
 
@@ -212,6 +286,29 @@ function launchClaudeCodex(info: LaunchResult, opts: { steps?: string[]; name?: 
   emitEvent({ type: 'agent:started', ...result });
   emitEvent({ type: 'unified:started', ...result });
   return result;
+}
+
+async function launchWorkBuddy(agentId: string, task: string): Promise<void> {
+  stmts.updateAgentStatus({ id: agentId, status: 'running', progress: 0, currentStep: 0, finishedAt: null, tokenUsage: 0 });
+  let status: string;
+  let text: string;
+  try {
+    const reply = await runWorkBuddyMessage(task, (messageId) => {
+      stmts.insertLog({ agentId, type: 'status', content: 'WorkBuddy accepted the message.', structured: JSON.stringify({ messageId }) });
+      emitEvent({ type: 'agent:output', agentId, data: 'WorkBuddy accepted the message.' });
+    });
+    ({ status, text } = reply);
+  } catch (err) {
+    status = 'error';
+    text = err instanceof Error ? err.message : 'The WorkBuddy desktop assistant is unavailable.';
+  }
+  stmts.insertLog({ agentId, type: status === 'completed' ? 'stdout' : 'status', content: text, structured: '{}' });
+  stmts.updateAgentStatus({ id: agentId, status, progress: status === 'completed' ? 100 : 0, currentStep: 0, finishedAt: new Date().toISOString(), tokenUsage: 0 });
+  stmts.insertHistory({
+    type: 'agent', title: 'WorkBuddy: ' + status, description: text.slice(0, 200), agentId, filePath: '',
+  });
+  emitEvent({ type: 'agent:output', agentId, data: text });
+  emitEvent({ type: 'agent:complete', agentId, status });
 }
 
 function launchHermes(info: LaunchResult): LaunchResult {
@@ -249,6 +346,8 @@ function launchHermes(info: LaunchResult): LaunchResult {
     const entry = processRegistry.get(info.runId);
     const provider = entry?.provider ?? info.provider;
     const status = code === 0 ? 'completed' : 'error';
+    const output = runOutputs.get(info.runId);
+    if (output) output.status = status;
     processRegistry.updateStatus(info.runId, status, code ?? undefined);
 
     if (status === 'error') {
@@ -323,7 +422,7 @@ export function abort(runId: string): boolean {
   const entry = processRegistry.get(runId);
   if (!entry) return false;
   const killed = processRegistry.kill(runId);
-  if (killed) {
+  if (killed && entry.type === 'hermes') {
     emitEvent({ type: 'unified:completed', runId, provider: entry.provider, status: 'stopped', exitCode: -1 });
   }
   return killed;
