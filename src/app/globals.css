@@ -7,26 +7,26 @@
 }
 
 /* ============================================================
- * AIHome · Field Index 设计系统
- * 浅色：冷纸面 + 松墨绿 + 朱砂信号色
- * 深色：夜台 + 薄荷信号色 + 朱砂
+ * AIHome · Petrol 设计系统
+ * 浅色：雾白纸面 + 深青瓷 + 陶土橙信号色
+ * 深色：墨青夜台 + 薄荷青信号色 + 陶土橙
  * 扁平表面 / 细线分隔 / 等宽数据 / 无毛玻璃
  * ============================================================ */
 
 :root {
-  --color-primary: #1D4B3C;
-  --color-on-primary: #F6F8F2;
-  --color-secondary: #6C7F74;
-  --color-accent: #E4572E;
-  --color-bg-base: #F2F4EE;
-  --color-card-bg: #FCFCF9;
-  --color-card-border: #D5DACF;
-  --color-text-body: #34423A;
-  --color-text-heading: #14211B;
-  --color-text-muted: #7A887F;
-  --color-divider: #DDE2D7;
-  --color-code-bg: #EDF0E8;
-  --color-code-border: #D5DACF;
+  --color-primary: #0F5E6B;
+  --color-on-primary: #F4FBFA;
+  --color-secondary: #5F7376;
+  --color-accent: #B9482A;
+  --color-bg-base: #F4F8F8;
+  --color-card-bg: #FFFFFF;
+  --color-card-border: #DFE7E6;
+  --color-text-body: #2F3D40;
+  --color-text-heading: #0F1B1D;
+  --color-text-muted: #5F7376;
+  --color-divider: #DFE7E6;
+  --color-code-bg: #F4F8F8;
+  --color-code-border: #C7D4D3;
 
   --font-display: var(--font-archivo), 'Archivo', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   --font-text: var(--font-plex), 'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
@@ -44,39 +44,61 @@
   --glass-nav-bg: var(--color-card-bg);
   --glass-panel-bg: var(--color-card-bg);
   --glass-sidebar-bg: var(--color-card-bg);
-  --glass-modal-bg: #FCFCF9;
-  --glass-input-bg: #FCFCF9;
+  --glass-modal-bg: #FFFFFF;
+  --glass-input-bg: #F4F8F8;
   --glass-blur: 0px;
   --glass-border: var(--color-card-border);
   --glass-edge: var(--color-card-border);
   --glass-highlight: transparent;
   --glass-glow: transparent;
-  --glass-shadow: 0 1px 2px rgba(20, 33, 27, 0.04);
+  --glass-shadow: 0 1px 2px rgba(15, 27, 29, 0.04);
   --glass-inner: none;
-  --scrim-bg: rgba(20, 33, 27, 0.38);
+  --scrim-bg: rgba(8, 18, 20, 0.42);
+}
+
+[data-theme="dark"] {
+  --color-primary: #6FD3D8;
+  --color-on-primary: #062024;
+  --color-secondary: #8AA0A0;
+  --color-accent: #FF8A5C;
+  --color-bg-base: #0F1415;
+  --color-card-bg: #0F1415;
+  --color-card-border: #233032;
+  --color-text-body: #C9D6D5;
+  --color-text-heading: #EDF4F3;
+  --color-text-muted: #8AA0A0;
+  --color-divider: #233032;
+  --color-code-bg: #151D1E;
+  --color-code-border: #3A4A4C;
+
+  --surface-raised: #151D1E;
+  --glass-modal-bg: #151D1E;
+  --glass-input-bg: #151D1E;
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --scrim-bg: rgba(2, 8, 9, 0.62);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-primary: #79D6A2;
-    --color-on-primary: #08130D;
-    --color-secondary: #5C7A6B;
-    --color-accent: #FF6A3D;
-    --color-bg-base: #0D1210;
-    --color-card-bg: #151C18;
-    --color-card-border: #26332C;
-    --color-text-body: #B5C1B8;
-    --color-text-heading: #E9EFE5;
-    --color-text-muted: #77867C;
-    --color-divider: #1E2924;
-    --color-code-bg: #111815;
-    --color-code-border: #223028;
+  :root:not([data-theme="light"]) {
+    --color-primary: #6FD3D8;
+    --color-on-primary: #062024;
+    --color-secondary: #8AA0A0;
+    --color-accent: #FF8A5C;
+    --color-bg-base: #0F1415;
+    --color-card-bg: #0F1415;
+    --color-card-border: #233032;
+    --color-text-body: #C9D6D5;
+    --color-text-heading: #EDF4F3;
+    --color-text-muted: #8AA0A0;
+    --color-divider: #233032;
+    --color-code-bg: #151D1E;
+    --color-code-border: #3A4A4C;
 
-    --surface-raised: #1B2420;
-    --glass-modal-bg: #18201C;
-    --glass-input-bg: #131A16;
+    --surface-raised: #151D1E;
+    --glass-modal-bg: #151D1E;
+    --glass-input-bg: #151D1E;
     --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --scrim-bg: rgba(2, 6, 4, 0.62);
+    --scrim-bg: rgba(2, 8, 9, 0.62);
   }
 }
 

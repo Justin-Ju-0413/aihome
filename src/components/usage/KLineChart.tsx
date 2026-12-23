@@ -8,14 +8,14 @@ interface Props {
   dimension: 'cost' | 'tokens';
 }
 
-/* Field Index palette fallbacks — live values are read from CSS variables so
- * the canvas follows the active color scheme (light: deep pine, dark: mint). */
+/* Petrol palette fallbacks — live values are read from CSS variables so
+ * the canvas follows the active color scheme (light: petrol, dark: mint teal). */
 const FALLBACK = {
-  up: '#FF6A3D',       // --color-accent (vermilion)
-  down: '#79D6A2',     // --color-primary (mint signal)
-  highlight: '#E9EFE5', // --color-text-heading
-  muted: '#77867C',    // --color-text-muted
-  grid: '#26332C',     // --color-divider
+  up: '#FF8A5C',       // --color-accent (terracotta signal)
+  down: '#6FD3D8',     // --color-primary (mint teal signal)
+  highlight: '#EDF4F3', // --color-text-heading
+  muted: '#8AA0A0',    // --color-text-muted
+  grid: '#233032',     // --color-divider
 };
 
 function readToken(name: string, fallback: string): string {
