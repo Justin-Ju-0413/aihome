@@ -37,6 +37,6 @@ export function SkillMatrix(){
     {data.platforms.map(p=>{const installed=entries.find(e=>e.scope==='global'&&e.origin===p);return <td key={p} title={installed?.path}>{installed?(installed.linked?<Link2 className="inline" size={16}/>:<Check className="inline" size={16}/>):'—'}</td>})}
     <td>{entries.length}</td></tr>)}</tbody></table>
      {!rows.length&&<p className="empty-note">{l('这个范围内没有技能。','No skills match these filters.')}</p>}</div>}
-   <Link className="text-link" href="/sync">{l('预览收集与分发','Preview collection and distribution')} →</Link>
+   <Link className="text-link" href="/skills?tab=sync">{l('预览收集与分发','Preview collection and distribution')} →</Link>
  </section>
 }

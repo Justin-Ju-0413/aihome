@@ -7,6 +7,16 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: 'security',
   },
+  redirects() {
+    return [
+      { source: '/vault', destination: '/models?tab=vault', permanent: false },
+      { source: '/workbench', destination: '/models?tab=workbench', permanent: false },
+      { source: '/health', destination: '/settings?tab=diagnostics', permanent: false },
+      { source: '/board', destination: '/agents?view=board', permanent: false },
+      { source: '/graph', destination: '/agents?view=graph', permanent: false },
+      { source: '/sync', destination: '/skills?tab=sync', permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

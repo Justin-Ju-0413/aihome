@@ -71,7 +71,7 @@ export default function OnboardingPage() {
       });
       if (res.ok === false) throw new Error(t('onboarding.saveFailed'));
       toast.success(t('onboarding.saveSuccess'));
-      router.push('/board');
+      router.push('/agents?view=board');
     } catch {
       toast.error(t('onboarding.saveFailed'));
     } finally {

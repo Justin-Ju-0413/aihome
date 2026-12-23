@@ -9,7 +9,7 @@ test.describe('workbench', () => {
   });
 
   test('seeds builtin platforms grouped by category, search and filter work', async ({ page }) => {
-    await page.goto('/workbench');
+    await page.goto('/models?tab=workbench');
     await expect(page.getByTestId('site-card-deepseek-开放平台')).toBeVisible();
     await expect(page.getByTestId('group-API平台')).toBeVisible();
     await page.getByPlaceholder(/搜索/).fill('deepseek');
@@ -22,7 +22,7 @@ test.describe('workbench', () => {
   });
 
   test('adds, edits and deletes a custom site', async ({ page }) => {
-    await page.goto('/workbench');
+    await page.goto('/models?tab=workbench');
     await page.getByTestId('add-site').click();
     await page.getByLabel('名称').fill('我的测试站');
     await page.getByLabel('网址').fill('https://example.com');
@@ -42,7 +42,7 @@ test.describe('workbench', () => {
   });
 
   test('configures good deepseek key → balance badge shows balance', async ({ page }) => {
-    await page.goto('/workbench');
+    await page.goto('/models?tab=workbench');
     const card = page.getByTestId('site-card-deepseek-开放平台');
     await card.getByRole('button', { name: '配置' }).click();
     await page.getByLabel('label').fill('e2e key');
@@ -54,7 +54,7 @@ test.describe('workbench', () => {
   });
 
   test('bad key shows invalid badge; openai shows unsupported', async ({ page }) => {
-    await page.goto('/workbench');
+    await page.goto('/models?tab=workbench');
     // bad deepseek key（保存后自动成为当前 key）
     const card = page.getByTestId('site-card-deepseek-开放平台');
     await card.getByRole('button', { name: '配置' }).click();
@@ -74,7 +74,7 @@ test.describe('workbench', () => {
   });
 
   test('settings: refresh all, clear keys, restore builtins', async ({ page }) => {
-    await page.goto('/workbench');
+    await page.goto('/models?tab=workbench');
     const card = page.getByTestId('site-card-deepseek-开放平台');
     await card.getByRole('button', { name: '配置' }).click();
     await page.getByLabel('key').fill('sk-good-deepseek');
@@ -89,7 +89,7 @@ test.describe('workbench', () => {
     await page.getByTestId('btn-clear-keys').click();
     await expect(page.getByTestId('settings-msg')).toContainText('已清除 1');
 
-    await page.goto('/workbench');
+    await page.goto('/models?tab=workbench');
     await page.getByTestId('site-card-deepseek-开放平台').getByRole('button', { name: '配置' }).first().click();
   });
 });

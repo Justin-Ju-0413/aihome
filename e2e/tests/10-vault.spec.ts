@@ -7,7 +7,7 @@ const FAKE_KEY = 'sk' + '-test-12345678';
 test.describe('vault API manager', () => {
   test('first-time setup, add provider, activate claude-code, lock', async ({ page }) => {
     await forceZh(page);
-    await page.goto('/vault');
+    await page.goto('/models?tab=vault');
     await expect(page.getByTestId('vault-lock-form')).toBeVisible();
     await page.getByTestId('vault-password').fill('my-password-1');
     await page.getByTestId('vault-unlock-btn').click();
@@ -37,7 +37,7 @@ test.describe('vault API manager', () => {
     // vault.enc 已由前一个 test 创建（密码 my-password-1），先确保服务端锁定态
     await request.post('/api/vault/lock');
     await forceZh(page);
-    await page.goto('/vault');
+    await page.goto('/models?tab=vault');
     await expect(page.getByTestId('vault-lock-form')).toBeVisible();
     await page.getByTestId('vault-password').fill('wrong-password');
     await page.getByTestId('vault-unlock-btn').click();

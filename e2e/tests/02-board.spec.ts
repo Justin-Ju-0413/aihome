@@ -5,7 +5,7 @@ import { ApiHelper } from '../helpers/api-helpers';
 test.describe('Board Page - Header & Controls', () => {
   test('displays board title and agent count', async ({ page, testData }) => {
     testData.createAgent('Board Agent', 'agent', 'Test agent');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await expect(page.locator('main h1')).toContainText('Agent Board');
     // Wait for agents to load
     await page.waitForTimeout(1500);
@@ -15,7 +15,7 @@ test.describe('Board Page - Header & Controls', () => {
   test('search input filters agents by name', async ({ page, testData }) => {
     testData.createAgent('Alpha Bot', 'agent', 'First agent');
     testData.createAgent('Beta Skill', 'skill', 'Second skill');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     const searchInput = page.locator(selectors.board.search);
@@ -29,7 +29,7 @@ test.describe('Board Page - Header & Controls', () => {
   test('filter dropdown changes filter state', async ({ page, testData }) => {
     testData.createAgent('FilterAgent', 'agent', 'An agent');
     testData.createAgent('FilterSkill', 'skill', 'A skill');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     const filter = page.locator(selectors.board.filter);
@@ -47,7 +47,7 @@ test.describe('Board Page - Header & Controls', () => {
 
   test('rescan button triggers scan', async ({ page, testData }) => {
     testData.createAgent('Rescan Agent', 'agent', 'Rescan test');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1000);
 
     const rescanBtn = page.locator(selectors.board.rescanBtn);
@@ -58,7 +58,7 @@ test.describe('Board Page - Header & Controls', () => {
   });
 
   test('New Agent button opens create modal', async ({ page, testData }) => {
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(500);
 
     await page.locator(selectors.board.newAgentBtn).click();
@@ -69,7 +69,7 @@ test.describe('Board Page - Header & Controls', () => {
 test.describe('Board Page - Kanban Columns', () => {
   test('displays kanban columns for groups', async ({ page, testData }) => {
     testData.createAgent('Column Agent', 'agent', 'Column test');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     // Default groups: Default, Agents, Skills - check in main content area
@@ -82,7 +82,7 @@ test.describe('Board Page - Kanban Columns', () => {
 
   test('agent cards display name and type', async ({ page, testData }) => {
     testData.createAgent('CardDisplay', 'agent', 'Card display description');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     // Check card heading specifically
@@ -92,7 +92,7 @@ test.describe('Board Page - Kanban Columns', () => {
 
 test.describe('Board Page - Create Modal', () => {
   test.beforeEach(async ({ page, testData }) => {
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(500);
     await page.locator(selectors.board.newAgentBtn).click();
     await expect(page.locator(selectors.modal.createTitle)).toBeVisible();
@@ -157,7 +157,7 @@ test.describe('Board Page - Create Modal', () => {
 test.describe('Board Page - Card Detail Modal', () => {
   test('clicking agent card opens detail modal', async ({ page, testData }) => {
     testData.createAgent('DetailCard', 'agent', 'Detail card test');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     // Click the card heading specifically
@@ -167,7 +167,7 @@ test.describe('Board Page - Card Detail Modal', () => {
 
   test('detail modal shows agent info', async ({ page, testData }) => {
     testData.createAgent('InfoCard', 'skill', 'Info card description');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     await page.locator('main h3').filter({ hasText: 'InfoCard' }).click();
@@ -179,7 +179,7 @@ test.describe('Board Page - Card Detail Modal', () => {
 
   test('Edit button navigates to agent detail page', async ({ page, testData }) => {
     testData.createAgent('EditNavCard', 'agent', 'Edit navigation test');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     await page.locator('main h3').filter({ hasText: 'EditNavCard' }).click();
@@ -191,7 +191,7 @@ test.describe('Board Page - Card Detail Modal', () => {
 
   test('Delete button removes agent after confirm', async ({ page, testData }) => {
     testData.createAgent('DeleteMeCard', 'agent', 'To be deleted');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     await page.locator('main h3').filter({ hasText: 'DeleteMeCard' }).click();
@@ -207,7 +207,7 @@ test.describe('Board Page - Card Detail Modal', () => {
 
   test('close button closes detail modal', async ({ page, testData }) => {
     testData.createAgent('CloseCard', 'agent', 'Close modal test');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     await page.locator('main h3').filter({ hasText: 'CloseCard' }).click();
@@ -220,7 +220,7 @@ test.describe('Board Page - Card Detail Modal', () => {
 
   test('clicking backdrop closes detail modal', async ({ page, testData }) => {
     testData.createAgent('BackdropCard', 'agent', 'Backdrop test');
-    await page.goto('/board');
+    await page.goto('/agents?view=board');
     await page.waitForTimeout(1500);
 
     await page.locator('main h3').filter({ hasText: 'BackdropCard' }).click();

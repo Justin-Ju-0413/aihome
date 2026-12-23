@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Home, Layers, Box, CreditCard, Sparkles, SquareCheck, Settings, Search, Sun, Moon, Menu, Monitor, X, Store } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Home, Layers, Box, CreditCard, Sparkles, SquareCheck, Settings, Search, Sun, Moon, Menu, Monitor, X } from 'lucide-react';
 import { useI18n } from '@/lib/i18n';
 import { useOverview, useText, request } from '@/components/center/common';
 import { catalog,taskLink } from '@/lib/center/catalog';
@@ -13,14 +13,42 @@ const sections = [
   ['home','/','总览','Overview',Home], ['tools','/tools','工具管理','Tools',Layers],
   ['models','/models','模型与账号','Models & accounts',Box], ['usage','/usage','用量与费用','Usage & costs',CreditCard],
   ['agents','/agents','助手与技能','Agents & skills',Sparkles], ['console','/console?tab=match','任务中心','Tasks',SquareCheck],
-  ['marketplace','/marketplace','市场','Marketplace',Store],
   ['settings','/settings','设置','Settings',Settings],
 ] as const;
-const groups = [
-  [['agents','助手列表','Agents'],['board','看板','Board'],['graph','依赖图','Graph'],['skills','技能库','Skills'],['sync','技能同步','Sync']],
-  [['models','模型与账号','Models & accounts'],['workbench','平台与密钥','Sites & keys'],['vault','保险库','Vault']],
-  [['settings','偏好与工作区','Preferences'],['health','诊断','Diagnostics'],['onboarding','配置向导','Setup']],
+
+// Sub-navigation is only shown inside the Agents & skills area; other merged pages
+// carry their own in-page tabs. Entries are [key, href, zh, en].
+const subnav = [
+  ['agents','/agents','助手列表','Agents'],
+  ['board','/agents?view=board','看板','Board'],
+  ['skills','/skills','技能库','Skills'],
 ] as const;
+
+// Destinations that no longer occupy the rail — still reachable from Ctrl+K.
+const extras = [
+  ['/agents?view=graph','关系图','Graph'],
+  ['/skills?tab=sync','技能同步','Skill sync'],
+  ['/models?tab=vault','供应商与密钥','Providers & keys'],
+  ['/models?tab=workbench','平台与余额','Sites & balances'],
+  ['/settings?tab=diagnostics','诊断','Diagnostics'],
+  ['/onboarding','配置向导','Setup'],
+  ['/marketplace','市场','Marketplace'],
+] as const;
+
+function Subnav({leaf}:{leaf:string}) {
+  const params=useSearchParams();
+  const l=useText();
+  const view=params.get('view');
+  const isActive=(key:string)=>{
+    if(key==='agents')return leaf==='agents'&&view!=='board';
+    if(key==='board')return leaf==='agents'&&view==='board';
+    return leaf===key;
+  };
+  return <div className="subnav">{subnav.map(([key,href,z,e])=>{
+    const current=isActive(key);
+    return <Link key={key} href={href} data-testid={'nav-'+key} className={current?'text-primary current':''} aria-current={current?'page':undefined} prefetch={false}>{l(z,e)}</Link>;
+  })}</div>;
+}
 
 function CommandMenu({dismiss}:{dismiss:()=>void}) {
   const l=useText(), router=useRouter();
@@ -32,7 +60,7 @@ function CommandMenu({dismiss}:{dismiss:()=>void}) {
   useEffect(()=>{const el=dialog.current;el?.showModal();return ()=>el?.close();},[]);
   const items=[
     ...sections.map(([,url,z,e])=>({label:l(z,e),url})),
-    ...groups.flatMap(group=>group.map(([url,z,e])=>({label:l(z,e),url:'/'+url}))),
+    ...extras.map(([url,z,e])=>({label:l(z,e),url})),
     ...catalog.map(([id,label])=>{
       const state=data?.tools.find(item=>item.id===id);
       return {label:[label,state?.provider,state?.model].filter(Boolean).join(' · '),url:'/tools?tool='+id};
@@ -81,9 +109,9 @@ export function AppShell({children}:{children:ReactNode}) {
     return ()=>window.removeEventListener('keydown',key);
   },[]);
   if(path==='/widget')return <main>{children}</main>;
-  const leaf=path.split('/')[1];
-  const secondary=groups.find(group=>group.some(([route])=>route===leaf));
-  const active=secondary?.[0][0] || leaf || 'home';
+  const leaf=path.split('/')[1]||'home';
+  const active=leaf==='skills'?'agents':leaf;
+  const showSubnav=leaf==='agents'||leaf==='skills';
   const changeMenu=()=>{
     if(matchMedia('(max-width: 840px)').matches)setDrawer(!drawer);
     else {setCompact(!compact);try{localStorage.setItem('aihome.compact',compact?'0':'1')}catch{}}
@@ -96,10 +124,10 @@ export function AppShell({children}:{children:ReactNode}) {
     <aside className="rail">
       <nav>
         <Link href="/" className="wordmark" onClick={()=>setDrawer(false)}><i/><span>AIHome</span></Link>
-        {sections.slice(0,4).map(navItem)}<hr/>{sections.slice(4,7).map(navItem)}
+        {sections.slice(0,4).map(navItem)}<hr/>{sections.slice(4,6).map(navItem)}
         <div className="rail-foot">
           <div><i className={'lamp '+(health?.ok&&!error?'detected':'unknown')}/><span>{error?l('服务未连接','Disconnected'):health?l('本机服务正常','Local server online'):l('连接中','Connecting')}</span></div>
-          {navItem(sections[7])}
+          {navItem(sections[6])}
         </div>
       </nav>
     </aside>
@@ -113,7 +141,7 @@ export function AppShell({children}:{children:ReactNode}) {
         </div>
         <div data-testid="lang-switch" className="lang"><button aria-pressed={lang==='zh'} onClick={()=>setLang('zh')}>中</button> / <button aria-pressed={lang==='en'} onClick={()=>setLang('en')}>EN</button></div>
       </header>
-      {secondary&&<div className="subnav">{secondary.map(([route,z,e])=><Link key={route} href={'/'+route} data-testid={route==='settings'?'preferences-tab':'nav-'+route} className={leaf===route?'text-primary current':''} prefetch={false}>{l(z,e)}</Link>)}</div>}
+      {showSubnav&&<Suspense fallback={<div className="subnav"/>}><Subnav leaf={leaf}/></Suspense>}
       <main className="app-content">{children}</main>
     </div>
     {search&&<CommandMenu dismiss={()=>setSearch(false)}/>}

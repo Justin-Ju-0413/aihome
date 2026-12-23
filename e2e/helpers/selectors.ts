@@ -1,7 +1,8 @@
 export const selectors = {
   nav: {
     board: '[data-testid="nav-board"]',
-    graph: '[data-testid="nav-graph"]',
+    graph: '[data-testid="agents-view-graph"]',
+    skills: '[data-testid="nav-skills"]',
     agents: '[data-testid="nav-agents"]',
     settings: '[data-testid="nav-settings"]',
     usage: '[data-testid="nav-usage"]',

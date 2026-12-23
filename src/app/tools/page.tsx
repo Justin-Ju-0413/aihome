@@ -119,7 +119,7 @@ function ToolDetail({tool,refresh}:{tool:Tool;refresh:()=>void}) {
         </div>}
         <div className="info-line"><ShieldCheck/>{permanent?l('写入前预览，原文件备份在保险库。供应商绑定请通过保险库管理。','Preview first. Vault keeps backups and manages persistent provider bindings.'):l('只影响下一次任务，保留本机默认配置。','Only this task changes. Local defaults remain unchanged.')}</div>
         <div className="before-after">{tool.model||l('工具默认','Tool default')}　→　{model||'—'}</div>
-        {permanent&&<Link className="text-link" href="/vault">{data?.locked?l('先解锁保险库','Unlock Vault first'):l('管理持久供应商绑定','Manage provider bindings')} →</Link>}
+        {permanent&&<Link className="text-link" href="/models?tab=vault">{data?.locked?l('先解锁保险库','Unlock Vault first'):l('管理持久供应商绑定','Manage provider bindings')} →</Link>}
         {preview&&<div className="confirmation" role="status"><strong>{l('确认修改本机文件','Review local file change')}</strong><p>{preview.file}</p><p>− {preview.before||'—'}<br/>+ {preview.after}</p></div>}
         {!permanent&&!tool.capabilities.run&&<p className="center-muted">{l('当前平台未检测到可用运行器，仍可保存方案或添加路径。','No compatible runner detected. Save a profile or set the executable path.')}</p>}
         <div className="form-actions"><button onClick={reset}>{l('重置','Reset')}</button>
@@ -129,9 +129,9 @@ function ToolDetail({tool,refresh}:{tool:Tool;refresh:()=>void}) {
         {!permanent&&<details><summary>{l('保存为配置方案','Save as a profile')}</summary><input value={label} onChange={e=>setLabel(e.target.value)} placeholder={l('方案别名','Profile name')}/><button className="center-button" disabled={!ready||busy} onClick={()=>void perform('save')}>{l('保存方案','Save profile')}</button></details>}
       </div>}
     </>}
-    {tab===1&&<div className="setup-flow"><h2>{l('技能管理','Skill management')}</h2><Link className="text-link" href={'/skills?tool='+tool.id}>{l('查看安装矩阵','Installation matrix')} →</Link><Link className="text-link" href="/sync">{l('技能同步','Skill sync')} →</Link></div>}
+    {tab===1&&<div className="setup-flow"><h2>{l('技能管理','Skill management')}</h2><Link className="text-link" href={'/skills?tool='+tool.id}>{l('查看安装矩阵','Installation matrix')} →</Link><Link className="text-link" href="/skills?tab=sync">{l('技能同步','Skill sync')} →</Link></div>}
     {tab===2&&<div className="setup-flow"><h2>{l('配置备份','Configuration backups')}</h2>
-      {data?.locked&&<Link href="/vault">{l('解锁保险库','Unlock Vault')} →</Link>}
+      {data?.locked&&<Link href="/models?tab=vault">{l('解锁保险库','Unlock Vault')} →</Link>}
       {data?.history.filter(item=>item.tool===tool.id).map(item=><div className="center-section" key={item.id}><div>{item.before||'—'} → {item.after}<p className="center-muted">{new Date(item.at).toLocaleString()}</p></div>
         <button className="center-button" disabled={busy} onClick={()=>{if(confirm(l('确认恢复此版本？','Restore this version?')+'\n'+item.path))void perform('restore',item.id)}}>{l('恢复','Restore')}</button></div>)}
       <h2>{l('最近任务','Recent tasks')}</h2>{home?.tasks.filter(t=>t.provider===runnerName(tool.id)).map(t=><Link key={t.id} href={taskLink(t)} className="text-link">{t.title} →</Link>)}

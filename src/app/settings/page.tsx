@@ -1,21 +1,47 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { Suspense, useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import pkg from '../../../package.json';
-import { LocalDiagnostics } from '@/components/settings/LocalDiagnostics';
+import { HealthPanel } from '@/components/settings/HealthPanel';
+import { cn } from '@/lib/utils';
 import { Save, Plus, Trash2, FolderOpen, RefreshCw, Download, HeartPulse } from 'lucide-react';
 import { useAppStore } from '@/stores/app-store';
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/i18n';
+import { useText } from '@/components/center/common';
 import { EndpointSettings } from '@/components/sync/EndpointSettings';
 import { WorkbenchBalanceSection } from '@/components/settings/WorkbenchBalanceSection';
 import type { WorkspaceConfig, AgentGroup } from '@/lib/types';
 
 const DEFAULT_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#f97316', '#ec4899'];
 
+type SettingsTab = 'preferences' | 'diagnostics';
+const SETTINGS_TABS: Array<{ id: SettingsTab; zh: string; en: string }> = [
+  { id: 'preferences', zh: '偏好与工作区', en: 'Preferences' },
+  { id: 'diagnostics', zh: '诊断', en: 'Diagnostics' },
+];
+
 export default function SettingsPage() {
+  return <Suspense><SettingsContent /></Suspense>;
+}
+
+function SettingsContent() {
   const { t } = useI18n();
+  const l = useText();
+  const params = useSearchParams();
+  const requested: SettingsTab = params.get('tab') === 'diagnostics' ? 'diagnostics' : 'preferences';
+  const [tabState, setTabState] = useState({ param: requested, tab: requested });
+  if (tabState.param !== requested) setTabState({ param: requested, tab: requested });
+  const tab = tabState.tab;
+  const setTab = (next: SettingsTab) => setTabState({ param: tabState.param, tab: next });
+  const selectTab = (id: SettingsTab) => {
+    setTab(id);
+    const url = new URL(location.href);
+    if (id === 'diagnostics') url.searchParams.set('tab', 'diagnostics'); else url.searchParams.delete('tab');
+    history.replaceState(null, '', url);
+  };
   const { setGroups } = useAppStore();
   const [config, setConfig] = useState<WorkspaceConfig | null>(null);
   const [newPath, setNewPath] = useState('');
@@ -151,14 +177,14 @@ export default function SettingsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/health"
+          <button
+            onClick={() => selectTab('diagnostics')}
             data-testid="settings-health-link"
             className="btn btn-ghost"
           >
             <HeartPulse className="h-4 w-4" />
             {t('common.healthCheck')}
-          </Link>
+          </button>
           <button
             onClick={handleExport}
             className="btn btn-ghost"
@@ -179,7 +205,26 @@ export default function SettingsPage() {
         </div>
       </header>
 
+      <nav className="center-tabs mx-6" data-testid="settings-tabs">
+        {SETTINGS_TABS.map(({ id, zh, en }) => (
+          <button
+            key={id}
+            type="button"
+            data-testid={'settings-tab-' + id}
+            onClick={() => selectTab(id)}
+            className={cn(tab === id && 'current')}
+            aria-current={tab === id ? 'page' : undefined}
+          >
+            {l(zh, en)}
+          </button>
+        ))}
+      </nav>
+
       <div className="max-w-4xl w-full flex-1 space-y-5 overflow-auto px-6 py-6">
+        {tab === 'diagnostics' ? (
+          <HealthPanel />
+        ) : (
+          <>
         {/* Workspace Info */}
         <section className="panel p-5">
           <h2 className="font-heading text-base font-semibold text-heading mb-4">{t('common.workspace')}</h2>
@@ -304,7 +349,6 @@ export default function SettingsPage() {
         {/* Workbench Balance */}
         <WorkbenchBalanceSection />
 
-        <LocalDiagnostics/>
         {/* About */}
         <section className="panel p-5">
           <h2 className="font-heading text-base font-semibold text-heading mb-4">{t('settings.page.about')}</h2>
@@ -312,10 +356,13 @@ export default function SettingsPage() {
             <p>{t('settings.page.aboutTagline')}</p>
             <p className="data">{t('settings.page.aboutVersion', { version: pkg.version })}</p>
             <p>{t('settings.page.aboutBuiltWith')}</p>
+            <p className="pt-2"><Link href="/onboarding" className="text-link">{l('重新运行配置向导','Run setup wizard again')} →</Link></p>
           </div>
         </section>
 
         <EndpointSettings />
+          </>
+        )}
       </div>
     </div>
   );

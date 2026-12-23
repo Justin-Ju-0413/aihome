@@ -69,11 +69,13 @@ test.describe('Marketplace', () => {
     await expect(page.getByRole('button', { name: '关闭' })).not.toBeVisible();
   });
 
-  test('should navigate via top nav', async ({ page }) => {
-    await page.goto('/board');
+  test('should navigate via the command menu', async ({ page }) => {
+    await page.goto('/');
 
-    // Click on marketplace nav link
-    await page.getByTestId('nav-marketplace').click();
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('dialog').getByRole('textbox').fill('市场');
+    await page.keyboard.press('Enter');
 
     // Should navigate to marketplace
     await expect(page).toHaveURL('/marketplace');

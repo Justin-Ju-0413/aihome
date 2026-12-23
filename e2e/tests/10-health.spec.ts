@@ -26,10 +26,11 @@ test.describe('Health Panel', () => {
     await expect(page.getByTestId('health-issues')).toContainText('Dup Name');
   });
 
-  test('settings page links to health panel', async ({ page }) => {
+  test('settings page links to diagnostics tab', async ({ page }) => {
     await page.goto('/settings');
     await page.getByTestId('settings-health-link').click();
-    await expect(page).toHaveURL(/\/health/);
-    await expect(page.locator('main h1')).toContainText('工作区健康');
+    await expect(page).toHaveURL(/\/settings\?tab=diagnostics/);
+    await expect(page.getByRole('heading', { name: /工作区健康/ })).toBeVisible();
+    await expect(page.getByTestId('local-diagnostics')).toBeVisible();
   });
 });
