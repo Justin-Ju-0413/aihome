@@ -52,6 +52,7 @@ export const consoleEn = {
   'tab.dashboard': 'Dashboard',
   'tab.match': 'Tasks',
   'tab.history': 'History',
+  'tab.integrations': 'Integrations',
 
   // 状态（Agent / 流水线通用）
   'console.status.running': 'Running',

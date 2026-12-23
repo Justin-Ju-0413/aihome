@@ -21,11 +21,11 @@ export function OverviewCards({ totals }: Props) {
     { label: t('usage.overviewTokens'), value: String(totals.tokensInput + totals.tokensOutput), testId: 'usage-overview-tokens' },
   ];
   return (
-    <section data-testid="usage-overview" className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+    <section data-testid="usage-overview" className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
       {cards.map((c, i) => (
-        <div key={c.testId ?? i} data-testid={c.testId} className="glass-panel rounded-lg border border-divider p-4">
-          <p className="text-xs font-medium tracking-widest text-secondary">{c.label}</p>
-          <p className="font-heading text-xl font-bold text-primary mt-1">{c.value}</p>
+        <div key={c.testId ?? i} data-testid={c.testId} className="panel p-4">
+          <p className="kicker">{c.label}</p>
+          <p className="data mt-2 text-xl font-semibold tracking-tight text-heading">{c.value}</p>
         </div>
       ))}
     </section>

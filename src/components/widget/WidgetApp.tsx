@@ -48,21 +48,21 @@ export function WidgetApp() {
 
   if (error) {
     return (
-      <div className="p-2 text-[10px] text-gray-400" data-testid="widget-error">
+      <div className="p-2 text-[10px] text-muted" data-testid="widget-error">
         {t('widget.serviceUnavailable')}
       </div>
     );
   }
 
   return (
-    <div className="p-2 text-[10px] leading-tight">
-      <div className="flex items-baseline justify-between">
-        <select aria-label={lang==='zh'?'指标':'Metric'} value={metric} onChange={e=>{setMetric(e.target.value);localStorage.setItem('aihome.widget.v1',e.target.value)}}>
+    <div className="p-2 text-[10px] leading-tight text-text-body">
+      <div className="flex items-baseline justify-between gap-2">
+        <select className="bg-transparent font-heading font-semibold text-heading" aria-label={lang==='zh'?'指标':'Metric'} value={metric} onChange={e=>{setMetric(e.target.value);localStorage.setItem('aihome.widget.v1',e.target.value)}}>
           <option value="cost">{t('widget.title')}</option><option value="tokens">Tokens</option><option value="recent">1h</option>
         </select>
         <span
           data-testid="widget-total"
-          className={tier === 'green' ? 'text-green-600' : tier === 'yellow' ? 'text-amber-500' : 'text-red-500'}
+          className={`data ${tier === 'green' ? 'text-primary' : tier === 'yellow' ? 'text-amber-500' : 'text-accent'}`}
         >
           {metric==='cost'?'$'+total.toFixed(2):metric==='tokens'?tokens.toLocaleString():candles.reduce((s,c)=>s+c.count,0)}{' '}
           <span>

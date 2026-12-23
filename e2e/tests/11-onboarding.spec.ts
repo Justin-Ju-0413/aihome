@@ -38,7 +38,7 @@ test.describe('Onboarding', () => {
     await expect(page.getByTestId('onboarding-count')).toContainText('4', { timeout: 15000 });
     await page.getByTestId('onboarding-save').click();
 
-    await expect(page).toHaveURL(/\/board/);
+    await expect(page).toHaveURL(/\/agents\?view=board/);
     // 保存落盘：config.json 存在且 paths 指向样例目录
     const saved = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf-8'));
     expect(saved.paths).toContain(SAMPLE_DIR);

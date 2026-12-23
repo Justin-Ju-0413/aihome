@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, type CSSProperties } from 'react';
 import {
   ReactFlow,
   Background,
+  BackgroundVariant,
   Controls,
   MiniMap,
   addEdge,
@@ -23,9 +24,40 @@ import { useAppStore } from '@/stores/app-store';
 import type { AgentNode, AgentRelation } from '@/lib/types';
 import { toast } from 'sonner';
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 
 const nodeWidth = 250;
-const nodeHeight = 100;
+const nodeHeight = 112;
+
+type EdgeStyle = { stroke: string; strokeWidth: number; strokeDasharray?: string };
+
+// Field Index palette: mint signal (primary), vermilion (accent), secondary, muted
+const edgeStyles: Record<string, EdgeStyle> = {
+  calls: { stroke: 'var(--color-primary)', strokeWidth: 1.75 },
+  depends: { stroke: 'var(--color-accent)', strokeWidth: 1.5, strokeDasharray: '5 4' },
+  extends: { stroke: 'var(--color-secondary)', strokeWidth: 2 },
+  references: { stroke: 'var(--color-text-muted)', strokeWidth: 1.25, strokeDasharray: '2 4' },
+};
+
+// Theme React Flow internals with the app's palette (light + dark aware)
+const flowStyle = {
+  '--xy-background-color': 'transparent',
+  '--xy-attribution-background-color': 'transparent',
+  '--xy-controls-button-background-color': 'var(--color-card-bg)',
+  '--xy-controls-button-background-color-hover': 'var(--color-code-bg)',
+  '--xy-controls-button-color': 'var(--color-text-body)',
+  '--xy-controls-button-color-hover': 'var(--color-primary)',
+  '--xy-controls-button-border-color': 'var(--color-divider)',
+  '--xy-controls-box-shadow': 'none',
+  '--xy-selection-background-color': 'color-mix(in srgb, var(--color-primary) 10%, transparent)',
+  '--xy-selection-border': '1px dashed var(--color-primary)',
+  '--xy-connectionline-stroke': 'var(--color-primary)',
+  '--xy-connectionline-stroke-width': '1.5',
+  '--xy-handle-background-color': 'var(--color-primary)',
+  '--xy-handle-border-color': 'var(--color-card-bg)',
+  '--xy-edge-label-background-color': 'var(--color-card-bg)',
+  '--xy-edge-label-color': 'var(--color-text-muted)',
+} as CSSProperties;
 
 interface AgentNodeData extends Record<string, unknown> {
   label: string;
@@ -78,13 +110,6 @@ function agentToNode(agent: AgentNode): Node<AgentNodeData> {
 }
 
 function relationToEdge(relation: AgentRelation, labelFor: (type: string) => string): Edge {
-  const edgeStyles = {
-    calls: { stroke: '#0A4F9D', strokeWidth: 2 },
-    depends: { stroke: '#f59e0b', strokeWidth: 1.5, strokeDasharray: '5 5' },
-    extends: { stroke: '#10b981', strokeWidth: 2 },
-    references: { stroke: '#8b5cf6', strokeWidth: 1, strokeDasharray: '2 2' },
-  };
-
   const style = edgeStyles[relation.type] || edgeStyles.calls;
 
   return {
@@ -92,35 +117,55 @@ function relationToEdge(relation: AgentRelation, labelFor: (type: string) => str
     source: relation.source,
     target: relation.target,
     label: labelFor(relation.type),
-    markerEnd: { type: MarkerType.ArrowClosed, color: style.stroke },
-    style,
-    labelStyle: { fontSize: 11, fill: '#4A6FA5' },
-    labelBgStyle: { fill: '#F8FAFD', fillOpacity: 0.9 },
+    markerEnd: { type: MarkerType.ArrowClosed, color: style.stroke, width: 14, height: 14 },
+    style: { ...style },
+    labelStyle: { fontSize: 11, fill: 'var(--color-text-muted)', fontFamily: 'var(--font-code)' },
+    labelBgStyle: { fill: 'var(--color-card-bg)', fillOpacity: 0.95 },
     labelBgPadding: [6, 3] as [number, number],
+    labelBgBorderRadius: 4,
   };
 }
 
 // Custom node component
-function AgentNodeComponent({ data }: NodeProps<Node<AgentNodeData>>) {
+function AgentNodeComponent({ data, selected }: NodeProps<Node<AgentNodeData>>) {
   const { t } = useI18n();
-  const typeColor = data.type === 'skill' ? 'border-secondary bg-secondary/5' : 'border-primary bg-primary/5';
-  const typeBadge = data.type === 'skill' ? 'bg-secondary/20 text-primary' : 'bg-primary/10 text-primary';
+  const isSkill = data.type === 'skill';
+  const accentColor = isSkill ? 'var(--color-accent)' : 'var(--color-primary)';
 
   return (
-    <div className={`px-4 py-3 rounded-lg border-2 ${typeColor} shadow-sm min-w-[200px]`}>
-      <Handle type="target" position={Position.Left} />
-      <Handle type="source" position={Position.Right} />
-      <div className="flex items-center gap-2 mb-1">
-        <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${typeBadge}`}>
-          {data.type === 'skill' ? t('graph.page.legendSkill') : t('graph.page.legendAgent')}
+    <div
+      className={cn(
+        'panel py-3 px-3.5 w-[220px] transition-colors duration-150',
+        selected ? 'border-primary' : isSkill ? 'hover:border-accent/60' : 'hover:border-primary/60',
+      )}
+    >
+      <Handle
+        type="target"
+        position={Position.Left}
+        style={{ width: 8, height: 8, background: accentColor, border: '1.5px solid var(--color-card-bg)' }}
+      />
+      <Handle
+        type="source"
+        position={Position.Right}
+        style={{ width: 8, height: 8, background: accentColor, border: '1.5px solid var(--color-card-bg)' }}
+      />
+      <div className="flex items-center gap-1.5">
+        <span aria-hidden className="h-1.5 w-1.5 rounded-[2px]" style={{ backgroundColor: accentColor }} />
+        <span
+          className={cn(
+            'data rounded-[4px] border px-1.5 py-0.5 text-[10px] font-medium leading-none',
+            isSkill ? 'border-accent/40 text-accent' : 'border-primary/40 text-primary',
+          )}
+        >
+          {isSkill ? t('graph.page.legendSkill') : t('graph.page.legendAgent')}
         </span>
       </div>
-      <div className="font-heading font-semibold text-sm text-heading">{data.label}</div>
+      <div className="mt-1.5 font-heading font-semibold text-sm leading-snug text-heading">{data.label}</div>
       {data.description && (
-        <div className="text-xs text-text-body mt-1 line-clamp-2">{data.description}</div>
+        <div className="mt-0.5 text-xs leading-relaxed text-text-body line-clamp-2">{data.description}</div>
       )}
       {data.fileCount > 0 && (
-        <div className="text-xs text-muted mt-1">{t('board.agent.filesCount', { count: data.fileCount })}</div>
+        <div className="data mt-1.5 text-[11px] text-muted">{t('board.agent.filesCount', { count: data.fileCount })}</div>
       )}
     </div>
   );
@@ -225,7 +270,7 @@ export default function AgentGraphInner() {
   }, [relations, setRelations, setEdges, t, labelFor]);
 
   return (
-    <div className="w-full h-full">
+    <div className="panel w-full h-full overflow-hidden">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -233,14 +278,35 @@ export default function AgentGraphInner() {
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         nodeTypes={nodeTypes}
+        style={flowStyle}
         fitView
         attributionPosition="bottom-left"
       >
-        <Background color="#C5D8EE" gap={24} />
-        <Controls />
+        <Background
+          variant={BackgroundVariant.Dots}
+          color="var(--color-card-border)"
+          gap={24}
+          size={1.5}
+        />
+        <Controls
+          style={{
+            borderRadius: 8,
+            overflow: 'hidden',
+            border: '1px solid var(--color-card-border)',
+            boxShadow: 'none',
+          }}
+        />
         <MiniMap
-          nodeColor={(n) => n.data?.type === 'skill' ? '#6B97C8' : '#0A4F9D'}
-          maskColor="rgba(10,79,157,0.08)"
+          nodeColor={(n) => (n.data?.type === 'skill' ? 'var(--color-accent)' : 'var(--color-primary)')}
+          nodeStrokeColor="transparent"
+          nodeBorderRadius={3}
+          bgColor="var(--color-code-bg)"
+          maskColor="color-mix(in srgb, var(--color-bg-base) 55%, transparent)"
+          maskStrokeColor="var(--color-card-border)"
+          style={{
+            border: '1px solid var(--color-card-border)',
+            borderRadius: 8,
+          }}
         />
       </ReactFlow>
     </div>

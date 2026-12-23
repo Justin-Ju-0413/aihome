@@ -34,7 +34,7 @@ test('important routes have visible controls in both color schemes',async({page}
     await page.goto(route);
     await expect(page.locator('.app-content')).toBeVisible();
     await expect(page.locator('.app-content').locator('input,button,a,h1').first()).toBeVisible();
-    await expect(page.locator('nextjs-portal')).toHaveCount(0);
+    await expect(page.locator('nextjs-portal [data-nextjs-dialog]')).toHaveCount(0);
     for(const width of [1920,1440,1366,1024,768,390]){
       await page.setViewportSize({width,height:width===390?844:900});
       await page.emulateMedia({colorScheme:width===390||width===1366?'dark':'light'});

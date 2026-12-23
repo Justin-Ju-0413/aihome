@@ -22,41 +22,41 @@ export default function PlatformCard({ site, onEdit, onConfigKey }: {
     }
   };
   return (
-    <div data-testid={`site-card-${site.id}`} className="flex flex-col gap-2 glass-panel rounded-xl border border-card-border p-4 shadow-sm hover:shadow-md transition-shadow">
+    <div data-testid={`site-card-${site.id}`} className="panel flex flex-col gap-3 p-4 transition-colors hover:border-primary">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-0">
           {site.iconUrl?.startsWith('data:image/')
             ? (
               // eslint-disable-next-line @next/next/no-img-element -- 用户自定义远程图标，不适合 next/image remotePatterns
-              <img src={site.iconUrl} alt="" className="h-8 w-8 rounded-lg" referrerPolicy="no-referrer" />
+              <img src={site.iconUrl} alt="" className="h-8 w-8 rounded-[6px] border border-divider object-cover" referrerPolicy="no-referrer" />
             )
             : (
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">{initial}</div>
+              <div className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-primary/10 font-heading text-sm font-bold text-primary">{initial}</div>
             )}
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-heading">{site.name}</div>
-            <div className="text-xs text-body">{categoryLabel(site.category)}</div>
+            <div className="truncate font-heading text-sm font-semibold text-heading">{site.name}</div>
+            <div className="text-xs text-muted">{categoryLabel(site.category)}</div>
           </div>
         </div>
-        <span className="shrink-0 text-xs text-body">{site.isBuiltin ? t('common.builtin') : ''}</span>
+        <span className="shrink-0 text-xs text-muted">{site.isBuiltin ? t('common.builtin') : ''}</span>
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-divider pt-3">
         <BalanceBadge currentKey={site.currentKey} />
-        <div className="flex gap-1">
-          <button onClick={() => window.open(site.url, '_blank', 'noopener')} className="rounded-md bg-primary px-2 py-1 text-xs text-white hover:bg-primary/90">{t('common.open')}</button>
+        <div className="flex gap-1.5">
+          <button onClick={() => window.open(site.url, '_blank', 'noopener')} className="btn btn-primary px-2 py-1 text-xs">{t('common.open')}</button>
           {site.currentKey
             ? (
               <button
                 onClick={() => void refreshBalance(site.currentKey!.id)}
-                className="rounded-md border border-card-border px-2 py-1 text-xs hover:bg-primary/5"
+                className="btn btn-ghost px-2 py-1 text-xs"
               >
                 {t('common.refresh')}
               </button>
             )
             : (
-              <button onClick={() => onConfigKey(site)} className="rounded-md border border-card-border px-2 py-1 text-xs hover:bg-primary/5">{t('common.configure')}</button>
+              <button onClick={() => onConfigKey(site)} className="btn btn-ghost px-2 py-1 text-xs">{t('common.configure')}</button>
             )}
-          <button onClick={() => onEdit(site)} className="rounded-md border border-card-border px-2 py-1 text-xs hover:bg-primary/5">{t('common.edit')}</button>
+          <button onClick={() => onEdit(site)} className="btn btn-ghost px-2 py-1 text-xs">{t('common.edit')}</button>
         </div>
       </div>
     </div>

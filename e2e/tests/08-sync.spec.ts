@@ -10,14 +10,16 @@ test.describe('Skill Sync', () => {
   });
 
   test('sync page shows endpoint status', async ({ page }) => {
-    await page.goto('/sync');
-    await expect(page.locator('main h1')).toContainText('Skill Sync');
+    await page.goto('/skills?tab=sync');
+    await expect(page).toHaveURL(/\/skills\?tab=sync/);
+    await expect(page.locator('main h1')).toContainText('Skill Registry');
+    await expect(page.getByRole('heading', { name: 'Skill Sync' })).toBeVisible();
     await expect(page.locator('main section').filter({ hasText: 'alpha' }).first()).toBeVisible();
     await expect(page.locator('main section').filter({ hasText: 'beta' }).first()).toBeVisible();
   });
 
   test('collect pulls skills and records the conflict', async ({ page, request }) => {
-    await page.goto('/sync');
+    await page.goto('/skills?tab=sync');
     await page.locator('button', { hasText: 'collect' }).click();
     await expect(page.getByTestId('sync-preview')).toBeVisible();
     await page.getByTestId('confirm-sync').click();
@@ -46,7 +48,7 @@ test.describe('Skill Sync', () => {
   });
 
   test('push installs non-conflicting skills, keeps conflict copies', async ({ page, request }) => {
-    await page.goto('/sync');
+    await page.goto('/skills?tab=sync');
     await page.locator('button', { hasText: 'push' }).click();
     await expect(page.getByTestId('sync-preview')).toBeVisible();
     await page.getByTestId('confirm-sync').click();

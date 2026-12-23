@@ -44,6 +44,11 @@ export async function scanDirectories(paths: string[], options?: ScanOptions): P
   await mergeClaudeMdNodes(agents, claudeMdFiles, depNamesByAgentId, cache);
   resolveDependencies(agents, depNamesByAgentId);
 
+  // Save cache to disk after successful scan
+  if (cache) {
+    cache.saveToDisk();
+  }
+
   const result: ScanResult = {
     agents,
     errors,

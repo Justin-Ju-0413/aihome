@@ -10,6 +10,7 @@ import spawn from 'cross-spawn';
 import { activeProcesses, createAgent, startAgent, stopAgent } from '../agent-runner';
 import { createPipeline, startPipeline } from '../agent-pipelines';
 import { getDb, resetDbForTests, stmts } from '../db';
+import { getInvocations, getMetrics } from '@/lib/monitoring/database';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-runner-test-'));
 
@@ -178,6 +179,27 @@ describe('stopAgent vs close race', () => {
     startAgent(id);
     proc.emit('error', new Error('ENOENT'));
     expect(stmts.getAgent(id)?.status).toBe('error');
+  });
+
+  it('records monitoring invocations for completed and failed runs', () => {
+    const proc = fakeProc();
+    vi.mocked(spawn).mockReturnValue(proc as never);
+    const completed = createAgent({ name: 'mon-ok', provider: 'codex', prompt: 'hi' });
+    startAgent(completed);
+    proc.emit('close', 0);
+    expect(getMetrics(completed)[0]).toMatchObject({
+      agentId: completed, agentName: 'mon-ok', invocations: 1, successCount: 1, errorCount: 0,
+    });
+    expect(getInvocations().find((i) => i.agentId === completed)).toMatchObject({ status: 'success' });
+
+    const failedProc = fakeProc();
+    vi.mocked(spawn).mockReturnValue(failedProc as never);
+    const failed = createAgent({ name: 'mon-fail', provider: 'codex', prompt: 'hi' });
+    startAgent(failed);
+    failedProc.emit('error', new Error('ENOENT'));
+    expect(getMetrics(failed)[0]).toMatchObject({
+      agentId: failed, invocations: 1, successCount: 0, errorCount: 1,
+    });
   });
 
   it('rejects a second start of the same agent while running (no orphan)', () => {

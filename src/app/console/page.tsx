@@ -1,14 +1,15 @@
 'use client';
 
 import {useSearchParams} from 'next/navigation';
-import { Suspense, useEffect, useRef } from 'react';
-import { Settings, RefreshCw, Plus, FolderTree, Bot, GitBranch, LayoutDashboard, Sparkles, Wand2, History } from 'lucide-react';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Settings, RefreshCw, Plus, FolderTree, Bot, GitBranch, LayoutDashboard, Sparkles, Wand2, History, MoreHorizontal, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
 import { useConsoleStore } from '@/stores/console-store';
 import { fvApi } from '@/lib/fv/api';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
+import { useText } from '@/components/center/common';
 import type { DictKey } from '@/lib/i18n';
 import type { ConsoleTab } from '@/lib/fv/types';
 import { FileTab } from '@/components/console/FileTab';
@@ -17,19 +18,26 @@ const PipelinesTab=dynamic(()=>import('@/components/console/PipelinesTab').then(
 const DashboardTab=dynamic(()=>import('@/components/console/DashboardTab').then(m=>m.DashboardTab));
 const HermesTab=dynamic(()=>import('@/components/console/HermesTab').then(m=>m.HermesTab));
 import { MatchTab } from '@/components/console/MatchTab';
+import { Network } from 'lucide-react';
+import { IntegrationsTab } from '@/components/console/IntegrationsTab';
 const HistoryTab=dynamic(()=>import('@/components/console/HistoryTab').then(m=>m.HistoryTab));
 const SettingsDrawer=dynamic(()=>import('@/components/console/SettingsDrawer').then(m=>m.SettingsDrawer));
 const CreateAgentModal=dynamic(()=>import('@/components/console/CreateAgentModal').then(m=>m.CreateAgentModal));
 
-const TABS: Array<{ id: ConsoleTab; labelKey: DictKey; icon: typeof Bot }> = [
+type TabDef = { id: ConsoleTab; labelKey: DictKey; icon: typeof Bot };
+const PRIMARY_TABS: TabDef[] = [
+  { id: 'match', labelKey: 'tab.match', icon: Wand2 },
   { id: 'files', labelKey: 'tab.files', icon: FolderTree },
   { id: 'agents', labelKey: 'common.agent', icon: Bot },
+  { id: 'history', labelKey: 'tab.history', icon: History },
+];
+const MORE_TABS: TabDef[] = [
   { id: 'pipelines', labelKey: 'tab.pipelines', icon: GitBranch },
   { id: 'dashboard', labelKey: 'tab.dashboard', icon: LayoutDashboard },
   { id: 'hermes', labelKey: 'console.hermes', icon: Sparkles },
-  { id: 'match', labelKey: 'tab.match', icon: Wand2 },
-  { id: 'history', labelKey: 'tab.history', icon: History },
+  { id: 'integrations', labelKey: 'tab.integrations', icon: Network },
 ];
+const TABS: TabDef[] = [...PRIMARY_TABS, ...MORE_TABS];
 
 export default function ConsolePage(){return <Suspense><ConsoleContent/></Suspense>}
 function ConsoleContent() {
@@ -40,6 +48,8 @@ function ConsoleContent() {
   const running=store.runActive.length>0 || store.agents.some(a=>a.status==='running');
   const cursorRef = useRef(0);
   const { t } = useI18n();
+  const l = useText();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(()=>{
     const s=useConsoleStore.getState();
@@ -115,6 +125,13 @@ function ConsoleContent() {
     if (tab === 'history') void s.loadHistory();
   }, [store.activeTab,project]);
 
+  const selectTab = (id: ConsoleTab) => {
+    store.setActiveTab(id);
+    const url=new URL(location.href);url.searchParams.set('tab',id);
+    if(id!=='files')url.searchParams.delete('project');
+    history.replaceState(null,'',url);
+  };
+
   const runningCount = store.agents.filter((a) => a.status === 'running').length;
   const pendingCount = store.agents.filter((a) => a.status === 'pending').length;
 
@@ -131,75 +148,111 @@ function ConsoleContent() {
 
   return (
     <div className="h-full min-w-0 flex flex-col">
-      <header className="px-3 sm:px-6 pt-4 pb-3 flex flex-wrap gap-3 items-end justify-between">
+      <header className="flex flex-wrap items-end justify-between gap-3 px-3 pb-3 pt-4 sm:px-6">
         <div>
-          <h1 className="font-heading text-3xl font-bold text-heading">{t('console.title')}</h1>
-          <div className="w-16 h-px bg-divider mt-2" />
-          <p className="text-sm text-muted mt-2">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('console.title')}</h1>
+          <p className="mt-1 text-sm text-muted">
             {t('console.subtitle')}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium',
-              runningCount > 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-primary/10 text-primary'
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
+              runningCount > 0
+                ? 'border-primary/30 bg-primary/10 text-primary'
+                : 'border-card-border bg-card text-muted'
             )}
           >
-            <span className={cn('w-2 h-2 rounded-full', runningCount > 0 ? 'bg-emerald-500 animate-pulse' : 'bg-primary/40')} />
+            <span className={cn('h-1.5 w-1.5 rounded-full', runningCount > 0 ? 'bg-primary' : 'bg-muted/60')} />
             {runningCount > 0 ? t('console.agentsRunning', { count: runningCount }) : pendingCount > 0 ? t('console.agentsPending', { count: pendingCount }) : t('console.idle')}
           </span>
           <button
             onClick={() => void refreshAll()}
-            className="p-2 hover:bg-primary/10 rounded-lg text-text-body"
+            className="btn btn-ghost p-2"
             title={t('common.refresh')}
             data-testid="console-refresh"
           >
-            <RefreshCw className="w-5 h-5" />
+            <RefreshCw className="h-4 w-4" />
           </button>
           <button
-            onClick={() => { void store.loadTemplates();store.setCreateModalOpen(true); }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-white text-sm font-medium hover:bg-primary/90"
+            onClick={() => { void store.loadTemplates(); store.setCreateModalOpen(true); }}
+            className="btn btn-primary"
             data-testid="console-create-agent"
           >
-            <Plus className="w-4 h-4" /> {t('console.newAgent')}
+            <Plus className="h-4 w-4" /> {t('console.newAgent')}
           </button>
           <button
             onClick={() => {
               void store.loadSettings();
               store.setSettingsOpen(true);
             }}
-            className="p-2 hover:bg-primary/10 rounded-lg text-text-body"
+            className="btn btn-ghost p-2"
             title={t('nav.settings')}
             data-testid="console-settings"
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      <nav className="px-3 sm:px-6 flex gap-1 overflow-x-auto border-b border-divider" data-testid="console-tabs">
-        {TABS.map(({ id, labelKey, icon: Icon }) => (
+      <nav className="relative flex flex-wrap items-center gap-1 border-b border-divider px-3 sm:px-6" data-testid="console-tabs">
+        {PRIMARY_TABS.map(({ id, labelKey, icon: Icon }) => (
           <button
             key={id}
-            onClick={() => {
-              store.setActiveTab(id);
-              const url=new URL(location.href);url.searchParams.set('tab',id);
-              if(id!=='files')url.searchParams.delete('project');
-              history.replaceState(null,'',url);
-            }}
+            onClick={() => { setMoreOpen(false); selectTab(id); }}
             className={cn(
-              'shrink-0 inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors',
+              '-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
               store.activeTab === id
-                ? 'text-primary border-primary'
-                : 'text-secondary hover:text-primary border-transparent'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-primary'
             )}
             data-testid={`console-tab-${id}`}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="h-4 w-4" />
             {t(labelKey)}
           </button>
         ))}
+        <div className="relative shrink-0">
+          <button
+            onClick={() => setMoreOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={moreOpen}
+            data-testid="console-tab-more"
+            className={cn(
+              '-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+              MORE_TABS.some((tab) => tab.id === store.activeTab)
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-primary'
+            )}
+          >
+            <MoreHorizontal className="h-4 w-4" />
+            {l('更多','More')}
+          </button>
+          {moreOpen && (
+            <>
+              <button className="fixed inset-0 z-10 cursor-default" tabIndex={-1} aria-label={l('关闭','Close')} onClick={() => setMoreOpen(false)} />
+              <div role="menu" className="absolute left-0 top-full z-20 mt-1 min-w-40 rounded-lg border border-card-border bg-card p-1 shadow-lg">
+                {MORE_TABS.map(({ id, labelKey, icon: Icon }) => (
+                  <button
+                    key={id}
+                    role="menuitem"
+                    onClick={() => { setMoreOpen(false); selectTab(id); }}
+                    data-testid={`console-tab-${id}`}
+                    className={cn(
+                      'flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors hover:bg-primary/5',
+                      store.activeTab === id ? 'text-primary' : 'text-text-body'
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span className="flex-1">{t(labelKey)}</span>
+                    {store.activeTab === id && <Check className="h-3.5 w-3.5" />}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </nav>
 
       <div className="flex-1 overflow-auto">
@@ -210,6 +263,7 @@ function ConsoleContent() {
         {store.activeTab === 'hermes' && <HermesTab />}
         {store.activeTab === 'match' && <MatchTab key={[params.get('tool'),params.get('model'),params.get('account')].join('|')}/>}
         {store.activeTab === 'history' && <HistoryTab />}
+        {store.activeTab === 'integrations' && <IntegrationsTab />}
       </div>
 
       {store.settingsOpen && <SettingsDrawer />}

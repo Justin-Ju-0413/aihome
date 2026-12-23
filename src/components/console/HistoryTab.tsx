@@ -9,9 +9,9 @@ import type { DictKey, Lang } from '@/lib/i18n';
 
 const TYPE_META: Record<string, { labelKey: DictKey; color: string }> = {
   edit: { labelKey: 'type.edit', color: 'bg-primary/10 text-primary' },
-  agent: { labelKey: 'type.agent', color: 'bg-emerald-50 text-emerald-700' },
-  create: { labelKey: 'console.op.create', color: 'bg-sky-50 text-sky-700' },
-  delete: { labelKey: 'type.delete', color: 'bg-rose-50 text-rose-600' },
+  agent: { labelKey: 'type.agent', color: 'bg-sky-500/10 text-sky-700 dark:text-sky-400' },
+  create: { labelKey: 'console.op.create', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
+  delete: { labelKey: 'type.delete', color: 'bg-accent/10 text-accent' },
 };
 
 function groupByDay(rows: Array<{ created_at: string; id: number }>, lang: Lang): Array<{ day: string; items: Array<Record<string, unknown>> }> {
@@ -46,14 +46,14 @@ export function HistoryTab() {
 
   return (
     <div className="p-6 max-w-3xl" data-testid="history-tab">
-      <div className="flex gap-2 mb-4">
+      <div className="flex gap-2 mb-4 flex-wrap">
         {['all', 'edit', 'agent', 'create', 'delete'].map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              'px-2.5 py-1 rounded-full text-xs border',
-              filter === f ? 'bg-primary/10 text-primary border-primary/30' : 'text-muted border-card-border hover:text-primary'
+              'px-2.5 py-1 rounded-full text-xs border transition-colors',
+              filter === f ? 'bg-primary/10 text-primary border-primary/40' : 'text-muted border-card-border hover:text-primary hover:border-primary/40'
             )}
           >
             {f === 'all' ? t('common.all') : t(TYPE_META[f]?.labelKey || 'type.edit')}
@@ -65,9 +65,9 @@ export function HistoryTab() {
         {groups.map((g) => (
           <div key={g.day}>
             <h4 className="text-xs font-medium text-muted mb-2">{g.day}</h4>
-            <div className="glass-panel rounded-lg border border-card-border divide-y divide-divider">
+            <div className="panel divide-y divide-divider">
               {g.items.map((item) => {
-                const meta = TYPE_META[String(item.type)] || { labelKey: 'type.edit', color: 'bg-muted/20 text-muted' };
+                const meta = TYPE_META[String(item.type)] || { labelKey: 'type.edit', color: 'bg-muted/15 text-muted' };
                 return (
                   <div key={Number(item.id)} className="flex items-start gap-3 px-4 py-2.5">
                     <span className={cn('px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0 mt-0.5', meta.color)}>
@@ -77,7 +77,7 @@ export function HistoryTab() {
                       <p className="text-sm text-text-body truncate">{String(item.title)}</p>
                       {item.description ? <p className="text-xs text-muted truncate">{String(item.description)}</p> : null}
                     </div>
-                    <span className="text-[10px] text-muted ml-auto shrink-0">
+                    <span className="data text-[10px] text-muted ml-auto shrink-0">
                       {new Date(String(item.created_at).replace(' ', 'T')).toLocaleTimeString(lang === 'zh' ? 'zh-CN' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
@@ -88,7 +88,7 @@ export function HistoryTab() {
         ))}
         {groups.length === 0 && (
           <div className="text-center py-16">
-            <History className="w-12 h-12 text-card-border mx-auto mb-3" />
+            <History className="h-10 w-10 text-card-border mx-auto mb-3" />
             <p className="text-muted text-sm">{t('console.noHistory')}</p>
           </div>
         )}

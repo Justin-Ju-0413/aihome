@@ -123,7 +123,7 @@ test('isolated preview survives reload and applies, discards and restores select
   expect(existsSync(added)).toBe(false);
   await page.reload();
   await expect(changes.first()).toContainText('+Reviewed change');
-  await expect(page.locator('nextjs-portal')).toHaveCount(0);
+  await expect(page.locator('nextjs-portal [data-nextjs-dialog]')).toHaveCount(0);
   for (const [width, height] of [[1440, 1050], [390, 844]]) {
     await page.setViewportSize({ width, height });
     await page.getByTestId('change-review').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));

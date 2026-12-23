@@ -1,0 +1,140 @@
+'use client';
+
+import { useState } from 'react';
+import { KeyRound, Lock as LockIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import useSWR from 'swr';
+import { LockScreen, vaultFetch, type VaultStatus } from '@/components/vault/LockScreen';
+import { ProviderList } from '@/components/vault/ProviderList';
+import { ToolStatusPanel } from '@/components/vault/ToolStatusPanel';
+import { useI18n } from '@/lib/i18n';
+
+async function fetcher(url:string):Promise<VaultStatus>{
+  const response=await fetch(url);
+  if(!response.ok)throw new Error('Vault unavailable');
+  const data=await response.json();
+  if(!Array.isArray(data.tools)||!Array.isArray(data.providers))throw new Error('Invalid vault response');
+  return data;
+}
+
+export function VaultPanel() {
+  const { t } = useI18n();
+  const { data, error, mutate } = useSWR<VaultStatus>('/api/vault/status', fetcher, { refreshInterval: 30_000 });
+  const [pwBusy, setPwBusy] = useState(false);
+
+  const lock = async () => {
+    try {
+      await vaultFetch('/api/vault/lock', { method: 'POST' });
+      await mutate();
+    } catch {
+      toast.error(t('vault.toast.network'));
+    }
+  };
+
+  const changePassword = async (oldPassword: string, newPassword: string) => {
+    setPwBusy(true);
+    try {
+      const res = await vaultFetch('/api/vault/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+      if (!res.ok) {
+        const body = (await res.json()) as { error?: string };
+        toast.error(body.error ?? t('vault.toast.changeFailed'));
+        return false;
+      }
+      toast.success(t('vault.toast.passwordChanged'));
+      return true;
+    } catch {
+      toast.error(t('vault.toast.network'));
+      return false;
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  if (error) return <div role="alert" className="py-6">{t('vault.toast.network')} <button className="text-link" onClick={()=>void mutate()}>{t('common.refresh')}</button></div>;
+  if (!data) {
+    return <div className="py-24 text-center text-sm text-muted">{t('common.loading')}</div>;
+  }
+
+  if (data.locked) {
+    return <LockScreen firstTime={data.firstTime} onUnlocked={() => mutate()} />;
+  }
+
+  return (
+    <div className="space-y-8 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-heading text-xl font-bold tracking-tight text-heading">{t('vault.title')}</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <PasswordDialog busy={pwBusy} onSubmit={changePassword} />
+          <button
+            data-testid="vault-lock-btn"
+            onClick={lock}
+            className="btn btn-ghost text-sm"
+          >
+            <LockIcon className="h-4 w-4" />
+            {t('vault.lock')}
+          </button>
+        </div>
+      </header>
+      <ToolStatusPanel tools={data.tools} providers={data.providers} onChanged={() => mutate()} />
+      <ProviderList providers={data.providers} onChanged={() => mutate()} />
+    </div>
+  );
+}
+
+function PasswordDialog({ busy, onSubmit }: { busy: boolean; onSubmit: (oldPw: string, newPw: string) => Promise<boolean> }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [oldPassword, setOldPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+
+  const submit = async () => {
+    const ok = await onSubmit(oldPassword, newPassword);
+    if (ok) {
+      setOpen(false);
+      setOldPassword('');
+      setNewPassword('');
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        data-testid="vault-change-password"
+        onClick={() => setOpen(true)}
+        className="btn btn-ghost text-sm"
+      >
+        <KeyRound className="h-4 w-4" />
+        {t('vault.changePassword')}
+      </button>
+    );
+  }
+
+  return (
+    <div className="panel w-72 space-y-3 p-4">
+      <input
+        type="password" value={oldPassword}
+        onChange={(e) => setOldPassword(e.target.value)}
+        placeholder={t('vault.oldPassword')}
+        className="field w-full px-3 py-2 text-sm placeholder:text-muted"
+      />
+      <input
+        type="password" value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        placeholder={t('vault.newPassword')}
+        className="field w-full px-3 py-2 text-sm placeholder:text-muted"
+      />
+      <div className="flex gap-2">
+        <button
+          onClick={submit} disabled={busy || newPassword.length < 8}
+          className="btn btn-primary px-3 py-1.5 text-xs"
+        >
+          {t('common.confirm')}
+        </button>
+        <button onClick={() => setOpen(false)} className="btn btn-ghost px-3 py-1.5 text-xs">{t('common.cancel')}</button>
+      </div>
+    </div>
+  );
+}

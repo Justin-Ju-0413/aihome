@@ -16,7 +16,7 @@ export async function GET(request:Request) {
     }
     try {
       const sites=withLocalDb(workbenchDbPath(),db=>db.prepare('SELECT name FROM sites ORDER BY name').all(),[]);
-      for(const site of sites)items.push({label:String(site.name),url:'/workbench?q='+encodeURIComponent(String(site.name))});
+      for(const site of sites)items.push({label:String(site.name),url:'/models?tab=workbench&q='+encodeURIComponent(String(site.name))});
     } catch { /* Other search results remain available. */ }
     return NextResponse.json({items});
   } catch(err) { return handleRouteError(err,'Search unavailable'); }

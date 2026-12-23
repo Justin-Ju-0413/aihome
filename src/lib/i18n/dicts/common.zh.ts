@@ -109,6 +109,7 @@ export const commonZh: Record<keyof typeof commonEn, string> = {
   'nav.board': '看板',
   'nav.graph': '关系图',
   'nav.agents': '智能体',
+  'nav.marketplace': '市场',
   'nav.usage': '用量',
   'nav.workbench': '工作台',
   'nav.sync': '同步',

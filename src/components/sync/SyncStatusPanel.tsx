@@ -49,24 +49,24 @@ export function SyncStatusPanel({ state, onChanged }: Props) {
 
   return (
     <section className="mb-8">
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <h2 className="font-heading text-xl font-semibold">{t('sync.centerRepo')}</h2>
-        <span className="text-sm text-secondary">{t('sync.summarySkills', { n: state.summary.total_skills })}</span>
-        <span className="text-sm text-amber-600">{t('sync.summaryConflicts', { n: state.summary.conflict_count })}</span>
-        <span className="text-sm text-secondary">{t('sync.summaryEndpoints', { n: state.summary.endpoint_count })}</span>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="font-heading text-lg font-bold tracking-tight text-heading">{t('sync.centerRepo')}</h2>
+        <span className="data text-sm text-muted">{t('sync.summarySkills', { n: state.summary.total_skills })}</span>
+        <span className={`data text-sm ${state.summary.conflict_count > 0 ? 'text-accent' : 'text-muted'}`}>{t('sync.summaryConflicts', { n: state.summary.conflict_count })}</span>
+        <span className="data text-sm text-muted">{t('sync.summaryEndpoints', { n: state.summary.endpoint_count })}</span>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-6">
+      <div className="mb-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {Object.entries(state.endpoints).map(([name, ep]) => (
-          <div key={name} className="border border-divider rounded-lg p-4">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-medium">{name}</span>
-              <span className={`text-xs px-2 py-0.5 rounded-full ${ep.exists ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+          <div key={name} className="panel p-4">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <span className="data text-sm font-medium text-heading">{name}</span>
+              <span className={`rounded-full border px-2 py-0.5 text-xs ${ep.exists ? 'border-primary/30 bg-primary/10 text-primary' : 'border-accent/30 bg-accent/10 text-accent'}`}>
                 {ep.exists ? t('common.online') : t('sync.pathMissing')}
               </span>
             </div>
-            <p className="text-xs text-secondary truncate mb-2" title={ep.path}>{ep.path}</p>
-            <p className="text-sm">
+            <p className="data mb-2 truncate text-xs text-muted" title={ep.path}>{ep.path}</p>
+            <p className="data text-xs text-text-body">
               {t('sync.endpointStats', { count: ep.count, missing: ep.diff.missing, different: ep.diff.different, extra: ep.diff.extra })}
             </p>
           </div>
@@ -77,20 +77,20 @@ export function SyncStatusPanel({ state, onChanged }: Props) {
         <button
           onClick={() => run('collect')}
           disabled={busy}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg disabled:opacity-50"
+          className="btn btn-primary"
         >
-          <Download size={16} /> collect
+          <Download className="h-4 w-4" /> collect
         </button>
         <button
           onClick={() => run('push')}
           disabled={busy}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg disabled:opacity-50"
+          className="btn btn-primary"
         >
-          <Upload size={16} /> push
+          <Upload className="h-4 w-4" /> push
         </button>
-        {plan&&<button data-testid="confirm-sync" className="center-button" disabled={busy} onClick={()=>void run(plan.kind,false)}>{lang==='zh'?'确认执行':'Confirm changes'}</button>}
-        <button onClick={onChanged} disabled={busy} className="inline-flex items-center gap-2 px-3 py-2 text-sm text-secondary hover:text-primary">
-          <RefreshCw size={16} /> {t('common.refresh')}
+        {plan&&<button data-testid="confirm-sync" className="btn btn-primary" disabled={busy} onClick={()=>void run(plan.kind,false)}>{lang==='zh'?'确认执行':'Confirm changes'}</button>}
+        <button onClick={onChanged} disabled={busy} className="btn btn-ghost">
+          <RefreshCw className="h-4 w-4" /> {t('common.refresh')}
         </button>
       </div>
       {plan&&<div className="confirmation mt-4" data-testid="sync-preview">

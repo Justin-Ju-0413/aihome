@@ -93,9 +93,10 @@ describe('isNewPathWithinWorkspace (parent resolution)', () => {
     fs.mkdirSync(path.join(root, 'new-agent'));
     expect(await isNewPathWithinWorkspace(path.join(root, 'new-agent', 'SKILL.md'), [root])).toBe(true);
   });
-  it('safely rejects when the parent directory does not exist yet', async () => {
-    // realpath(父目录) 失败 → false（安全方向：拒绝而非放行）
-    expect(await isNewPathWithinWorkspace(path.join(root, 'ghost-dir', 'SKILL.md'), [root])).toBe(false);
+  it('accepts a new file when intermediate parent directories do not exist yet', async () => {
+    // 首次导入 marketplace / integration 时目标目录尚不存在，需允许在已授权祖先下创建深层目录
+    expect(await isNewPathWithinWorkspace(path.join(root, 'ghost-dir', 'SKILL.md'), [root])).toBe(true);
+    expect(await isNewPathWithinWorkspace(path.join(root, 'marketplace-imports', 'tpl-1', 'AGENTS.md'), [root])).toBe(true);
   });
   it('accepts a new file under a symlinked parent that stays inside', async () => {
     const innerReal = path.join(root, 'inner');
@@ -107,6 +108,24 @@ describe('isNewPathWithinWorkspace (parent resolution)', () => {
     const link = path.join(root, 'escape-link');
     fs.symlinkSync(dir, link, dirLink); // 指向 root 之外
     expect(await isNewPathWithinWorkspace(path.join(link, 'new.md'), [root])).toBe(false);
+  });
+  it('rejects missing descendants under a symlink that escapes the root', async () => {
+    const link = path.join(root, 'escape-nested');
+    fs.symlinkSync(dir, link, dirLink);
+    expect(await isNewPathWithinWorkspace(path.join(link, 'new', 'sub', 'AGENTS.md'), [root])).toBe(false);
+  });
+  it('accepts missing descendants under an in-root symlinked parent', async () => {
+    const link = path.join(root, 'inner-nested-link');
+    fs.symlinkSync(path.join(root, 'inner'), link, dirLink);
+    expect(await isNewPathWithinWorkspace(path.join(link, 'new', 'sub', 'AGENTS.md'), [root])).toBe(true);
+  });
+  it('rejects when the nearest existing ancestor is a file', async () => {
+    const file = path.join(root, 'ancestor-file.txt');
+    fs.writeFileSync(file, 'x');
+    expect(await isNewPathWithinWorkspace(path.join(file, 'child.md'), [root])).toBe(false);
+  });
+  it('rejects a nested new path outside the root', async () => {
+    expect(await isNewPathWithinWorkspace(path.join(dir, 'outside', 'nested', 'file.md'), [root])).toBe(false);
   });
 });
 describe('isWorkspaceRootPath', () => {

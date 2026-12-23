@@ -33,11 +33,11 @@ function SettingControl({ setting }: { setting: FvSetting }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <span className="text-sm text-text-body">{setting.label}</span>
-          <span className="text-[10px] text-muted">{setting.key}</span>
+          <span className="data text-[10px] text-muted">{setting.key}</span>
           {saving && <span className="text-[10px] text-muted">{t('console.saving')}</span>}
         </div>
         {setting.desc && <p className="text-xs text-muted mt-0.5">{setting.desc}</p>}
-        {error && <p className="text-xs text-rose-500 mt-0.5">{error}</p>}
+        {error && <p className="text-xs text-accent mt-0.5">{error}</p>}
       </div>
       <div className="shrink-0">
         {setting.type === 'toggle' && (
@@ -51,8 +51,8 @@ function SettingControl({ setting }: { setting: FvSetting }) {
             aria-checked={setting.value === 'true'}
           >
             <span className={cn(
-              'absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all',
-              setting.value === 'true' ? 'left-[22px]' : 'left-0.5'
+              'absolute top-0.5 w-4 h-4 rounded-full transition-all',
+              setting.value === 'true' ? 'left-[22px] bg-on-primary' : 'left-0.5 bg-muted'
             )} />
           </button>
         )}
@@ -60,7 +60,7 @@ function SettingControl({ setting }: { setting: FvSetting }) {
           <select
             value={setting.value}
             onChange={(e) => void save(e.target.value)}
-            className="px-2 py-1 border border-card-border rounded text-xs text-text-body glass-input"
+            className="field px-2 py-1 text-xs text-text-body"
           >
             {setting.options?.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
@@ -74,7 +74,7 @@ function SettingControl({ setting }: { setting: FvSetting }) {
             onKeyDown={(e) => {
               if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
             }}
-            className="w-48 px-2 py-1 border border-card-border rounded text-xs text-text-body glass-input focus:outline-none focus:ring-2 focus:ring-accent"
+            className="field w-48 px-2 py-1 text-xs text-text-body focus:outline-none"
           />
         )}
         {setting.type === 'range' && (
@@ -85,9 +85,9 @@ function SettingControl({ setting }: { setting: FvSetting }) {
               max={setting.max}
               value={Number(setting.value)}
               onChange={(e) => void save(e.target.value)}
-              className="w-32 accent-[var(--color-primary,#0A4F9D)]"
+              className="w-32 accent-[var(--color-primary)]"
             />
-            <span className="text-xs text-muted w-10 text-right">{setting.value}</span>
+            <span className="data text-xs text-muted w-10 text-right">{setting.value}</span>
           </div>
         )}
       </div>
@@ -144,14 +144,14 @@ export function SettingsDrawer() {
   return (
     <div className="fixed inset-0 scrim z-50" onClick={() => setSettingsOpen(false)}>
       <div
-        className="absolute right-0 top-0 h-full w-full max-w-md glass-modal shadow-xl flex flex-col"
+        className="absolute right-0 top-0 h-full w-full max-w-md panel rounded-none border-y-0 border-r-0 shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
         data-testid="settings-drawer"
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-divider">
           <h3 className="font-heading font-semibold text-heading">{t('console.settingsTitle')}</h3>
-          <button onClick={() => setSettingsOpen(false)} className="p-1 hover:bg-primary/10 rounded text-muted">
-            <X className="w-4 h-4" />
+          <button onClick={() => setSettingsOpen(false)} className="p-1 rounded-md text-muted hover:bg-primary/10 hover:text-primary">
+            <X className="h-4 w-4" />
           </button>
         </div>
 
@@ -161,7 +161,7 @@ export function SettingsDrawer() {
               key={c.id}
               onClick={() => setActiveCat(c.id)}
               className={cn(
-                'px-2.5 py-1 rounded-full text-xs whitespace-nowrap',
+                'px-2.5 py-1 rounded-full text-xs whitespace-nowrap transition-colors',
                 activeCat === c.id ? 'bg-primary/10 text-primary' : 'text-muted hover:text-primary'
               )}
             >
@@ -176,11 +176,11 @@ export function SettingsDrawer() {
         </div>
 
         <div className="px-4 py-3 border-t border-divider flex gap-2">
-          <button onClick={() => void doExport()} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-card-border text-xs text-text-body hover:bg-primary/5">
-            <Download className="w-3 h-3" /> {t('common.export')}
+          <button onClick={() => void doExport()} className="btn btn-ghost px-3 py-1.5 text-xs">
+            <Download className="h-3 w-3" /> {t('common.export')}
           </button>
-          <label className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-card-border text-xs text-text-body hover:bg-primary/5 cursor-pointer">
-            <Upload className="w-3 h-3" /> {t('common.import')}
+          <label className="btn btn-ghost px-3 py-1.5 text-xs cursor-pointer">
+            <Upload className="h-3 w-3" /> {t('common.import')}
             <input
               type="file"
               accept="application/json"
@@ -192,8 +192,8 @@ export function SettingsDrawer() {
               }}
             />
           </label>
-          <button onClick={() => void reset()} className="ml-auto inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs text-rose-600 hover:bg-rose-50">
-            <RotateCcw className="w-3 h-3" /> {t('common.restoreDefault')}
+          <button onClick={() => void reset()} className="btn btn-danger ml-auto px-3 py-1.5 text-xs">
+            <RotateCcw className="h-3 w-3" /> {t('common.restoreDefault')}
           </button>
         </div>
       </div>

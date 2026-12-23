@@ -3,6 +3,9 @@
 import { Bot, CheckCircle2, AlertCircle, Loader2, TrendingUp, Clock, Coins, FileText, GitBranch } from 'lucide-react';
 import { useConsoleStore } from '@/stores/console-store';
 import { useI18n } from '@/lib/i18n';
+import { HealthPanel } from './HealthPanel';
+import { AnalyticsPanel } from './AnalyticsPanel';
+import { RecommendationsPanel } from './RecommendationsPanel';
 
 export function DashboardTab() {
   const stats = useConsoleStore((s) => s.stats);
@@ -25,30 +28,43 @@ export function DashboardTab() {
 
   return (
     <div className="p-6" data-testid="dashboard-tab">
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+      {/* Stats cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-8">
         {cards.map((c) => (
-          <div key={c.label} className="glass-panel rounded-lg border border-card-border p-4 flex items-center gap-3">
-            <span className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <c.icon className="w-5 h-5" />
+          <div key={c.label} className="panel p-4 flex items-center gap-3">
+            <span className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <c.icon className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <p className="text-xs text-muted">{c.label}</p>
-              <p className="font-heading text-xl font-bold text-heading">{c.value}</p>
+              <p className="data text-xl font-semibold text-heading">{c.value}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <h3 className="font-heading font-semibold text-heading mt-8 mb-3">{t('console.recentAgents')}</h3>
-      <div className="glass-panel rounded-lg border border-card-border divide-y divide-divider">
+      {/* Monitoring panels */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <HealthPanel />
+        <RecommendationsPanel />
+      </div>
+
+      {/* Analytics panel */}
+      <div className="mb-8">
+        <AnalyticsPanel />
+      </div>
+
+      {/* Recent agents */}
+      <h3 className="font-heading font-semibold text-heading mb-3">{t('console.recentAgents')}</h3>
+      <div className="panel divide-y divide-divider">
         {agents.slice(0, 5).map((a) => (
           <div key={a.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-            <span className={a.status === 'running' ? 'text-emerald-500' : a.status === 'completed' ? 'text-primary' : a.status === 'error' ? 'text-rose-500' : 'text-muted'}>
+            <span className={a.status === 'running' ? 'text-primary' : a.status === 'completed' ? 'text-primary' : a.status === 'error' ? 'text-accent' : 'text-muted'}>
               {a.status === 'running' ? '●' : a.status === 'completed' ? '✓' : a.status === 'error' ? '✗' : '○'}
             </span>
             <span className="text-text-body truncate">{a.name}</span>
-            <span className="text-xs text-muted ml-auto">{a.provider}</span>
-            <span className="text-xs text-muted w-12 text-right">{Math.round(a.progress)}%</span>
+            <span className="data text-xs text-muted ml-auto">{a.provider}</span>
+            <span className="data text-xs text-muted w-12 text-right">{Math.round(a.progress)}%</span>
           </div>
         ))}
         {agents.length === 0 && (

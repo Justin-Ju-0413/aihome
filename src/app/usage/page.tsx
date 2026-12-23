@@ -58,8 +58,12 @@ export default function UsagePage() {
   }, [load, t]);
 
   return (
-    <main data-testid="usage-page" className="max-w-7xl mx-auto px-6 py-8">
-      <h1 className="font-heading text-3xl font-bold text-primary mb-6">{t('usage.pageTitle')}</h1>
+    <main data-testid="usage-page" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-heading">{t('usage.pageTitle')}</h1>
+        </div>
+      </header>
       <UsageFilters
         source={source}
         range={range}
@@ -68,23 +72,27 @@ export default function UsagePage() {
         onRescan={rescan}
         rescanning={rescanning}
       />
-      {error&&<button className="center-button" onClick={()=>void load()}>{t('usage.loadFailed')} ↻</button>}
+      {error && (
+        <button className="center-button mb-4" onClick={() => void load()}>
+          {t('usage.loadFailed')} ↻
+        </button>
+      )}
       {loading && !data ? (
         <p className="text-sm text-secondary">{t('usage.loading')}</p>
       ) : data ? (
         <>
-          <div data-testid="usage-source-status" className="flex flex-wrap gap-2 mb-4">
+          <div data-testid="usage-source-status" className="mb-5 flex flex-wrap gap-2">
             {data.sourceStatus.map((s) => (
               <span
                 key={s.id}
                 data-testid={`usage-status-${s.id}`}
                 title={s.message ?? ''}
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border ${
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${
                   s.status === 'ready'
-                    ? 'border-emerald-200 text-emerald-700 bg-emerald-50'
+                    ? 'border-primary/40 bg-primary/10 text-primary'
                     : s.status === 'unavailable'
-                      ? 'border-neutral-200 text-neutral-500 bg-neutral-50'
-                      : 'border-amber-200 text-amber-700 bg-amber-50'
+                      ? 'border-card-border bg-card text-muted'
+                      : 'border-accent/40 bg-accent/10 text-accent'
                 }`}
               >
                 {s.label} · {s.status}
@@ -92,14 +100,14 @@ export default function UsagePage() {
             ))}
           </div>
           <OverviewCards totals={data.totals} />
-          {data.analysis&&<UsageInsights info={data.analysis} reload={()=>void load()}/>}
-          <div data-testid="usage-kline" className="glass-panel rounded-lg border border-divider p-4 mb-6">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="font-heading text-lg font-bold text-primary">{t('usage.kline')}</h2>
+          {data.analysis && <UsageInsights info={data.analysis} reload={() => void load()} />}
+          <div data-testid="usage-kline" className="panel mb-6 p-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 className="font-heading text-lg font-bold tracking-tight text-heading">{t('usage.kline')}</h2>
               <button
                 data-testid="usage-dimension"
                 onClick={() => setDimension((d) => (d === 'cost' ? 'tokens' : 'cost'))}
-                className="text-xs text-secondary hover:text-primary"
+                className="btn btn-ghost px-2.5 py-1 text-xs"
               >
                 {dimension === 'cost' ? t('usage.amount') : t('usage.tokens')}
               </button>

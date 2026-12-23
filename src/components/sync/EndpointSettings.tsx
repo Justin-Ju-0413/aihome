@@ -60,42 +60,46 @@ export function EndpointSettings() {
   };
 
   return (
-    <section className="mb-8">
-      <h2 className="font-heading text-xl font-semibold mb-4">{t('sync.endpoint.title')}</h2>
-      <div className="space-y-2 mb-4">
+    <section className="panel p-5">
+      <h2 className="mb-4 font-heading text-base font-semibold text-heading">{t('sync.endpoint.title')}</h2>
+      <div className="mb-4 space-y-2">
         {Object.entries(endpoints).map(([name, p]) => (
-          <div key={name} className="flex items-center gap-2">
-            <span className="w-32 font-medium">{name}</span>
+          <div key={name} className="flex items-center gap-3">
+            <span className="data w-32 shrink-0 truncate text-sm font-medium text-heading">{name}</span>
             <input
               value={p}
               onChange={(e) => setEndpoints({ ...endpoints, [name]: e.target.value })}
-              className="flex-1 px-3 py-2 border border-divider rounded-lg text-sm"
+              className="field min-w-0 flex-1 px-3 py-2 font-mono text-sm"
             />
-            <button onClick={() => handleRemove(name)} className="text-red-500 hover:text-red-700" aria-label={t('sync.endpoint.deleteLabel', { name })}>
-              <Trash2 size={16} />
+            <button
+              onClick={() => handleRemove(name)}
+              className="rounded-md p-1.5 text-muted transition-colors hover:bg-accent/10 hover:text-accent"
+              aria-label={t('sync.endpoint.deleteLabel', { name })}
+            >
+              <Trash2 className="h-4 w-4" />
             </button>
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-2 mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <input
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           placeholder={t('sync.endpoint.namePlaceholder')}
-          className="w-40 px-3 py-2 border border-divider rounded-lg text-sm"
+          className="field w-40 px-3 py-2 text-sm placeholder:text-muted"
         />
         <input
           value={newPath}
           onChange={(e) => setNewPath(e.target.value)}
           placeholder={t('sync.endpoint.pathPlaceholder')}
-          className="flex-1 px-3 py-2 border border-divider rounded-lg text-sm"
+          className="field min-w-0 flex-1 px-3 py-2 font-mono text-sm placeholder:text-muted"
         />
-        <button onClick={handleAdd} className="inline-flex items-center gap-1 px-3 py-2 text-sm border border-divider rounded-lg">
-          <Plus size={16} /> {t('common.add')}
+        <button onClick={handleAdd} className="btn btn-ghost">
+          <Plus className="h-4 w-4" /> {t('common.add')}
         </button>
       </div>
-      <button onClick={handleSave} className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg">
-        <Save size={16} /> {t('sync.endpoint.saveAll')}
+      <button onClick={handleSave} className="btn btn-primary">
+        <Save className="h-4 w-4" /> {t('sync.endpoint.saveAll')}
       </button>
     </section>
   );

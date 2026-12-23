@@ -140,8 +140,8 @@ export function KanbanBoard({ onAddAgent, onSelectAgent }: KanbanBoardProps) {
   if (agents.length === 0) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 p-10 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-          <Bot className="w-8 h-8 text-primary" />
+        <div className="w-12 h-12 panel-inset flex items-center justify-center">
+          <Bot className="h-5 w-5 text-primary" />
         </div>
         <div>
           <h3 className="font-heading text-lg font-semibold text-heading">{t('board.empty.title')}</h3>
@@ -149,8 +149,9 @@ export function KanbanBoard({ onAddAgent, onSelectAgent }: KanbanBoardProps) {
         </div>
         <button
           onClick={onAddAgent}
-          className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 text-sm font-medium"
+          className="btn btn-primary"
         >
+          <Bot className="h-4 w-4" />
           {t('board.page.newAgent')}
         </button>
       </div>
@@ -163,7 +164,7 @@ export function KanbanBoard({ onAddAgent, onSelectAgent }: KanbanBoardProps) {
       collisionDetection={closestCorners}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex gap-6 p-6 overflow-x-auto h-full justify-center">
+      <div className="flex gap-6 p-6 h-full w-max mx-auto justify-center">
         {groups.map((group) => (
           <KanbanColumn
             key={group.id}

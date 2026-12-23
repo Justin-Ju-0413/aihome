@@ -54,6 +54,7 @@ export const consoleZh: Record<keyof typeof consoleEn, string> = {
   'tab.dashboard': '看板',
   'tab.match': '任务',
   'tab.history': '历史',
+  'tab.integrations': '生态集成',
 
   // 状态（Agent / 流水线通用）
   'console.status.running': '运行中',

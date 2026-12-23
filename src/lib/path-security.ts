@@ -1,5 +1,5 @@
-import { lstat, realpath } from 'fs/promises';
-import { basename, dirname, isAbsolute, relative, resolve, sep } from 'path';
+import { lstat, realpath, stat } from 'fs/promises';
+import { dirname, isAbsolute, relative, resolve, sep } from 'path';
 
 /**
  * Whether `targetPath` resolves to a location within one of the configured
@@ -44,17 +44,37 @@ export async function isExistingPathWithinWorkspace(
   }
 }
 
-/** Authorize a new path by resolving its existing parent directory first. */
+/**
+ * Authorize a new path by resolving its nearest existing ancestor first.
+ * Directories that do not exist yet cannot be symlinks, so authorizing the
+ * resolved ancestor plus the lexical remainder is safe and still lets callers
+ * create nested directories after the check. A nearest existing ancestor that
+ * resolves outside the workspace (e.g. a symlink or junction escape) is
+ * rejected even when descendant directories are still missing.
+ */
 export async function isNewPathWithinWorkspace(
   targetPath: string,
   rootPaths: string[]
 ): Promise<boolean> {
   try {
-    const [parent, roots] = await Promise.all([
-      realpath(dirname(targetPath)),
-      existingWorkspaceRoots(rootPaths),
-    ]);
-    return isPathWithinWorkspace(resolve(parent, basename(targetPath)), roots);
+    const resolvedTarget = resolve(targetPath);
+    const roots = await existingWorkspaceRoots(rootPaths);
+    if (roots.length === 0) return false;
+
+    let ancestor = dirname(resolvedTarget);
+    for (;;) {
+      try {
+        const realAncestor = await realpath(ancestor);
+        const st = await stat(realAncestor);
+        if (!st.isDirectory()) return false;
+        const candidate = resolve(realAncestor, relative(ancestor, resolvedTarget));
+        return isPathWithinWorkspace(candidate, roots);
+      } catch {
+        const parent = dirname(ancestor);
+        if (parent === ancestor) return false;
+        ancestor = parent;
+      }
+    }
   } catch {
     return false;
   }

@@ -15,7 +15,7 @@ const script = resolve('scripts/launch-local.mjs');
 
 function launch(env, batch = false) {
   const child = batch && win
-    ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'AIHome.cmd'], { env, windowsHide: true })
+    ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', '.\\AIHome.cmd'], { env, windowsHide: true })
     : spawn(process.execPath, [script, '--no-open'], { cwd: env.AIHOME_CONFIG_DIR, env, windowsHide: true });
   let log = '';
   child.stdout.setEncoding('utf8').on('data', text => { log += text; });
